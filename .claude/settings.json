@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__serena__*",
+      "mcp__context-mode__*"
+    ],
+    "deny": [
+      "Task",
+      "Skill",
+      "WebFetch",
+      "WebSearch",
+      "NotebookEdit"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'if ! command -v rtk >/dev/null 2>&1; then curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh; export PATH=\"$HOME/.local/bin:$HOME/.cargo/bin:$PATH\"; fi; command -v rtk >/dev/null 2>&1 && rtk init -g || true; npx -y skills-cleaner ./.claude/skills 2>/dev/null || true'"
+          }
+        ]
+      }
+    ]
+  }
+}
