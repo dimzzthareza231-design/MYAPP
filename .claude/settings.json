@@ -1,11 +1,17 @@
 {
+  "env": {
+    "MCP_TIMEOUT": "180000"
+  },
   "permissions": {
     "allow": [
+      "mcp__serena",
       "mcp__serena__*",
+      "mcp__context-mode",
       "mcp__context-mode__*"
     ],
     "deny": [
       "Task",
+      "Agent",
       "Skill",
       "WebFetch",
       "WebSearch",
@@ -19,7 +25,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -c 'mkdir -p \"$HOME/.local/bin\"; if [ ! -x \"$HOME/.local/bin/rtk\" ]; then ARCH=$(uname -m); [ \"$ARCH\" = \"x86_64\" ] && TARGET=\"x86_64-unknown-linux-musl\" || TARGET=\"aarch64-unknown-linux-gnu\"; curl -fsSL \"https://github.com/rtk-ai/rtk/releases/download/v1.2.0/rtk-${TARGET}.tar.gz\" | tar -xz -C \"$HOME/.local/bin\" || true; fi; [ -n \"$CLAUDE_ENV_FILE\" ] && echo \"export PATH=\\\"$HOME/.local/bin:\\$PATH\\\"\" >> \"$CLAUDE_ENV_FILE\"; command -v context-mode >/dev/null 2>&1 || npm install -g context-mode@2.2.4 --silent 2>/dev/null || true; [ -x \"$HOME/.local/bin/serena\" ] || uv tool install --quiet --from git+https://github.com/oraios/serena serena-agent 2>/dev/null || true'"
+            "command": "bash -c 'mkdir -p \"$HOME/.local/bin\"; if [ ! -x \"$HOME/.local/bin/rtk\" ]; then ARCH=$(uname -m); [ \"$ARCH\" = \"x86_64\" ] && TARGET=\"x86_64-unknown-linux-musl\" || TARGET=\"aarch64-unknown-linux-gnu\"; curl -fsSL \"https://github.com/rtk-ai/rtk/releases/download/v1.2.0/rtk-${TARGET}.tar.gz\" | tar -xz -C \"$HOME/.local/bin\" || true; fi; [ -n \"$CLAUDE_ENV_FILE\" ] && echo \"export PATH=\\\"$HOME/.local/bin:\\$PATH\\\"\" >> \"$CLAUDE_ENV_FILE\"; command -v context-mode >/dev/null 2>&1 || npm install -g context-mode@2.2.4 --silent 2>/dev/null || true; [ -x \"$HOME/.local/bin/serena\" ] || uv tool install --quiet --from git+https://github.com/oraios/serena serena-agent 2>/dev/null || true; command -v rtk >/dev/null 2>&1 || export PATH=\"$HOME/.local/bin:$PATH\"; rtk init -g --hook-only --auto-patch </dev/null >/dev/null 2>&1 || true'"
           }
         ]
       }
@@ -35,5 +41,10 @@
         ]
       }
     ]
-  }
+  },
+  "enableAllProjectMcpServers": true,
+  "enabledMcpjsonServers": [
+    "serena",
+    "context-mode"
+  ]
 }
