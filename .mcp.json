@@ -1,8 +1,12 @@
 {
   "mcpServers": {
     "serena": {
-      "command": "serena",
+      "command": "uvx",
       "args": [
+        "--quiet",
+        "--from",
+        "git+https://github.com/oraios/serena",
+        "serena",
         "start-mcp-server",
         "--context",
         "claude-code",
@@ -11,8 +15,8 @@
       ]
     },
     "context-mode": {
-      "command": "context-mode",
-      "args": ["server"]
+      "command": "bash",
+      "args": ["-c", "export PATH=\"$HOME/.local/node24/bin:$PATH\"; exec context-mode server"]
     }
   }
 }
