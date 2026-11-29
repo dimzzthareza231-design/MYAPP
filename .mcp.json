@@ -11,8 +11,11 @@
       ]
     },
     "context-mode": {
-      "command": "context-mode",
-      "args": ["server"]
+      "command": "bash",
+      "args": [
+        "-c",
+        "export PATH=\"$HOME/.local/bin:$PATH\"; exec npx -y context-mode@2.2.4 server"
+      ]
     }
   }
 }
