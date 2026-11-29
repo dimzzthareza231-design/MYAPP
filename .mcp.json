@@ -1,23 +1,18 @@
 {
   "mcpServers": {
     "serena": {
-      "command": "uvx",
+      "command": "serena",
       "args": [
-        "--from",
-        "git+https://github.com/oraios/serena",
-        "serena-mcp-server",
+        "start-mcp-server",
         "--context",
-        "ide-assistant",
+        "claude-code",
         "--project",
         "."
       ]
     },
     "context-mode": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "github:mksglu/context-mode"
-      ]
+      "command": "context-mode",
+      "args": ["server"]
     }
   }
 }
