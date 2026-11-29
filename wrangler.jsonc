@@ -17,8 +17,5 @@
     "run_worker_first": ["/api/*"]
   },
   // Server dev-only Vite tidak jalan di Worker.
-  "alias": { "vite": "./worker/stubs/vite.ts" },
-  // CoreState dipertahankan (kosong) agar data Durable Object dari versi lama tidak terhapus.
-  "durable_objects": { "bindings": [{ "name": "CORE_STATE", "class_name": "CoreState" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CoreState"] }]
+  "alias": { "vite": "./worker/stubs/vite.ts" }
 }
