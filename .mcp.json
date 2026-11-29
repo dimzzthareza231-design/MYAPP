@@ -1,12 +1,8 @@
 {
   "mcpServers": {
     "serena": {
-      "command": "uvx",
+      "command": "serena",
       "args": [
-        "--quiet",
-        "--from",
-        "git+https://github.com/oraios/serena",
-        "serena",
         "start-mcp-server",
         "--context",
         "claude-code",
@@ -15,11 +11,8 @@
       ]
     },
     "context-mode": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "context-mode"
-      ]
+      "command": "context-mode",
+      "args": ["server"]
     }
   }
 }
