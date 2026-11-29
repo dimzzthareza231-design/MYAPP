@@ -1,12 +1,17 @@
-export function jakartaDate(date = new Date()): string {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Jakarta',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  }).formatToParts(date);
-  const part = (type: 'year' | 'month' | 'day') => parts.find((item) => item.type === type)?.value;
-  const [year, month, day] = [part('year'), part('month'), part('day')];
-  if (!year || !month || !day) throw new Error('Could not format the Jakarta calendar date.');
-  return `${year}-${month}-${day}`;
+export function jakartaDate(date: Date = new Date()): string {
+  return date.toISOString().split('T')[0];
+}
+
+export function getJakartaDateString(date: Date = new Date()): string {
+  return date.toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta' });
+}
+
+export function getJakartaTimeString(date: Date = new Date()): string {
+  return date.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' });
+}
+
+export function formatJakartaDate(dateInput: string | Date): string {
+  const d = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
+  if (isNaN(d.getTime())) return '-';
+  return d.toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric' });
 }

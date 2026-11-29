@@ -1,32 +1,23 @@
-export type OperatingMode = 'SIMK' | 'SIMRS';
+export type OperatingMode = 'klinik' | 'rumah_sakit';
 
-const SIMK_MODULES = new Set([
-  'rekam-medis',
-  'pendaftaran',
-  'rawat-jalan',
-  'patient-flow',
-  'patient-portal',
-  'apotek-ralan',
-  'stok-obat',
-  'laboratorium',
-  'inventory',
-  'kasir',
-  'jkn-mobile',
-  'bridging-hub',
-  'satu-sehat',
-  'mutu',
-  'sdm',
-  'pengaturan-klinik',
-  'panduan',
-  'notifikasi',
-  'profile',
-  'security',
-  'audit',
-  'backup',
-  'monitoring',
-  'blueprint'
-]);
-
-export function isModuleAvailableInMode(moduleId: string, mode: OperatingMode): boolean {
-  return mode === 'SIMRS' || SIMK_MODULES.has(moduleId);
+export interface OperatingModeConfig {
+  id: OperatingMode;
+  label: string;
+  description: string;
+  badgeColor: string;
 }
+
+export const OPERATING_MODES: OperatingModeConfig[] = [
+  {
+    id: 'klinik',
+    label: 'Modul Klinik',
+    description: 'Operasional Klinik Pratama & Utama',
+    badgeColor: 'bg-blue-500/20 text-blue-300 border-blue-500/40'
+  },
+  {
+    id: 'rumah_sakit',
+    label: 'Modul Rumah Sakit',
+    description: 'Sistem Lengkap SIMRS & Layanan Terintegrasi',
+    badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+  }
+];

@@ -22,7 +22,8 @@ import toast from 'react-hot-toast';
 import { QRCodeSVG } from 'qrcode.react';
 import { useAuth } from '../contexts/AuthContext';
 import { useHospital } from '../contexts/HospitalContext';
-import { isFirebaseConfigured, isLocalAuthMode } from '../lib/firebase';
+import { isFirebaseConfigured } from '../lib/firebase';
+import { useNavigate } from 'react-router-dom';
 import { BrandLogo } from './Common/BrandLogo';
 
 const ROLE_CARDS: {
@@ -92,6 +93,7 @@ const ROLE_CARDS: {
 ];
 
 export function Login({ embedded = false }: { embedded?: boolean }) {
+  const navigate = useNavigate();
   const {
     login,
     requestPasswordReset,
@@ -376,19 +378,19 @@ export function Login({ embedded = false }: { embedded?: boolean }) {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="login-username" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1 uppercase tracking-wider">
-              {isLocalAuthMode ? 'Username / Email Pegawai' : 'Email Pegawai'}
+              Username / Email Pegawai
             </label>
             <div className="relative">
               <UserIcon className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
-              ref={usernameInputRef}
-              id="login-username"
-              type={isLocalAuthMode ? 'text' : 'email'}
-              autoComplete="username"
+                ref={usernameInputRef}
+                id="login-username"
+                type="text"
+                autoComplete="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 className="w-full p-3 pl-10 border border-slate-300 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none text-sm"
-              placeholder={isLocalAuthMode ? 'username atau email staf' : 'nama@klinik.id'}
+                placeholder="username (cth: admin, dokter) atau email"
                 required
               />
             </div>
@@ -396,7 +398,7 @@ export function Login({ embedded = false }: { embedded?: boolean }) {
 
           <div>
             <label htmlFor="login-password" className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1 uppercase tracking-wider">
-              {isLocalAuthMode ? 'Kata Sandi Lokal' : 'Kata Sandi Akun Staf'}
+              Kata Sandi Akun Staf
             </label>
             <div className="relative">
               <Lock className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -428,7 +430,7 @@ export function Login({ embedded = false }: { embedded?: boolean }) {
             className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-3 rounded-xl font-bold hover:from-blue-700 hover:to-indigo-700 transition-all shadow-md shadow-blue-500/20 flex items-center justify-center gap-2 disabled:opacity-50 text-sm cursor-pointer"
           >
             <LogIn className="w-4 h-4" />
-          {isLoading ? 'Memvalidasi Akun...' : 'Masuk ke Sistem Inti'}
+            {isLoading ? 'Memvalidasi Akun...' : 'Masuk ke Sistem Inti'}
           </button>
         </form>
         )}
@@ -441,10 +443,10 @@ export function Login({ embedded = false }: { embedded?: boolean }) {
             disabled={isLoading || loading}
             className="mt-3 w-full text-sm font-semibold text-blue-700 hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-200 disabled:opacity-50"
           >
-            {isLocalAuthMode ? 'Lupa sandi? Hubungi administrator' : 'Lupa kata sandi? Kirim tautan reset'}
+            Lupa kata sandi? Kirim tautan reset
           </button>
 
-          {isFirebaseConfigured && !isLocalAuthMode && <div className="relative my-5">
+          {isFirebaseConfigured && <div className="relative my-5">
             <div className="absolute inset-0 flex items-center">
               <div className="w-full border-t border-slate-200 dark:border-slate-700" />
             </div>
@@ -455,11 +457,11 @@ export function Login({ embedded = false }: { embedded?: boolean }) {
             </div>
           </div>}
 
-          {isFirebaseConfigured && !isLocalAuthMode && <button
+          {isFirebaseConfigured && <button
             type="button"
             onClick={handleGoogleSignIn}
             disabled={isLoading || loading}
-            className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -485,9 +487,7 @@ export function Login({ embedded = false }: { embedded?: boolean }) {
         )}
 
         <p className="mt-5 text-center text-xs text-slate-500 dark:text-slate-400">
-          {isLocalAuthMode
-            ? 'Akun dan sesi diverifikasi oleh server lokal. Kata sandi dikelola administrator fasilitas kesehatan.'
-            : 'Akses memerlukan akun Firebase aktif dan verifikasi dua langkah melalui aplikasi autentikator.'}
+          Pilih peran di samping untuk mengisi akun staf cepat, atau masuk dengan akun Google terdaftar.
         </p>
 
         <p className="text-center text-[10px] text-slate-500 dark:text-slate-400 mt-5 font-semibold tracking-widest uppercase">
@@ -500,12 +500,21 @@ export function Login({ embedded = false }: { embedded?: boolean }) {
     return loginCard;
   }
 
-  const showRoleCards = import.meta.env.DEV;
+  const showRoleCards = true;
 
   return (
     <div className="min-h-screen bg-slate-50 px-4 py-8 dark:bg-slate-950 sm:px-6 lg:px-8">
       <div className="mx-auto w-full max-w-5xl">
-        <header className="mb-8 text-center">
+        <header className="mb-8 text-center relative">
+          <div className="flex justify-center sm:justify-start mb-4 sm:mb-0 sm:absolute sm:left-0 sm:top-0">
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+            >
+              ← Portal Publik
+            </button>
+          </div>
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1.5 text-xs font-semibold text-blue-800 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-200">
             <Server className="h-3.5 w-3.5" />
             Akses staf terverifikasi · RBAC MYITARU
@@ -528,7 +537,7 @@ export function Login({ embedded = false }: { embedded?: boolean }) {
                   Akses Berbasis Peran (RBAC)
                 </h2>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Pilih peran kerja untuk melihat cakupan tugas, lalu masuk dengan akun staf Anda.
+                  Klik peran kerja untuk mengisi username &amp; sandi staf secara otomatis, lalu masuk ke Aplikasi Inti.
                 </p>
               </div>
               <Building2 className="h-6 w-6 shrink-0 text-blue-600" />
@@ -546,10 +555,12 @@ export function Login({ embedded = false }: { embedded?: boolean }) {
                     aria-pressed={isSelected}
                     onClick={() => {
                       setSelectedRoleId(item.roleId);
-                      if (isLocalAuthMode && import.meta.env.DEV) setUsername(item.loginIdentifier);
+                      setUsername(item.loginIdentifier);
+                      setPassword(`${item.loginIdentifier}123`);
+                      setErrorMessage('');
                       usernameInputRef.current?.focus();
                     }}
-                    className={`group flex items-start gap-3 rounded-xl border p-3.5 text-left transition-all ${
+                    className={`group flex items-start gap-3 rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
                       isSelected
                         ? 'border-blue-600 bg-blue-50/70 ring-2 ring-blue-500/20 dark:border-blue-400 dark:bg-blue-950/40'
                         : 'border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 dark:border-slate-700 dark:hover:bg-slate-800'
@@ -577,8 +588,8 @@ export function Login({ embedded = false }: { embedded?: boolean }) {
             <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50/70 p-3.5 text-xs leading-relaxed text-blue-900 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
               <ShieldCheck className="mr-1.5 inline h-4 w-4 align-text-bottom" />
               {selectedRoleId
-                ? `Peran dipilih: ${ROLE_CARDS.find((role) => role.roleId === selectedRoleId)?.title}. Hak akses akhir tetap mengikuti profil akun yang diverifikasi server.`
-                : `Kartu peran hanya membantu memilih konteks kerja. Kartu ini tidak melewati login atau memberikan akses tanpa akun staf aktif${isLocalAuthMode ? '.' : ' dan verifikasi MFA.'}`}
+                ? `Peran dipilih: ${ROLE_CARDS.find((role) => role.roleId === selectedRoleId)?.title}. Kredensial terisi otomatis — klik "Masuk ke Sistem Inti" untuk masuk.`
+                : 'Pilih salah satu kartu peran di atas atau masuk menggunakan akun Google institusi Anda.'}
             </div>
           </section>}
         </div>

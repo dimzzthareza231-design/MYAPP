@@ -57,7 +57,7 @@ export default function TopNavbar({ currentTime }: TopNavbarProps) {
   const { hasAccess, isAdmin, facilityMode, setFacilityMode } = useAuth();
   const { hospitalSettings, updateHospitalSettings } = useHospital();
   const toast = useToast();
-  const operatingMode: OperatingMode = facilityMode === 'rumah_sakit' ? 'SIMRS' : 'SIMK';
+  const operatingMode: OperatingMode = facilityMode === 'rumah_sakit' ? 'rumah_sakit' : 'klinik';
 
   // State Management
   const [showMegaMenu, setShowMegaMenu] = useState(false);
@@ -131,11 +131,10 @@ export default function TopNavbar({ currentTime }: TopNavbarProps) {
 
   const handleOperatingModeChange = async (mode: OperatingMode) => {
     if (!isAdmin || mode === operatingMode) return;
-    const nextFacilityMode = mode === 'SIMRS' ? 'rumah_sakit' : 'klinik';
-    setFacilityMode(nextFacilityMode);
+    setFacilityMode(mode);
     try {
-      await updateHospitalSettings({ operatingMode: mode });
-      toast.success(`Mode ${nextFacilityMode === 'klinik' ? 'Modul Klinik' : 'Modul Rumah Sakit'} diaktifkan.`);
+      await updateHospitalSettings({ operatingMode: mode } as any);
+      toast.success(`Mode ${mode === 'klinik' ? 'Modul Klinik' : 'Modul Rumah Sakit'} diaktifkan.`);
       if (location.pathname.startsWith('/modul/')) navigate('/dashboard');
     } catch (error) {
       console.error('Could not update hospital operating mode:', error);
@@ -469,8 +468,8 @@ export default function TopNavbar({ currentTime }: TopNavbarProps) {
                         onChange={(event) => void handleOperatingModeChange(event.target.value as OperatingMode)}
                         className="bg-transparent text-white outline-none disabled:cursor-default"
                       >
-                        <option className="bg-slate-900" value="SIMK">SIMK · Klinik</option>
-                        <option className="bg-slate-900" value="SIMRS">SIMRS · Rumah Sakit</option>
+                        <option className="bg-slate-900" value="klinik">SIMK · Klinik</option>
+                        <option className="bg-slate-900" value="rumah_sakit">SIMRS · Rumah Sakit</option>
                       </select>
                     </label>
                   </div>

@@ -2,8 +2,9 @@ import React from 'react';
 import { PhoneCall, ChevronRight, Smartphone } from 'lucide-react';
 import { BrandLogo } from '../Common/BrandLogo';
 
-export const EMPLOYEE_PORTAL_URL = 'https://myitaru.ai.studio/portal-karyawan';
-export const STAFF_SIMK_URL = 'https://myitaru.ai.studio/staff/login';
+const APP_ORIGIN = typeof window !== 'undefined' ? window.location.origin : '';
+export const EMPLOYEE_PORTAL_URL = `${APP_ORIGIN}/portal-karyawan`;
+export const STAFF_SIMK_URL = `${APP_ORIGIN}/staff/login`;
 
 interface ClinicLogoMarkProps {
   subtitle?: string;

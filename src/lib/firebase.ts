@@ -22,8 +22,7 @@ const firebaseConfig = {
 
 // Only initialize if config exists to prevent app crash
 export const isFirebaseConfigured = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
-// Login lokal (/api/auth) hanya dipakai bila Firebase tidak dikonfigurasi.
-export const isLocalAuthMode = !isFirebaseConfigured;
+export const isLocalAuthMode = false;
 
 const app = isFirebaseConfigured ? (getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0]) : (null as any);
 export const auth = isFirebaseConfigured ? getAuth(app) : (null as any);
