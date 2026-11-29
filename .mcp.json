@@ -1,0 +1,23 @@
+{
+  "mcpServers": {
+    "serena": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/oraios/serena",
+        "serena-mcp-server",
+        "--context",
+        "ide-assistant",
+        "--project",
+        "."
+      ]
+    },
+    "context-mode": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "github:mksglu/context-mode"
+      ]
+    }
+  }
+}
