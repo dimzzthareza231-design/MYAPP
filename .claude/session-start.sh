@@ -11,6 +11,7 @@ fi
 if [ ! -x "$HOME/.local/bin/rtk" ]; then ARCH=$(uname -m); [ "$ARCH" = "x86_64" ] && TARGET="x86_64-unknown-linux-musl" || TARGET="aarch64-unknown-linux-gnu"; curl -fsSL "https://github.com/rtk-ai/rtk/releases/download/v1.2.0/rtk-${TARGET}.tar.gz" | tar -xz -C "$HOME/.local/bin" || true; fi
 [ -n "$CLAUDE_ENV_FILE" ] && echo "export PATH=\"$N24/bin:$HOME/.local/bin:\$PATH\"" >> "$CLAUDE_ENV_FILE"
 export PATH="$N24/bin:$HOME/.local/bin:$PATH"
+command -v rtk >/dev/null 2>&1 && rtk init -g </dev/null >/dev/null 2>&1 || true
 [ -f "$N24/lib/node_modules/context-mode/hook.mjs" ] || npm install -g context-mode@2.2.4 --silent >/dev/null 2>&1 || true
 grep -q "context-mode@context-mode" "$HOME/.claude/plugins/installed_plugins.json" 2>/dev/null || timeout 120 context-mode setup --agents claude-code --yes >/dev/null 2>&1 || true
 [ -x "$HOME/.local/bin/serena" ] || uv tool install --quiet --from git+https://github.com/oraios/serena serena-agent >/dev/null 2>&1 || true
