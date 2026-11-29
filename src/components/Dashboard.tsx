@@ -32,7 +32,7 @@ const HEALTH_QUOTES = [
 export default function Dashboard() {
   const navigate = useNavigate();
   const { activeUser, pasien, kunjungan } = useHospital();
-  const { currentUser, hasAccess } = useAuth();
+  const { currentUser, hasAccess, facilityMode } = useAuth();
   // Filter sama dengan Direktori Modul (TopNavbar): role + mode fasilitas (Klinik / Rumah Sakit)
   const canOpen = useCallback(
     (moduleId: string) => hasAccess(moduleId),
@@ -108,7 +108,7 @@ export default function Dashboard() {
                 <div>
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 dark:bg-white/[0.05] border border-amber-200 dark:border-white/[0.1] text-amber-800 dark:text-[#E5CA78] text-[10px] font-bold uppercase tracking-widest mb-3 backdrop-blur-md">
                     <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-[#E5CA78]" />
-                    Sistem Informasi Klinik
+                    {facilityMode === 'rumah_sakit' ? 'Sistem Informasi Rumah Sakit' : 'Sistem Informasi Klinik'}
                   </div>
                   <h2 className="text-2xl md:text-3xl font-black text-slate-900 dark:text-transparent dark:bg-clip-text dark:bg-gradient-to-r dark:from-white dark:to-white/75 tracking-tight">
                     Selamat Datang Di MY ITARU
@@ -254,7 +254,7 @@ export default function Dashboard() {
 
         {/* AI CLINICAL INSIGHTS MODULAR DRAG-AND-DROP GRID */}
         <div className="mb-10">
-          <AIClinicalInsightsGrid canOpen={canOpen} />
+          <AIClinicalInsightsGrid />
         </div>
 
         {/* BLUEPRINT SISTEM EVALUASI & PENGEMBANGAN HERO CARD */}

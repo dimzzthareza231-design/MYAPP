@@ -21,12 +21,19 @@ export function UserManagement() {
 
   const openEditModal = (user: any) => {
     setEditingUser(user);
-    setFormData({ nama: user.nama, username: user.username, password: user.password, email: user.email, roleId: user.roleId, aktif: user.aktif });
+    setFormData({
+      nama: user.nama || '',
+      username: user.username || '',
+      password: user.password || '',
+      email: user.email || '',
+      roleId: user.roleId || 'viewer',
+      aktif: user.aktif ?? true,
+    });
     setShowModal(true);
   };
 
   const handleSave = () => {
-    if (!formData.nama || !formData.username || !formData.password) {
+    if (!formData.nama || !formData.username || (!editingUser && !formData.password)) {
       toast.error('Nama, username, dan password wajib diisi');
       return;
     }
@@ -39,7 +46,17 @@ export function UserManagement() {
     }
 
     if (editingUser) {
-      updateUser(editingUser.id, formData);
+      const updates: any = {
+        nama: formData.nama,
+        username: formData.username,
+        email: formData.email,
+        roleId: formData.roleId,
+        aktif: formData.aktif,
+      };
+      if (formData.password) {
+        updates.password = formData.password;
+      }
+      updateUser(editingUser.id, updates);
       toast.success('User berhasil diupdate');
     } else {
       addUser(formData);
