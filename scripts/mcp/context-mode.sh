@@ -6,7 +6,7 @@ NPM_BIN="$(npm prefix -g 2>/dev/null)/bin"
 
 node_ok() { "$1" -e 'const[a,b]=process.versions.node.split(".").map(Number);process.exit(a>24||(a===24&&b>=15)?0:1)' 2>/dev/null; }
 NODE=""
-for n in $(which -a node 2>/dev/null) /opt/node2[4-9]*/bin/node "$HOME"/.nvm/versions/node/v2[4-9]*/bin/node /opt/nvm/versions/node/v2[4-9]*/bin/node; do
+for n in "$HOME/.local/node24/bin/node" $(which -a node 2>/dev/null) /opt/node2[4-9]*/bin/node "$HOME"/.nvm/versions/node/v2[4-9]*/bin/node /opt/nvm/versions/node/v2[4-9]*/bin/node; do
   [ -x "$n" ] && node_ok "$n" && { NODE="$n"; break; }
 done
 [ -n "$NODE" ] || { echo "context-mode needs Node >= 24.15; none found" >&2; exit 127; }
