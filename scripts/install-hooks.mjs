@@ -21,6 +21,7 @@ if (!existsSync(hooksDir)) {
 for (const hook of ['pre-push']) {
   const src = join(srcDir, hook);
   const dest = join(hooksDir, hook);
+  if (!existsSync(src)) continue;
   copyFileSync(src, dest);
   try { chmodSync(dest, 0o755); } catch {}
   console.log(`[hooks:install] Installed: .git/hooks/${hook}`);
