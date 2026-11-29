@@ -15,8 +15,11 @@
       ]
     },
     "context-mode": {
-      "command": "npx",
-      "args": ["-y", "context-mode@2.2.4", "server"]
+      "command": "bash",
+      "args": [
+        "-c",
+        "export PATH=\"$HOME/.local/node24/bin:$HOME/.local/bin:$PATH\"; exec \"$HOME/.local/node24/bin/npx\" -y context-mode@2.2.4 server"
+      ]
     }
   }
 }
