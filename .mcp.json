@@ -3,6 +3,7 @@
     "serena": {
       "command": "uvx",
       "args": [
+        "--quiet",
         "--from",
         "git+https://github.com/oraios/serena",
         "serena-mcp-server",
@@ -16,7 +17,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "github:mksglu/context-mode"
+        "context-mode"
       ]
     }
   }

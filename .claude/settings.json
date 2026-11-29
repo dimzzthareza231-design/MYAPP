@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -c 'if ! command -v rtk >/dev/null 2>&1; then curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh; export PATH=\"$HOME/.local/bin:$HOME/.cargo/bin:$PATH\"; fi; command -v rtk >/dev/null 2>&1 && rtk init -g || true; npx -y skills-cleaner ./.claude/skills 2>/dev/null || true'"
+            "command": "bash -c 'export PATH=\"$HOME/.local/bin:$HOME/.cargo/bin:$PATH\"; if ! command -v rtk >/dev/null 2>&1; then curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | RTK_VERSION=v1.2.0 sh || true; fi; command -v rtk >/dev/null 2>&1 && rtk init -g || true; npx -y skills-cleaner ./.claude/skills 2>/dev/null || true'"
           }
         ]
       }
