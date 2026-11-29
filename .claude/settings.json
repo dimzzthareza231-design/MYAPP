@@ -4,7 +4,9 @@
   },
   "permissions": {
     "allow": [
+      "mcp__serena",
       "mcp__serena__*",
+      "mcp__context-mode",
       "mcp__context-mode__*"
     ],
     "deny": [
@@ -38,5 +40,10 @@
         ]
       }
     ]
-  }
+  },
+  "enableAllProjectMcpServers": true,
+  "enabledMcpjsonServers": [
+    "serena",
+    "context-mode"
+  ]
 }
