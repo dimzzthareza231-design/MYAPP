@@ -52,16 +52,16 @@ import { PWAInstallButton } from '../PWA/PWAInstallButton';
 import { BrandLogo } from '../Common/BrandLogo';
 import { SystemCopyrightFooterBadge } from '../AboutCopyrightModal';
 
-import heroHospitalImg from '../../assets/images/myitaru_building_hero.webp';
-import campusDropoffImg from '../../assets/images/myitaru_campus_dropoff.webp';
-import lobbyMainImg from '../../assets/images/myitaru_lobby_main_branded.webp';
-import lobbyApmImg from '../../assets/images/myitaru_lobby_apm_01.webp';
-import excellenceSuiteImg from '../../assets/images/myitaru_center_of_excellence.webp';
-import doctorConsultImg from '../../assets/images/myitaru_poli_consult.webp';
-import medicalEducationImg from '../../assets/images/edukasi_medis_myitaru.webp';
-import inpatientSuiteImg from '../../assets/images/myitaru_inpatient_room.webp';
-import physiotherapyImg from '../../assets/images/myitaru_physiotherapy_rehab.webp';
-import mobileLifestyleImg from '../../assets/images/patient_mobile_lifestyle_1794532011071.webp';
+import heroHospitalImg from '../../assets/images/hospital_hero_atrium_1794532010598.jpg';
+import campusDropoffImg from '../../assets/images/hospital_hero_atrium_1794532010598.jpg';
+import lobbyMainImg from '../../assets/images/hospital_hero_atrium_1794532010598.jpg';
+import lobbyApmImg from '../../assets/images/hospital_hero_atrium_1794532010598.jpg';
+import excellenceSuiteImg from '../../assets/images/excellence_medical_suite_1794532010941.jpg';
+import doctorConsultImg from '../../assets/images/specialist_doctor_consult_1794532010547.jpg';
+import medicalEducationImg from '../../assets/images/specialist_doctor_consult_1794532010547.jpg';
+import inpatientSuiteImg from '../../assets/images/inpatient_suite_room_1795141971596.jpg';
+import physiotherapyImg from '../../assets/images/physiotherapy_rehab_center_1795141971685.jpg';
+import mobileLifestyleImg from '../../assets/images/patient_mobile_lifestyle_1794532011071.jpg';
 
 interface LiveDoctor extends Doctor {
   kuota_tersisa?: number;
@@ -212,21 +212,12 @@ const RECENT_TICKETS_KEY = 'myitaru_public_recent_tickets';
 const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
 const VIEWPORT_CONFIG = { once: true, amount: 0.14 } as const;
 
-function getCoreAppUrl(): string {
+function getCoreAppUrl(): string | null {
   const configured = import.meta.env.VITE_CORE_APP_URL;
   if (typeof configured === 'string' && configured.trim()) {
     return configured.trim();
   }
-  if (typeof window !== 'undefined') {
-    const { hostname } = window.location;
-    if (hostname === 'localhost' || hostname === '127.0.0.1') {
-      return `http://${hostname}:3001/staff/login`;
-    }
-    if (hostname.startsWith('www.')) {
-      return `https://${hostname.slice(4)}/staff/login`;
-    }
-  }
-  return 'https://myitaru.my.id/staff/login';
+  return null;
 }
 
 export const PublicHospitalPortal: React.FC = () => {
@@ -2726,13 +2717,19 @@ export const PublicHospitalPortal: React.FC = () => {
           )}
         </AnimatePresence>
         {/* Floating Core App (Aplikasi Inti SIMK) Corner Icon */}
-        <a
-          href={getCoreAppUrl()}
-          target="_blank"
-          rel="noopener noreferrer"
+        <button
+          type="button"
+          onClick={() => {
+            const externalUrl = getCoreAppUrl();
+            if (externalUrl) {
+              window.location.assign(externalUrl);
+            } else {
+              navigate('/staff/login');
+            }
+          }}
           aria-label="Buka Aplikasi Inti SIMK"
           title="Aplikasi Inti SIMK"
-          className="group fixed bottom-5 right-5 z-40 inline-flex items-center gap-2.5 rounded-2xl bg-[#07265C]/95 hover:bg-[#0B3D91] text-white p-3 sm:pr-4 border border-white/15 hover:border-[#C9A94E]/60 shadow-[0_12px_30px_-8px_rgba(7,38,92,0.55)] hover:shadow-[0_18px_38px_-10px_rgba(11,61,145,0.65)] backdrop-blur-md transition-[transform,box-shadow,background-color,border-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-safe:hover:scale-105 motion-safe:active:scale-95"
+          className="group fixed bottom-5 right-5 z-40 inline-flex items-center gap-2.5 rounded-2xl bg-[#07265C]/95 hover:bg-[#0B3D91] text-white p-3 sm:pr-4 border border-white/15 hover:border-[#C9A94E]/60 shadow-[0_12px_30px_-8px_rgba(7,38,92,0.55)] hover:shadow-[0_18px_38px_-10px_rgba(11,61,145,0.65)] backdrop-blur-md transition-[transform,box-shadow,background-color,border-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-safe:hover:scale-105 motion-safe:active:scale-95 cursor-pointer"
         >
           <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 border border-white/15 text-[#E8D49E] group-hover:bg-[#C9A94E]/20 transition-colors">
             <LayoutGrid className="w-4 h-4" />
@@ -2744,7 +2741,7 @@ export const PublicHospitalPortal: React.FC = () => {
             <span className="text-[11px] font-bold tracking-wide text-white">Aplikasi Inti</span>
             <span className="text-[10px] font-medium text-sky-200/90">Portal Staf SIMK</span>
           </span>
-        </a>
+        </button>
       </div>
     </MotionConfig>
   );

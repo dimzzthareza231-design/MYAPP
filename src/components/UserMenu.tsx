@@ -18,8 +18,10 @@ export default function UserMenu() {
   const photoURL = currentUser?.photoURL;
 
   const handleLogout = async () => {
+    setIsOpen(false);
     await logout();
     toast.success('Anda telah logout dari MYITARU SIMK');
+    navigate('/staff/login');
   };
 
   return (
