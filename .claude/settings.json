@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$HOME/.local/node24/bin/node\" \"$HOME/.local/node24/lib/node_modules/context-mode/hook.mjs\" --agent claude-code",
+            "command": "\"/root/.local/node24/bin/node\" \"/root/.local/node24/lib/node_modules/context-mode/hook.mjs\" --agent claude-code",
             "timeout": 5
           }
         ]
@@ -49,7 +49,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$HOME/.local/node24/bin/node\" \"$HOME/.local/node24/lib/node_modules/context-mode/hook.mjs\" --agent claude-code",
+            "command": "\"/root/.local/node24/bin/node\" \"/root/.local/node24/lib/node_modules/context-mode/hook.mjs\" --agent claude-code",
             "timeout": 5
           }
         ]
@@ -61,7 +61,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$HOME/.local/node24/bin/node\" \"$HOME/.local/node24/lib/node_modules/context-mode/hook.mjs\" --agent claude-code",
+            "command": "\"/root/.local/node24/bin/node\" \"/root/.local/node24/lib/node_modules/context-mode/hook.mjs\" --agent claude-code",
             "timeout": 5
           }
         ]
@@ -73,7 +73,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$HOME/.local/node24/bin/node\" \"$HOME/.local/node24/lib/node_modules/context-mode/hook.mjs\" --agent claude-code",
+            "command": "\"/root/.local/node24/bin/node\" \"/root/.local/node24/lib/node_modules/context-mode/hook.mjs\" --agent claude-code",
             "timeout": 5
           }
         ]
@@ -84,7 +84,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$HOME/.local/node24/bin/node\" \"$HOME/.local/node24/lib/node_modules/context-mode/hook.mjs\" --agent claude-code",
+            "command": "\"/root/.local/node24/bin/node\" \"/root/.local/node24/lib/node_modules/context-mode/hook.mjs\" --agent claude-code",
             "timeout": 5
           }
         ]

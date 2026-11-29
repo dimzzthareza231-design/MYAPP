@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SessionStart: Node v24.22.3, rtk v1.2.0, context-mode@2.2.4 (official claude-code setup), serena
 mkdir -p "$HOME/.local/bin"
-N24="$HOME/.local/node24"
+N24="/root/.local/node24"
 if [ ! -x "$N24/bin/node" ] || ! "$N24/bin/node" -v | grep -q "^v24\."; then
   if [ -x /opt/node24/bin/node ]; then ln -sfn /opt/node24 "$N24"; else
     ARCH=$(uname -m); [ "$ARCH" = "x86_64" ] && NA=x64 || NA=arm64
