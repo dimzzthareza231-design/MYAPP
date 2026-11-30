@@ -18,7 +18,7 @@ import { AntrianProvider } from "./contexts/AntrianContext";
 
 // Aplikasi inti & karyawan dimuat terpisah; tidak tersedia di domain web publik.
 const PrivateRoutes = lazy(() => import('./PrivateRoutes'));
-const PUBLIC_HOSTS = new Set(['myitaru.my.id', 'www.myitaru.my.id']);
+const PUBLIC_HOSTS = new Set(['myitaru.my.id', 'www.myitaru.my.id', 'db-publik.myitaru.my.id']);
 const currentHost = typeof window !== 'undefined' ? window.location.hostname : '';
 const isPublicHost = PUBLIC_HOSTS.has(currentHost);
 // Halaman awal per subdomain. Service worker menyajikan index.html dari cache tanpa
@@ -26,6 +26,8 @@ const isPublicHost = PUBLIC_HOSTS.has(currentHost);
 const HOST_HOME: Record<string, string> = {
   'karyawan.myitaru.my.id': '/portal-karyawan',
   'app.myitaru.my.id': '/staff/login',
+  'db-karyawan.myitaru.my.id': '/portal-karyawan',
+  'db-inti.myitaru.my.id': '/staff/login',
 };
 const hostHome = HOST_HOME[currentHost];
 const publicPage = (page: React.ReactElement) =>

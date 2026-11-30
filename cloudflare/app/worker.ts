@@ -11,6 +11,8 @@ const api = httpServerHandler({ port: 3000 });
 const HOME: Record<string, string> = {
   'app.myitaru.my.id': '/staff/login',
   'karyawan.myitaru.my.id': '/portal-karyawan',
+  'db-inti.myitaru.my.id': '/staff/login',
+  'db-karyawan.myitaru.my.id': '/portal-karyawan',
 };
 
 // Static files live in KV (uploaded by upload_assets.py from dist/).
