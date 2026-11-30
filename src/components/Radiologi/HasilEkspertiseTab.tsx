@@ -9,6 +9,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { LembarHasilPrint } from './LembarHasilPrint';
 import { logAIAttempt } from '../../lib/activityLogger';
 import { integrateRadiologyValidation } from '../../utils/interlineIntegration';
+import { makeVerificationCode } from '../../utils/qr';
 
 interface HasilEkspertiseTabProps {
   radiologiList: RadiologiItem[];
@@ -179,7 +180,7 @@ export function HasilEkspertiseTab({ radiologiList, onUpdateList, onOpenPACS, se
             tanggal_ekspertise: dateStr,
             waktu_ekspertise: timeStr,
             status_validasi: isFinalValidation ? 'Final / Tervalidasi' as const : 'Draft' as const,
-            qr_verifikasi_code: `MYITARU-RAD-VERIFIED-${dateStr.replace(/-/g, '')}-${r.id.replace(/\D/g, '')}`,
+            qr_verifikasi_code: makeVerificationCode('RAD', r.id),
             ai_suggestion: aiSuggestions
           }
         };
@@ -201,7 +202,7 @@ export function HasilEkspertiseTab({ radiologiList, onUpdateList, onOpenPACS, se
         tanggal_ekspertise: dateStr,
         waktu_ekspertise: timeStr,
         status_validasi: isFinalValidation ? 'Final / Tervalidasi' as const : 'Draft' as const,
-        qr_verifikasi_code: `MYITARU-RAD-VERIFIED-${dateStr.replace(/-/g, '')}-${prev.id.replace(/\D/g, '')}`,
+        qr_verifikasi_code: makeVerificationCode('RAD', prev.id),
         ai_suggestion: aiSuggestions
       }
     }));

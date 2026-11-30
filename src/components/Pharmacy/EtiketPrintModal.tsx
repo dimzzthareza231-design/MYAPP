@@ -1,3 +1,5 @@
+import { documentQr } from '../../utils/qr';
+import { QRCodeSVG } from 'qrcode.react';
 import React, { useState } from 'react';
 import { PrescriptionOrder, PrescriptionItem } from './types';
 import { Printer, X, CheckCircle, QrCode, Sparkles, FileText, AlertTriangle } from 'lucide-react';
@@ -174,7 +176,7 @@ export function EtiketPrintModal({ order, onClose }: EtiketPrintModalProps) {
                   <span className="block text-[9px]">Exp Date: Des 2027</span>
                 </div>
                 <div className="flex items-center gap-1 font-mono text-[9px] bg-slate-100 px-2 py-1 rounded">
-                  <QrCode className="w-4 h-4 text-slate-700" />
+                  <QRCodeSVG value={documentQr('ETK', `${order.id}-${currentItem.id ?? selectedItemIndex}`).url} size={32} level="L" />
                   <span>Scan Info PIO</span>
                 </div>
               </div>
@@ -436,7 +438,7 @@ export function EtiketPrintModal({ order, onClose }: EtiketPrintModalProps) {
                   <span className="block text-[9px]">Exp Date: Des 2027</span>
                 </div>
                 <div className="flex items-center gap-1 font-mono text-[9px] bg-slate-100 px-2 py-1 rounded">
-                  <QrCode className="w-4 h-4 text-slate-700" />
+                  <QRCodeSVG value={documentQr('ETK', `${order.id}-${currentItem.id ?? selectedItemIndex}`).url} size={32} level="L" />
                   <span>Scan Info PIO</span>
                 </div>
               </div>

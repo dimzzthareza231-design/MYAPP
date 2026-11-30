@@ -1,3 +1,5 @@
+import { makeVerificationCode } from './qr';
+
 // ═══════════════════════════════════════════════════════════════════════════
 // MYITARU SIMRS — HELPER TEMPLATE RESUME MEDIS (RAWAT JALAN & RAWAT INAP)
 // Sesuai Standar Template Resume Medis Pasien Permenkes RI No. 24 Tahun 2022
@@ -257,7 +259,7 @@ export function formatResumeMedisData(raw: any, forcedMode?: 'rawat_jalan' | 'ra
   const namaPasienKeluarga = namaPasien;
   const namaDokterDpjp = data.dokter_dpjp || resume.dokter_dpjp || data.dokter || 'dr. Budi Santoso, Sp.PD';
   const sipDokter = data.sip || resume.sip || '503/SIP-DS/DKK/2023';
-  const qrValidationCode = `RME-RES-${noRm}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const qrValidationCode = makeVerificationCode('RES', `${noRm}-${tglDikeluarkan}`);
 
   return {
     isRawatInap,

@@ -15,6 +15,7 @@ import { generate50InpatientBeds } from '../data/patientPelayananData';
 import { INITIAL_BILLINGS } from '../components/Finance/mockFinanceData';
 import { INITIAL_LAB_ORDERS_MOCK } from '../components/Laboratorium/data';
 import { INITIAL_PRESCRIPTIONS, INITIAL_MEDICATIONS } from '../components/Pharmacy/data';
+import { makeVerificationCode } from './qr';
 
 export const SIMRS_STORAGE_KEYS = {
   PASIEN: 'hospital_pasien',
@@ -590,7 +591,7 @@ export function integrateLabValidation({
       interpretasi_sp_pk: interpretasi,
       saran_klinis: saranKlinis,
       waktu_validasi: nowTimeStr,
-      qr_verifikasi_code: `MYITARU-LAB-VAL-${labOrder.id}-${Math.floor(100000 + Math.random() * 900000)}`
+      qr_verifikasi_code: makeVerificationCode('LAB', labOrder.id)
     };
 
     if (orderIndex >= 0) {

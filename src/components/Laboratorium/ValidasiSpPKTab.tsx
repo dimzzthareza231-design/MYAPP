@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
 import { integrateLabValidation } from '../../utils/interlineIntegration';
+import { makeVerificationCode } from '../../utils/qr';
 
 interface ValidasiSpPKTabProps {
   orders: LabOrder[];
@@ -97,7 +98,7 @@ export function ValidasiSpPKTab({
     setTimeout(() => {
       const now = new Date();
       const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')} WIB`;
-      const qrCode = `MYITARU-BSRE-LAB-${activeOrder.id}-${Math.floor(100000 + Math.random() * 900000)}`;
+      const qrCode = makeVerificationCode('LAB', activeOrder.id);
 
       const updated = orders.map(o => {
         if (o.id === activeOrder.id) {

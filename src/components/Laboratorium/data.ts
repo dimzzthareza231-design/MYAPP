@@ -1,3 +1,4 @@
+import { makeVerificationCode } from '../../utils/qr';
 import { 
   LabCatalogTest, AnalyzerMachine, LeveyJenningsPoint, 
   BloodBankStock, CrossmatchOrder, LabOrder, LabParameterResult
@@ -680,7 +681,7 @@ export function generateInitialLabOrders(): LabOrder[] {
       dokter_sp_pk: 'dr. Hendra Gunawan, Sp.PK',
       waktu_validasi: '09:12 WIB',
       status_validasi: 'Final / Tervalidasi',
-      qr_verifikasi_code: 'MYITARU-LAB-VERIFIED-20260826-0001-PK',
+      qr_verifikasi_code: makeVerificationCode('LAB', '20260826-0001-PK'),
       tests_ordered: [
         { kode: 'LAB-HEM-01', nama_pemeriksaan: 'Hematologi Lengkap (CBC + Diff)', kategori: 'Hematologi', biaya: 95000, wadah_sampel: 'Tabung EDTA (Ungu)', loinc_code: '58410-2' },
         { kode: 'LAB-IMU-01', nama_pemeriksaan: 'Dengue NS1 Antigen & IgG/IgM', kategori: 'Imunoserologi & Infeksi', biaya: 195000, wadah_sampel: 'Tabung Serum Gel (Kuning)', loinc_code: '65753-6' }
@@ -844,7 +845,7 @@ export function generateInitialLabOrders(): LabOrder[] {
       dokter_sp_pk: 'dr. Hendra Gunawan, Sp.PK',
       waktu_validasi: '09:45 WIB',
       status_validasi: 'Final / Tervalidasi',
-      qr_verifikasi_code: 'MYITARU-LAB-VERIFIED-20260826-0004-PK',
+      qr_verifikasi_code: makeVerificationCode('LAB', '20260826-0004-PK'),
       tests_ordered: [
         { kode: 'LAB-IMU-03', nama_pemeriksaan: 'Troponin I Kuantitatif (Cardiac Marker Cito)', kategori: 'Imunoserologi & Infeksi', biaya: 285000, wadah_sampel: 'Tabung Heparin (Hijau)', loinc_code: '48425-3' }
       ],

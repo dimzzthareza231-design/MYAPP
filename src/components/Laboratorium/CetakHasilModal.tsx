@@ -1,3 +1,5 @@
+import { buildVerifyUrl, makeVerificationCode } from '../../utils/qr';
+import { QRCodeSVG } from 'qrcode.react';
 import React, { useRef } from 'react';
 import { LabOrder } from './types';
 import { Printer, X, ShieldCheck, CheckCircle2, AlertTriangle, QrCode } from 'lucide-react';
@@ -220,10 +222,10 @@ export function CetakHasilModal({ isOpen, onClose, order }: CetakHasilModalProps
             <div className="pt-6 border-t border-slate-300 grid grid-cols-2 gap-6 items-end text-xs">
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-slate-500 text-[10px]">
-                  <QrCode className="w-10 h-10 text-slate-800 shrink-0" />
+                  <QRCodeSVG value={buildVerifyUrl(order.qr_verifikasi_code || makeVerificationCode('LAB', order.id))} size={48} level="M" className="shrink-0" />
                   <div>
                     <span className="font-mono block text-slate-700 font-bold">
-                      {order.qr_verifikasi_code || `MYITARU-LAB-${order.id}`}
+                      {order.qr_verifikasi_code || makeVerificationCode('LAB', order.id)}
                     </span>
                     <span>Tervalidasi secara elektronik (BSrE BSSN)</span>
                     <span className="block text-[9px] text-slate-400">Hasil ini sah tanpa tanda tangan basah</span>

@@ -20,6 +20,7 @@ import {
   generateHealthUpdates2026
 } from './src/server/aiIntelligenceEngine';
 import { registerPatientPortalRoutes } from './src/server/patientPortalService';
+import { verifyVerificationCode } from './src/utils/qr';
 import { registerEmployeePortalGateway } from './src/server/employeePortalGateway';
 
 dotenv.config();
@@ -336,6 +337,12 @@ async function startServer() {
   // =========================================================================
   // 🚀 REST API V1 ENDPOINTS (Enterprise Klinik Information System Backend)
   // =========================================================================
+
+  // Verifikasi kode QR dokumen cetak (publik, tanpa data pasien)
+  app.get('/api/public/verify/:code', (req, res) => {
+    const result = verifyVerificationCode(req.params.code);
+    res.status(result.valid ? 200 : 404).json(result);
+  });
 
   // 1. System Health Check Endpoint
   app.get('/api/v1/health', (req, res) => {

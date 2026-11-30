@@ -1,3 +1,5 @@
+import { documentQr } from '../../utils/qr';
+import { QRCodeSVG } from 'qrcode.react';
 import React, { useState } from 'react';
 import { 
   Search, Printer, Download, Eye, FileText, CheckCircle, 
@@ -300,12 +302,12 @@ export function KwitansiTab({
               <div className="pt-6 border-t border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row justify-between items-center gap-6 text-xs text-slate-600 dark:text-slate-400">
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-white rounded-lg border border-slate-300 dark:border-slate-600 shadow-xs">
-                    <QrCode className="w-14 h-14 text-slate-800" />
+                    <QRCodeSVG value={documentQr('KWT', selectedBilling.id).url} size={56} level="M" />
                   </div>
                   <div>
                     <span className="font-bold text-slate-800 dark:text-slate-200 block">Validasi Dokumen Elektronik</span>
                     <span className="text-[10px] text-slate-400 block font-mono">
-                      Doc Hash: {selectedBilling.id.slice(0, 16).toUpperCase()}
+                      Kode: {documentQr('KWT', selectedBilling.id).code}
                     </span>
                     <span className="text-[10px] text-emerald-600 font-semibold block">
                       ✓ Sah & Tercatat Resmi di Database SIMK

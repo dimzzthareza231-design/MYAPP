@@ -9,6 +9,7 @@ import { useHospital } from '../../contexts/HospitalContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAuditTrail } from '../../contexts/AuditTrailContext';
 import { Pasien } from '../../types';
+import { parseQrPayload, verifyVerificationCode, buildVerifyUrl } from '../../utils/qr';
 
 export interface PatientQRScannerModalProps {
   isOpen: boolean;
@@ -64,138 +65,76 @@ export function PatientQRScannerModal({
     }
   };
 
-  // Helper to extract No. RM from various QR payload formats
-  const extractNoRm = (raw: string): string | null => {
-    if (!raw) return null;
-    const clean = raw.trim();
-
-    // 1. Try URL parameters (e.g. ?rm=RM-2024-001 or ?no_rm=RM-2024-001)
-    if (clean.includes('http://') || clean.includes('https://') || clean.includes('?')) {
-      try {
-        const urlObj = new URL(clean, window.location.origin);
-        const rmParam = urlObj.searchParams.get('rm') || urlObj.searchParams.get('no_rm') || urlObj.searchParams.get('id');
-        if (rmParam) return rmParam;
-      } catch {
-        // Continue to regex fallback
-      }
-    }
-
-    // 2. Try JSON payload: {"no_rm":"RM-001"}
-    if (clean.startsWith('{') && clean.endsWith('}')) {
-      try {
-        const parsed = JSON.parse(clean);
-        if (parsed.no_rm || parsed.noRm || parsed.id) {
-          return parsed.no_rm || parsed.noRm || parsed.id;
-        }
-      } catch {
-        // Not JSON
-      }
-    }
-
-    // 3. Try custom scheme MYITARU:RM:XXX
-    if (clean.includes(':')) {
-      const parts = clean.split(':');
-      const lastPart = parts[parts.length - 1];
-      if (lastPart) return lastPart;
-    }
-
-    // 4. Return plain string
-    return clean;
+  // Cocokkan No. RM/NIK hasil scan dengan master pasien (tanpa pencocokan nama demi keselamatan pasien)
+  const findPatientByRm = (value: string): Pasien | undefined => {
+    const target = value.toLowerCase().trim();
+    const compact = target.replace(/[^a-z0-9]/g, '');
+    return pasien.find((p: any) => {
+      const pRm = String(p.no_rm || p.noRm || p.id || '').toLowerCase().trim();
+      const pNik = String(p.nik || '').toLowerCase().trim();
+      return pRm === target || (compact.length >= 3 && pRm.replace(/[^a-z0-9]/g, '') === compact) || (pNik !== '' && pNik === target);
+    });
   };
 
-  // Process and match patient
+  // Proses hasil scan: QR verifikasi dokumen atau QR/barcode berkas RM
   const handleScannedResult = (rawCode: string) => {
     setScannedRawValue(rawCode);
-    const extractedRm = extractNoRm(rawCode);
-    if (!extractedRm) {
-      toast.error('Format QR Code tidak valid.');
+    const parsed = parseQrPayload(rawCode);
+
+    if (parsed.kind === 'verify') {
+      const check = verifyVerificationCode(parsed.value);
+      if (check.valid) {
+        playSuccessChime();
+        toast.success(`Dokumen valid: ${check.typeLabel} (${check.id})`);
+        window.open(buildVerifyUrl(check.code), '_blank', 'noopener');
+      } else {
+        toast.error(`QR verifikasi tidak valid: ${check.reason}`);
+      }
       return;
     }
 
-    // Check staff authorization
+    if (parsed.kind === 'unknown' || !parsed.value) {
+      toast.error('QR tidak berisi No. RM atau kode verifikasi MYITARU.');
+      return;
+    }
+
     const isAuthorized = !currentUser || hasAccess('rekam-medis');
     if (!isAuthorized) {
       toast.error('Akses Ditolak: Akun Anda tidak memiliki hak akses ke modul Rekam Medis.');
       return;
     }
 
-    // Match patient from hospital master list
-    const found = pasien.find((p: any) => {
-      const pRm = (p.no_rm || p.noRm || p.id || '').toLowerCase();
-      const pNik = (p.nik || '').toLowerCase();
-      const pNama = (p.nama || p.name || '').toLowerCase();
-      const searchTarget = extractedRm.toLowerCase();
-
-      return pRm === searchTarget || 
-             pRm.replace(/[^a-z0-9]/g, '') === searchTarget.replace(/[^a-z0-9]/g, '') ||
-             pNik === searchTarget ||
-             pNama === searchTarget;
-    });
-
-    if (found) {
-      playSuccessChime();
-      setDetectedPatient(found);
-      toast.success(`QR Berkas Valid: ${found.nama} (${found.no_rm})`);
-      
-      // Log access in audit trail for compliance
-      try {
-        logActivity(
-          currentUser?.nama || currentUser?.username || 'petugas',
-          'SCAN_QR_BERKAS',
-          'rekam-medis',
-          'pasien',
-          found.id || found.no_rm,
-          null,
-          { no_rm: found.no_rm, nama: found.nama }
-        );
-      } catch {
-        // Context might not be initialized
-      }
-    } else {
-      toast.error(`Pasien dengan Nomor RM "${extractedRm}" tidak ditemukan di database.`);
+    const found = findPatientByRm(parsed.value);
+    if (!found) {
+      toast.error(`Pasien dengan Nomor RM "${parsed.value}" tidak ditemukan di database.`);
+      return;
     }
-  };
 
-  // Start Camera Stream
-  const startCamera = async () => {
-    setCameraError(null);
-    setIsScanning(true);
-    setDetectedPatient(null);
-
+    playSuccessChime();
+    setDetectedPatient(found);
+    toast.success(`QR Berkas Valid: ${found.nama} (${found.no_rm})`);
     try {
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach(t => t.stop());
-      }
-
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: facingMode },
-          width: { ideal: 1280 },
-          height: { ideal: 720 }
-        }
-      });
-
-      streamRef.current = stream;
-
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        videoRef.current.setAttribute('playsinline', 'true');
-        await videoRef.current.play();
-        startScanLoop();
-      }
-    } catch (err: any) {
-      console.warn('Camera access error:', err);
-      setCameraError(
-        err.name === 'NotAllowedError' 
-          ? 'Izin akses kamera ditolak. Silakan izinkan browser mengakses kamera Anda.' 
-          : 'Kamera tidak dapat diakses atau sedang digunakan oleh aplikasi lain.'
+      logActivity(
+        currentUser?.nama || currentUser?.username || 'petugas',
+        'SCAN_QR_BERKAS',
+        'rekam-medis',
+        'pasien',
+        found.id || found.no_rm,
+        null,
+        { no_rm: found.no_rm, nama: found.nama }
       );
-      setIsScanning(false);
+    } catch {
+      // Context audit belum siap
     }
   };
 
-  // Stop Camera Stream
+  // Loop kamera memakai handler terbaru (hindari closure basi saat data pasien dimuat)
+  const resultHandlerRef = useRef(handleScannedResult);
+  resultHandlerRef.current = handleScannedResult;
+  const cameraSessionRef = useRef(0);
+
   const stopCamera = () => {
+    cameraSessionRef.current++;
     if (animFrameIdRef.current) {
       cancelAnimationFrame(animFrameIdRef.current);
       animFrameIdRef.current = null;
@@ -207,33 +146,96 @@ export function PatientQRScannerModal({
     setIsScanning(false);
   };
 
-  // Scanning loop using jsQR
-  const startScanLoop = () => {
-    const scan = () => {
-      if (!videoRef.current || !canvasRef.current) return;
+  const startCamera = async () => {
+    stopCamera();
+    const session = ++cameraSessionRef.current;
+    setCameraError(null);
+    setDetectedPatient(null);
+
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      setCameraError('Kamera hanya tersedia di koneksi aman (HTTPS). Gunakan mode Scanner Gun atau Unggah Gambar.');
+      return;
+    }
+
+    setIsScanning(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      });
+      // Modal ditutup / mode berganti saat menunggu izin: lepaskan kamera
+      if (session !== cameraSessionRef.current) {
+        stream.getTracks().forEach(t => t.stop());
+        return;
+      }
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.setAttribute('playsinline', 'true');
+        videoRef.current.muted = true;
+        await videoRef.current.play();
+        startScanLoop(session);
+      }
+    } catch (err: any) {
+      if (session !== cameraSessionRef.current) return;
+      console.warn('Camera access error:', err);
+      const name = err?.name;
+      setCameraError(
+        name === 'NotAllowedError'
+          ? 'Izin akses kamera ditolak. Izinkan kamera di pengaturan browser lalu coba lagi.'
+          : name === 'NotFoundError' || name === 'OverconstrainedError'
+            ? 'Kamera tidak ditemukan pada perangkat ini.'
+            : 'Kamera tidak dapat diakses atau sedang dipakai aplikasi lain.'
+      );
+      setIsScanning(false);
+    }
+  };
+
+  // Dekode QR: BarcodeDetector native bila ada, fallback jsQR pada frame yang diperkecil
+  const startScanLoop = (session: number) => {
+    const Detector = (window as any).BarcodeDetector;
+    const detector = Detector ? new Detector({ formats: ['qr_code'] }) : null;
+    let lastRun = 0;
+    let busy = false;
+    let frame = 0;
+
+    const scan = async (ts: number) => {
+      if (session !== cameraSessionRef.current) return;
+      animFrameIdRef.current = requestAnimationFrame(scan);
       const video = videoRef.current;
       const canvas = canvasRef.current;
-
-      if (video.readyState === video.HAVE_ENOUGH_DATA) {
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        if (ctx) {
-          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          const code = jsQR(imageData.data, imageData.width, imageData.height, {
-            inversionAttempts: 'dontInvert'
-          });
-
-          if (code && code.data) {
-            handleScannedResult(code.data);
-            stopCamera();
-            return;
+      if (busy || !video || !canvas || video.readyState < video.HAVE_ENOUGH_DATA || ts - lastRun < 120) return;
+      lastRun = ts;
+      busy = true;
+      try {
+        let data: string | null = null;
+        if (detector) {
+          const codes = await detector.detect(video);
+          data = codes?.[0]?.rawValue || null;
+        } else {
+          const scale = Math.min(1, 640 / (video.videoWidth || 640));
+          canvas.width = Math.round(video.videoWidth * scale);
+          canvas.height = Math.round(video.videoHeight * scale);
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (ctx) {
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            // Sesekali coba QR terbalik warna (stiker gelap)
+            const code = jsQR(img.data, img.width, img.height, {
+              inversionAttempts: frame++ % 5 === 0 ? 'attemptBoth' : 'dontInvert',
+            });
+            data = code?.data || null;
           }
         }
+        if (data && session === cameraSessionRef.current) {
+          stopCamera();
+          resultHandlerRef.current(data);
+        }
+      } catch (err) {
+        console.warn('QR decode error:', err);
+      } finally {
+        busy = false;
       }
-
-      animFrameIdRef.current = requestAnimationFrame(scan);
     };
 
     animFrameIdRef.current = requestAnimationFrame(scan);
@@ -258,33 +260,40 @@ export function PatientQRScannerModal({
     }
   }, [scanMode]);
 
-  // Handle File Upload
+  // Unggah gambar QR: perkecil gambar besar agar dekode cepat & andal
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error('File harus berupa gambar (PNG/JPG).');
+      return;
+    }
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = img.width;
-        canvas.height = img.height;
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.drawImage(img, 0, 0);
-          const imgData = ctx.getImageData(0, 0, img.width, img.height);
-          const code = jsQR(imgData.data, imgData.width, imgData.height);
-          if (code && code.data) {
-            handleScannedResult(code.data);
-          } else {
-            toast.error('Tidak ditemukan kode QR pada gambar yang diunggah.');
-          }
-        }
-      };
-      img.src = event.target?.result as string;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return;
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const code = jsQR(data.data, data.width, data.height, { inversionAttempts: 'attemptBoth' });
+      if (code?.data) {
+        handleScannedResult(code.data);
+      } else {
+        toast.error('Tidak ditemukan kode QR pada gambar yang diunggah.');
+      }
     };
-    reader.readAsDataURL(file);
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      toast.error('Gambar tidak dapat dibaca.');
+    };
+    img.src = url;
   };
 
   const handleOpenEMR = () => {

@@ -5,6 +5,7 @@ import {
   TableItemRow 
 } from '../types/document';
 import { SEMUA_DOKTER, MASTER_POLIKLINIK } from '../data/seedData';
+import { makeVerificationCode } from './qr';
 import { detectIsRawatInap } from './resumeTemplateHelper';
 
 /**
@@ -437,7 +438,7 @@ export function generateHospitalDocument(
       sip_nip: doctorSip,
       kota: 'Jakarta Selatan',
       tanggal: dateFormatted,
-      digitalValidationCode: `VERIF-MYITARU-${yearStr}-${Math.floor(10000 + Math.random() * 90000)}`
+      digitalValidationCode: makeVerificationCode('DOC', docNumber)
     },
     rawRecord: data
   };
