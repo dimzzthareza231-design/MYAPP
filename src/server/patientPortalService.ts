@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import type express from 'express';
 import { qrPng } from './qrPng';
+import { verifyTurnstile, clientIp } from './turnstile';
 import { persistMap } from './persistence';
 import { sendWhatsApp, bookingMessage, billingMessage, normalizeWhatsAppNumber, type WhatsAppResult } from './whatsapp';
 import { makeVerificationCode, verifyVerificationCode, buildVerifyUrl } from '../utils/qr';
@@ -1045,8 +1046,17 @@ export function registerPatientPortalRoutes(
         jam_praktek,
         penjamin,
         keluhan,
-        google_email
+        google_email,
+        turnstileToken
       } = req.body || {};
+
+      const captcha = await verifyTurnstile(turnstileToken, clientIp(req.headers as any));
+      if (!captcha.success) {
+        return res.status(403).json({
+          success: false,
+          message: 'Verifikasi keamanan (Cloudflare Turnstile) gagal. Muat ulang verifikasi lalu coba lagi.'
+        });
+      }
 
       if (!poli_nama || !dokter_nama) {
         return res.status(400).json({

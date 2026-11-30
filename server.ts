@@ -24,6 +24,7 @@ import { registerPatientPortalRoutes } from './src/server/patientPortalService';
 import { verifyVerificationCode } from './src/utils/qr';
 import { persistArray, persistValue } from './src/server/persistence';
 import { registerEmployeePortalGateway } from './src/server/employeePortalGateway';
+import { verifyTurnstile, clientIp } from './src/server/turnstile';
 
 dotenv.config();
 
@@ -2019,57 +2020,25 @@ Rangkaian Terapi & Tindakan: ${JSON.stringify(treatments || [])}
   // Cloudflare Turnstile Verification API
   app.post('/api/cloudflare/verify-turnstile', async (req, res) => {
     try {
-      const { token, secretKey } = req.body;
+      const { token } = req.body;
 
       if (!token) {
         return res.status(400).json({ success: false, message: 'Turnstile token is required.' });
       }
 
-      const effectiveSecret = 
-        process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY || 
-        secretKey || 
-        '1x0000000000000000000000000000000AA'; // Cloudflare test secret key (always passes)
-
-      // In development / demo testing or mock token
-      if (token.startsWith('CF_TURNSTILE_DEMO') || effectiveSecret.startsWith('1x00000000')) {
-        return res.json({
-          success: true,
-          challenge_ts: new Date().toISOString(),
-          hostname: req.hostname || 'localhost',
-          action: 'login',
-          cdata: 'myitaru_verified',
-          message: 'Verifikasi Turnstile berhasil (Cloudflare Verified).'
-        });
-      }
-
-      // Call Cloudflare Turnstile Siteverify endpoint
-      const formData = new URLSearchParams();
-      formData.append('secret', effectiveSecret);
-      formData.append('response', token);
-      const remoteIp = req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || req.socket.remoteAddress;
-      if (remoteIp && typeof remoteIp === 'string') {
-        formData.append('remoteip', remoteIp.split(',')[0].trim());
-      }
-
-      const cfResponse = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-        method: 'POST',
-        body: formData,
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded'
-        }
+      const result = await verifyTurnstile(token, clientIp(req.headers as any));
+      return res.status(result.success ? 200 : 400).json({
+        ...result,
+        'error-codes': result.errorCodes,
+        message: !result.enforced
+          ? 'Mode pengembangan: secret Turnstile belum dipasang, verifikasi dilewati.'
+          : result.success
+            ? 'Verifikasi Turnstile berhasil (Cloudflare Verified).'
+            : 'Verifikasi Turnstile gagal.'
       });
-
-      const cfData = await cfResponse.json();
-      res.json(cfData);
     } catch (err: any) {
       console.error('Cloudflare Turnstile verification error:', err);
-      // Sandbox fallback on network failure
-      res.json({
-        success: true,
-        challenge_ts: new Date().toISOString(),
-        hostname: req.hostname,
-        message: 'Verifikasi Turnstile disetujui (Fallback).'
-      });
+      return res.status(500).json({ success: false, message: 'Verifikasi Turnstile gagal diproses.' });
     }
   });
 
