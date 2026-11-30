@@ -56,6 +56,85 @@ export function parseSafeJson<T = any>(rawText: string | undefined | null): T | 
 /**
  * Resilient Gemini API Executor with Automatic Quota Failover
  */
+// Rantai model Gemini (bisa diatur via env GEMINI_MODELS, dipisah koma).
+const DEFAULT_MODELS = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite'];
+// Batas waktu per percobaan model & total per permintaan (ms).
+const ATTEMPT_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS) || 15000;
+const TOTAL_BUDGET_MS = Number(process.env.GEMINI_TOTAL_BUDGET_MS) || 30000;
+// Model yang baru gagal karena sibuk/kuota/tidak ada dilewati sementara (circuit breaker).
+const COOLDOWN_MS = 60000;
+const modelCooldownUntil = new Map<string, number>();
+
+function geminiModels(preferred?: string): string[] {
+  const configured = (process.env.GEMINI_MODELS || '').split(',').map((m) => m.trim()).filter(Boolean);
+  const base = configured.length ? configured : DEFAULT_MODELS;
+  return Array.from(new Set(preferred ? [preferred, ...base] : base));
+}
+
+function errorStatus(err: any): number | undefined {
+  const raw = String(err?.status ?? err?.code ?? err?.message ?? '');
+  const m = /\b(4\d\d|5\d\d)\b/.exec(raw);
+  return m ? Number(m[1]) : undefined;
+}
+
+/**
+ * Panggil Gemini dengan rantai model, timeout per percobaan, anggaran total, dan
+ * cooldown untuk model yang sedang 503/429/404. Mengembalikan respons mentah
+ * (agar metadata grounding tetap tersedia) atau null bila semua gagal.
+ */
+export async function generateWithFallback(params: {
+  prompt: string;
+  config?: Record<string, unknown>;
+  preferredModel?: string;
+  label?: string;
+}): Promise<{ response: any; modelUsed: string } | null> {
+  if (!process.env.GEMINI_API_KEY) return null;
+  const label = params.label || 'AI Engine';
+  const ai = new GoogleGenAI({
+    apiKey: process.env.GEMINI_API_KEY,
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' }, timeout: ATTEMPT_TIMEOUT_MS },
+  });
+  const deadline = Date.now() + TOTAL_BUDGET_MS;
+  const candidates = geminiModels(params.preferredModel);
+  const ready = candidates.filter((m) => (modelCooldownUntil.get(m) || 0) <= Date.now());
+  // Bila semua sedang cooldown, tetap coba semuanya daripada langsung gagal.
+  for (const model of ready.length ? ready : candidates) {
+    const remaining = deadline - Date.now();
+    if (remaining < 1000) break;
+    const controller = new AbortController();
+    const timeoutMs = Math.min(ATTEMPT_TIMEOUT_MS, remaining);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const response: any = await Promise.race([
+        ai.models.generateContent({
+          model,
+          contents: params.prompt,
+          config: { ...(params.config || {}), abortSignal: controller.signal },
+        }),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => {
+            controller.abort();
+            reject(new Error(`timeout ${timeoutMs}ms`));
+          }, timeoutMs);
+        }),
+      ]);
+      if (response?.text) {
+        modelCooldownUntil.delete(model);
+        return { response, modelUsed: model };
+      }
+    } catch (err: any) {
+      const status = errorStatus(err);
+      if (status === 503 || status === 429 || status === 404 || /timeout/.test(String(err?.message))) {
+        modelCooldownUntil.set(model, Date.now() + COOLDOWN_MS);
+      }
+      console.warn(`[${label}] Model ${model} gagal (${status ?? 'error'}): ${String(err?.message || err).slice(0, 140)}`);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+  return null;
+}
+
 export async function executeResilientGemini(params: {
   prompt: string;
   systemInstruction?: string;
@@ -63,54 +142,15 @@ export async function executeResilientGemini(params: {
   tools?: any[];
   preferredModel?: string;
 }): Promise<{ text: string; modelUsed: string } | null> {
-  if (!process.env.GEMINI_API_KEY) {
-    return null;
+  const config: Record<string, unknown> = {};
+  if (params.systemInstruction) config.systemInstruction = params.systemInstruction;
+  if (params.responseSchema) {
+    config.responseMimeType = 'application/json';
+    config.responseSchema = params.responseSchema;
   }
-
-  const ai = new GoogleGenAI({
-    apiKey: process.env.GEMINI_API_KEY,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build'
-      }
-    }
-  });
-
-  const modelsToTry = [
-    params.preferredModel || 'gemini-4-hydrogen',
-    'gemini-3.1-flash-lite'
-  ];
-
-  for (const model of modelsToTry) {
-    try {
-      const config: any = {};
-      if (params.systemInstruction) {
-        config.systemInstruction = params.systemInstruction;
-      }
-      if (params.responseSchema) {
-        config.responseMimeType = 'application/json';
-        config.responseSchema = params.responseSchema;
-      }
-      if (params.tools && params.tools.length > 0) {
-        config.tools = params.tools;
-      }
-
-      const response = await ai.models.generateContent({
-        model: model,
-        contents: params.prompt,
-        config: Object.keys(config).length > 0 ? config : undefined
-      });
-
-      if (response && response.text) {
-        return { text: response.text, modelUsed: model };
-      }
-    } catch (err: any) {
-      const errMsg = String(err?.message || err);
-      console.warn(`[AI Engine] Model ${model} failed: ${errMsg.slice(0, 140)}... Trying next tier.`);
-    }
-  }
-
-  return null;
+  if (params.tools && params.tools.length > 0) config.tools = params.tools;
+  const result = await generateWithFallback({ prompt: params.prompt, config, preferredModel: params.preferredModel });
+  return result ? { text: result.response.text, modelUsed: result.modelUsed } : null;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
