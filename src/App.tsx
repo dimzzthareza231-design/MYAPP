@@ -17,6 +17,7 @@ import { GenericModuleContent } from './components/GenericModuleContent';
 import ErrorBoundary from './components/ErrorBoundary';
 import { Login } from './components/Login';
 import { PublicHospitalPortal } from './components/Portal/PublicHospitalPortal';
+import { VerifyDocument } from './components/Portal/VerifyDocument';
 import { PatientMobileApp } from './components/Mobile/PatientMobileApp';
 import { EmployeeAppLanding } from './components/Employee/EmployeeAppLanding';
 import { EmployeePortal } from './components/Employee/EmployeePortal';
@@ -114,6 +115,7 @@ function AppContent() {
             {/* 1. Portal Publik Pasien (Khusus Pendaftaran Online & Cek Nomor Antrean) + App Mobile Pasien */}
             <Route path="/" element={<ErrorBoundary><PublicHospitalPortal /></ErrorBoundary>} />
             <Route path="/portal" element={<ErrorBoundary><PublicHospitalPortal /></ErrorBoundary>} />
+            <Route path="/verify/:code" element={<ErrorBoundary><VerifyDocument /></ErrorBoundary>} />
             <Route path="/mobile/*" element={<ErrorBoundary><PatientMobileApp /></ErrorBoundary>} />
 
             {/* 2. Aplikasi Karyawan (HRIS & 34 Divisi, App Download Landing & Mobile Karyawan) */}

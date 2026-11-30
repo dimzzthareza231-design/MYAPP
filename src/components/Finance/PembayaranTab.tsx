@@ -1,3 +1,5 @@
+import { documentQr } from '../../utils/qr';
+import { QRCodeSVG } from 'qrcode.react';
 import React, { useState, useEffect } from 'react';
 import { 
   CreditCard, QrCode, Banknote, ShieldCheck, CheckCircle2, 
@@ -437,7 +439,9 @@ export function PembayaranTab({
                       <span>QRIS MYITARU</span>
                       <span>NMID: ID1029384</span>
                     </div>
-                    <QrCode className="w-28 h-28 text-white" />
+                    <div className="bg-white p-1.5 rounded">
+                      <QRCodeSVG value={documentQr('PAY', activeBill.id).url} size={108} level="M" />
+                    </div>
                     <div className="text-[10px] font-bold text-center">
                       Scan via BCA / Mandiri / GoPay / OVO
                     </div>
@@ -450,7 +454,7 @@ export function PembayaranTab({
                     Rp {amountToPay.toLocaleString('id-ID')}
                   </div>
                   <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1 font-semibold">
-                    ✓ QR Code aktif dan siap dipindai oleh pasien
+                    ✓ QR tagihan aktif · mode simulasi (belum terhubung acquirer QRIS)
                   </p>
                 </div>
               </div>

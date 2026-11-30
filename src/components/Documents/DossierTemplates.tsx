@@ -1,7 +1,6 @@
 import React from 'react';
 import { HospitalDocumentModel } from '../../types/document';
 import { ShieldCheck, AlertTriangle, CheckCircle2, User, HeartPulse, Activity, Zap, Microscope, FileText, Baby, AlertOctagon, FileWarning } from 'lucide-react';
-import { QRCodeSVG } from 'qrcode.react';
 
 interface DossierTemplateProps {
   document: HospitalDocumentModel;

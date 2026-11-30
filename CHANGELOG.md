@@ -7,6 +7,14 @@ Semua perubahan penting dicatat di berkas ini, mengikuti
 
 ### Ditambahkan
 
+- Sistem QR terpadu (`src/utils/qr.ts`): kode verifikasi deterministik dengan checksum, halaman publik `/verify/:code`, dan API `/api/public/verify/:code`.
+- QR asli pada kwitansi, hasil lab, etiket obat, tagihan QRIS (simulasi), dan Virtual Account.
+
+### Diperbaiki
+
+- Scanner QR: parser URL/JSON/skema, tanpa pencocokan nama pasien, BarcodeDetector + jsQR diperkecil, pelepasan kamera saat modal ditutup, pesan HTTPS/izin.
+- Kode verifikasi acak yang berubah tiap render dan domain verifikasi yang salah.
+
 - Unit test TypeScript (parser rekam medis, tanggal WIB) dan Python (konverter skema).
 - Prettier, Dependabot, CODEOWNERS; CI kini menjalankan test.
 

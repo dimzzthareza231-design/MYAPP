@@ -1,3 +1,4 @@
+import { QRCodeSVG } from 'qrcode.react';
 import React, { useState } from 'react';
 import { QrCode, Search, Copy, Banknote, CheckCircle, CreditCard } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -111,8 +112,8 @@ export function InfoVirtualAccount() {
                 </div>
               </div>
               <div className="bg-slate-50 dark:bg-slate-900/50 rounded-lg p-6 flex flex-col items-center justify-center">
-                <div className="w-32 h-32 bg-white dark:bg-slate-800 rounded-lg border-2 border-dashed border-teal-300 flex items-center justify-center mb-4">
-                  <QrCode className="w-16 h-16 text-teal-600" />
+                <div className="w-32 h-32 bg-white rounded-lg border-2 border-teal-300 flex items-center justify-center mb-4">
+                  <QRCodeSVG value={`${vaData.bank}|${vaData.noVA}|${vaData.tagihan}`} size={112} level="M" />
                 </div>
                 <div className="text-center">
                   <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">Nomor Virtual Account</p>

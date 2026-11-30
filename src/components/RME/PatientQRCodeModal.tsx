@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
+import { buildPatientRmUrl } from '../../utils/qr';
 import { 
   Printer, Download, Copy, Check, QrCode, X, Shield, 
   User, Tag, CheckCircle2, ExternalLink, FileText, HeartPulse
@@ -47,7 +48,7 @@ export function PatientQRCodeModal({
   const todayStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
 
   // Direct secure deep link to open patient EMR
-  const emrDeepLink = `${window.location.origin}/modul/rekam-medis?rm=${encodeURIComponent(noRm)}&source=qr`;
+  const emrDeepLink = buildPatientRmUrl(noRm);
 
   // Standard payload encoded in the QR code: URL with fallback schema
   const qrPayload = emrDeepLink;

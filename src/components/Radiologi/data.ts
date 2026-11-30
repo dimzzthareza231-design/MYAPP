@@ -1,3 +1,4 @@
+import { makeVerificationCode } from '../../utils/qr';
 import { RadiologiItem, TarifRadiologiItem, MesinRadiologiStatus } from './types';
 
 export const MESIN_RADIOLOGI_LIST: MesinRadiologiStatus[] = [
@@ -421,7 +422,7 @@ export function generateRadiologyRecords(): RadiologiItem[] {
         tanggal_ekspertise: '2026-08-26',
         waktu_ekspertise: '08:50 WIB',
         status_validasi: 'Final / Tervalidasi',
-        qr_verifikasi_code: 'MYITARU-RAD-VERIFIED-20260826-001',
+        qr_verifikasi_code: makeVerificationCode('RAD', '20260826-001'),
         ai_suggestion: {
           summary: 'Infiltrat paru lobus bawah kanan terdeteksi (Confidence: 94.2%), CTR normal (48%).',
           confidence: 94.2,
@@ -567,7 +568,7 @@ export function generateRadiologyRecords(): RadiologiItem[] {
         tanggal_ekspertise: '2026-08-26',
         waktu_ekspertise: '09:40 WIB',
         status_validasi: 'Final / Tervalidasi',
-        qr_verifikasi_code: 'MYITARU-RAD-VERIFIED-20260826-004',
+        qr_verifikasi_code: makeVerificationCode('RAD', '20260826-004'),
         ai_suggestion: {
           summary: 'Multiple gallbladder stones with acoustic shadowing detected (Confidence: 96.5%).',
           confidence: 96.5,
@@ -621,7 +622,7 @@ export function generateRadiologyRecords(): RadiologiItem[] {
         tanggal_ekspertise: '2026-08-26',
         waktu_ekspertise: '10:05 WIB',
         status_validasi: 'Final / Tervalidasi',
-        qr_verifikasi_code: 'MYITARU-RAD-VERIFIED-20260826-005'
+        qr_verifikasi_code: makeVerificationCode('RAD', '20260826-005')
       },
       dosis_radiasi: {
         kvp: 65,
@@ -676,7 +677,7 @@ export function generateRadiologyRecords(): RadiologiItem[] {
         tanggal_ekspertise: '2026-08-26',
         waktu_ekspertise: '10:35 WIB',
         status_validasi: 'Final / Tervalidasi',
-        qr_verifikasi_code: 'MYITARU-RAD-VERIFIED-20260826-006'
+        qr_verifikasi_code: makeVerificationCode('RAD', '20260826-006')
       },
       dosis_radiasi: {
         kvp: 68,
@@ -814,7 +815,7 @@ export function generateRadiologyRecords(): RadiologiItem[] {
         tanggal_ekspertise: '2026-08-25',
         waktu_ekspertise: `${String(9 + idx).padStart(2, '0')}:15 WIB`,
         status_validasi: 'Final / Tervalidasi',
-        qr_verifikasi_code: `MYITARU-RAD-VERIFIED-20260825-${100 + idx}`
+        qr_verifikasi_code: makeVerificationCode('RAD', `20260825-${100 + idx}`)
       } : undefined
     });
   });

@@ -1,3 +1,4 @@
+import { makeVerificationCode, buildVerifyUrl } from '../../utils/qr';
 import React from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useHospital } from '../../contexts/HospitalContext';
@@ -42,8 +43,8 @@ export function HospitalDocumentSheet({ document, watermark = true }: HospitalDo
     return g;
   };
 
-  const validationCode = signer.digitalValidationCode || `VERIF-${document.nomorDokumen || '2026-MED'}-${Math.floor(1000 + Math.random() * 9000)}`;
-  const qrValue = signer.qrData || `https://myitaru-simk.id/verify-document?doc=${encodeURIComponent(document.nomorDokumen)}&signer=${encodeURIComponent(signer.nama)}&val=${validationCode}`;
+  const validationCode = signer.digitalValidationCode || makeVerificationCode('DOC', document.nomorDokumen || 'MED');
+  const qrValue = signer.qrData || buildVerifyUrl(validationCode);
 
   // Process Allergy list
   const allergies: AllergyItem[] = Array.isArray(document.riwayatAlergi) 
