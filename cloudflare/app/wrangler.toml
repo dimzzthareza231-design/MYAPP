@@ -1,0 +1,22 @@
+name = "myitaru-app"
+main = "worker.ts"
+compatibility_date = "2025-11-01"
+compatibility_flags = ["nodejs_compat"]
+account_id = "ecfc53168fec663349632a3fb8a9c1e8"
+workers_dev = false
+routes = [
+  { pattern = "myitaru.my.id", custom_domain = true },
+  { pattern = "www.myitaru.my.id", custom_domain = true },
+  { pattern = "app.myitaru.my.id", custom_domain = true },
+  { pattern = "karyawan.myitaru.my.id", custom_domain = true },
+]
+
+[alias]
+vite = "./vite-stub.mjs"
+
+[[kv_namespaces]]
+binding = "ASSETS_KV"
+id = "ea505730e9694ac7b85283919e07d285"
+
+[vars]
+NODE_ENV = "production"
