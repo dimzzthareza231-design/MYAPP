@@ -6,6 +6,7 @@ import { createServer as createViteServer } from 'vite';
 import dotenv from 'dotenv';
 import {
   executeResilientGemini,
+  generateWithFallback,
   parseSafeJson,
   analyzeClinicalNoteDeterministic,
   generateClinicalDecisionSupportDeterministic,
@@ -1360,21 +1361,8 @@ Instructions:
 5. Emphasize that this information is for clinical decision support for healthcare professionals and not an independent medical diagnosis.
 `;
 
-      let response: any = null;
-      for (const modelName of ['gemini-4-hydrogen', 'gemini-3.1-flash-lite']) {
-        try {
-          response = await ai.models.generateContent({
-            model: modelName,
-            contents: prompt,
-            config: {
-              tools: [{ googleSearch: {} }]
-            }
-          });
-          if (response?.text) break;
-        } catch (modelErr: any) {
-          console.warn(`[Grounded Search] Model ${modelName} failed:`, modelErr?.message || modelErr);
-        }
-      }
+      const grounded = await generateWithFallback({ prompt, config: { tools: [{ googleSearch: {} }] }, label: 'Grounded Search' });
+      const response: any = grounded?.response ?? null;
 
       if (!response?.text) {
         throw new Error('Grounded search models unavailable, switching to deterministic evidence engine.');
@@ -1460,19 +1448,8 @@ Instructions:
         };
       }
 
-      let response: any = null;
-      for (const modelName of ['gemini-4-hydrogen', 'gemini-3.1-flash-lite']) {
-        try {
-          response = await ai.models.generateContent({
-            model: modelName,
-            contents: prompt,
-            config: configObj
-          });
-          if (response?.text) break;
-        } catch (modelErr: any) {
-          console.warn(`[Maps Grounding] Model ${modelName} failed:`, modelErr?.message || modelErr);
-        }
-      }
+      const grounded = await generateWithFallback({ prompt, config: configObj, label: 'Maps Grounding' });
+      const response: any = grounded?.response ?? null;
 
       if (!response?.text) {
         throw new Error('Maps grounding models unavailable, falling back.');
