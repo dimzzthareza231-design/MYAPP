@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { History } from 'lucide-react';
 import { patientApi, cardClass, inputClass, ghostBtn, primaryBtn, todayJakarta } from './api';
+import { PreVisitIntake } from './PreVisitIntake';
 
 interface Appointment {
   id: string;
@@ -31,6 +32,7 @@ export function AppointmentHistory({ token, refreshKey = 0, onChanged }: { token
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
   const [newDate, setNewDate] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [intakeFor, setIntakeFor] = useState<Appointment | null>(null);
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -88,7 +90,10 @@ export function AppointmentHistory({ token, refreshKey = 0, onChanged }: { token
             {a.keluhan && <p className="text-xs text-slate-500">Keluhan: {a.keluhan}</p>}
 
             {a.bisa_diubah && rescheduleId !== a.id && confirmCancelId !== a.id && (
-              <div className="flex gap-2 pt-1">
+              <div className="flex flex-wrap gap-2 pt-1">
+                <button type="button" className={`${ghostBtn} !border-[#0B3D91] !text-[#0B3D91]`} onClick={() => setIntakeFor(a)}>
+                  Pre-Visit Check-in
+                </button>
                 <button
                   type="button"
                   className={ghostBtn}
@@ -138,6 +143,7 @@ export function AppointmentHistory({ token, refreshKey = 0, onChanged }: { token
           </li>
         ))}
       </ul>
+      {intakeFor && <PreVisitIntake token={token} appointment={intakeFor} onClose={() => setIntakeFor(null)} />}
     </div>
   );
 }

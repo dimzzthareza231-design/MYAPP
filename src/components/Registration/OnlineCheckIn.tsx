@@ -16,6 +16,13 @@ interface CheckinAppointment {
   keluhan: string;
   checked_in_at: string | null;
   checked_in_by: string | null;
+  pre_visit?: {
+    brief: { keluhan_utama: string; durasi: string; gejala_penyerta: string[]; obat_dikonsumsi: string[]; alergi_dilaporkan: string; pertanyaan_pasien: string } | null;
+    red_flags: Array<{ label: string }>;
+    ai_generated: boolean;
+    edited_by_patient: boolean;
+    reviewed_by: string | null;
+  } | null;
 }
 
 interface VerifyResult {
@@ -280,6 +287,20 @@ export function OnlineCheckIn({ petugas = 'Petugas Pendaftaran' }: { petugas?: s
                         {a.dokter} · {a.jam_praktek} {a.sumber === 'online' && '· booking online'}
                       </p>
                       {a.keluhan && <p className="text-xs text-slate-400 truncate">Keluhan: {a.keluhan}</p>}
+                      {a.pre_visit?.brief && (
+                        <div className="mt-2 rounded-lg bg-slate-800 border border-cyan-700/50 p-2.5 text-xs text-slate-200 space-y-0.5">
+                          <p className="font-bold text-cyan-300">
+                            Pre-visit brief{a.pre_visit.ai_generated ? ' · draf AI' : ''}{a.pre_visit.edited_by_patient ? ' · dikoreksi pasien' : ''}
+                            {a.pre_visit.reviewed_by ? ` · ditinjau ${a.pre_visit.reviewed_by}` : ''}
+                          </p>
+                          {a.pre_visit.red_flags.length > 0 && (
+                            <p className="text-rose-300 font-bold">⚠ Tanda bahaya: {a.pre_visit.red_flags.map((r) => r.label).join(', ')}</p>
+                          )}
+                          <p>Keluhan: {a.pre_visit.brief.keluhan_utama}{a.pre_visit.brief.durasi && a.pre_visit.brief.durasi !== '-' ? ` (${a.pre_visit.brief.durasi})` : ''}</p>
+                          {a.pre_visit.brief.obat_dikonsumsi.length > 0 && <p>Obat: {a.pre_visit.brief.obat_dikonsumsi.join(', ')}</p>}
+                          {a.pre_visit.brief.alergi_dilaporkan && a.pre_visit.brief.alergi_dilaporkan !== '-' && <p>Alergi: {a.pre_visit.brief.alergi_dilaporkan}</p>}
+                        </div>
+                      )}
                     </div>
                     {a.checked_in_at ? (
                       <span className="shrink-0 inline-flex items-center gap-1 text-emerald-300 text-sm font-bold">

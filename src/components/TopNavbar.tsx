@@ -126,7 +126,8 @@ export default function TopNavbar({ currentTime }: TopNavbarProps) {
     { label: 'Alur Pasien', path: '/modul/patient-flow', icon: Activity },
     { label: 'IGD', path: '/modul/igd', icon: Flame },
     { label: 'Rawat Inap', path: '/modul/rawat-inap', icon: HeartPulse },
-    { label: 'RME Pasien', path: '/modul/rekam-medis', icon: Activity }
+    { label: 'RME Pasien', path: '/modul/rekam-medis', icon: Activity },
+    { label: 'Checkpoint', path: '/modul/checkpoint', icon: Activity }
   ];
 
   const handleOperatingModeChange = async (mode: OperatingMode) => {
