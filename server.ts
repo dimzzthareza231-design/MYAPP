@@ -25,6 +25,7 @@ import { verifyVerificationCode } from './src/utils/qr';
 import { persistArray, persistValue } from './src/server/persistence';
 import { registerEmployeePortalGateway } from './src/server/employeePortalGateway';
 import { verifyTurnstile, clientIp } from './src/server/turnstile';
+import { registerStaffAuth } from './src/server/staffAuth';
 
 dotenv.config();
 
@@ -349,6 +350,17 @@ async function startServer() {
   persistArray('core.dossier', 'inti', dossierStore);
   persistArray('core.auditLogs', 'inti', auditLogsStore, 2000);
   persistValue('core.sepCounter', 'inti', () => sepCounter, (v) => { sepCounter = v; });
+
+  // Autentikasi staf: semua API aplikasi inti wajib token sesi staf (X-Staff-Token) + audit otomatis
+  registerStaffAuth(app, {
+    audit: (entry) => {
+      auditLogsStore.unshift({
+        id: 'log-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+        timestamp: new Date().toISOString(),
+        ...entry
+      });
+    }
+  });
 
   // Verifikasi kode QR dokumen cetak (publik, tanpa data pasien)
   app.get('/api/public/verify/:code', (req, res) => {
