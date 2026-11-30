@@ -21,6 +21,7 @@ import {
 } from './src/server/aiIntelligenceEngine';
 import { registerPatientPortalRoutes } from './src/server/patientPortalService';
 import { verifyVerificationCode } from './src/utils/qr';
+import { persistArray, persistValue } from './src/server/persistence';
 import { registerEmployeePortalGateway } from './src/server/employeePortalGateway';
 
 dotenv.config();
@@ -337,6 +338,15 @@ async function startServer() {
   // =========================================================================
   // 🚀 REST API V1 ENDPOINTS (Enterprise Klinik Information System Backend)
   // =========================================================================
+
+  // Persistensi store inti ke D1 (myitaru-app-inti) saat berjalan di Cloudflare Worker
+  persistArray('core.patients', 'inti', patientsStore);
+  persistArray('core.appointments', 'inti', appointmentsStore);
+  persistArray('core.beds', 'inti', bedsStore);
+  persistArray('core.inventory', 'inti', inventoryStore);
+  persistArray('core.dossier', 'inti', dossierStore);
+  persistArray('core.auditLogs', 'inti', auditLogsStore, 2000);
+  persistValue('core.sepCounter', 'inti', () => sepCounter, (v) => { sepCounter = v; });
 
   // Verifikasi kode QR dokumen cetak (publik, tanpa data pasien)
   app.get('/api/public/verify/:code', (req, res) => {

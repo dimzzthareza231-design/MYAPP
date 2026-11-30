@@ -7,6 +7,8 @@ Semua perubahan penting dicatat di berkas ini, mengikuti
 
 ### Ditambahkan
 
+- Persistensi data API ke Cloudflare D1 (`src/server/persistence.ts`): store inti → `myitaru-app-inti`, portal pasien → `myitaru-web-publik`, portal karyawan → `myitaru-app-karyawan` (tabel `app_state`).
+
 - Sistem QR terpadu (`src/utils/qr.ts`): kode verifikasi deterministik dengan checksum, halaman publik `/verify/:code`, dan API `/api/public/verify/:code`.
 - QR asli pada kwitansi, hasil lab, etiket obat, tagihan QRIS (simulasi), dan Virtual Account.
 
