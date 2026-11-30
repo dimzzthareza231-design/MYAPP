@@ -154,7 +154,7 @@ export function GenerateSEP() {
                     <label className="block text-sm font-bold text-slate-700 mb-1">Pilih Referensi</label>
                     <select className="w-full p-2 border border-slate-300 rounded-lg text-sm bg-white outline-none">
                       <option>Pilih data referensi (Dummy)</option>
-                      <option>1234567890 - Puskesmas Melati - 15 Okt 2023</option>
+                      <option>1234567890 - MYITARU - 15 Okt 2023</option>
                     </select>
                   </div>
                 </div>
@@ -230,7 +230,7 @@ export function GenerateSEP() {
                 unit_pelayanan: sepList[0]?.poli || 'Poliklinik Penyakit Dalam',
                 diagnosis_utama: sepList[0]?.diagnosa || 'Pemeriksaan Rawat Jalan BPJS',
                 penjamin: 'BPJS Kesehatan (V-Claim Terverifikasi)',
-                edukasi_instruksi: 'Surat Eligibilitas Peserta (SEP) ini berlaku sebagai bukti jaminan pelayanan kesehatan BPJS di Klinik MYITARU.'
+                edukasi_instruksi: 'Surat Eligibilitas Peserta (SEP) ini berlaku sebagai bukti jaminan pelayanan kesehatan BPJS di MYITARU.'
               }}
               docType="sep_bpjs"
               filename={`SEP_${sepList[0]?.noSep || 'Resmi'}`} 
@@ -280,7 +280,7 @@ export function GenerateSEP() {
                           unit_pelayanan: sep.poli,
                           diagnosis_utama: sep.diagnosa || 'Pemeriksaan Rawat Jalan BPJS',
                           penjamin: 'BPJS Kesehatan (V-Claim Terverifikasi)',
-                          edukasi_instruksi: 'Surat Eligibilitas Peserta (SEP) ini berlaku sebagai bukti jaminan pelayanan kesehatan BPJS di Klinik MYITARU.'
+                          edukasi_instruksi: 'Surat Eligibilitas Peserta (SEP) ini berlaku sebagai bukti jaminan pelayanan kesehatan BPJS di MYITARU.'
                         }}
                         docType="sep_bpjs"
                         filename={`SEP_${sep.noSep}`}

@@ -10,7 +10,7 @@ export function KetersediaanBed() {
     const initial = [
       {
         id: 1,
-        hospital: 'RSUD Kota Bandung',
+        hospital: 'MYITARU',
         address: 'Jl. Klinik No. 22',
         distance: '2.4 km',
         updatedAt: '10 menit yang lalu',

@@ -139,9 +139,9 @@ function KelolaVeronisaTab({ onNavigate }: { onNavigate: (tab: string) => void }
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
               {[
-                { waktu: '10:24', noKartu: '0001234567890', nama: 'Budi Santoso', asal: 'Puskesmas Kebayoran Lama', masa: 'Sisa 48 Hari', status: 'VALID' },
+                { waktu: '10:24', noKartu: '0001234567890', nama: 'Budi Santoso', asal: 'MYITARU', masa: 'Sisa 48 Hari', status: 'VALID' },
                 { waktu: '10:18', noKartu: '0001987654321', nama: 'Siti Aminah', asal: 'Klinik Pratama Sehat Sejahtera', masa: 'Sisa 62 Hari', status: 'VALID' },
-                { waktu: '10:05', noKartu: '0001556677889', nama: 'Hendra Gunawan', asal: 'Puskesmas Tebet', masa: 'Sisa 12 Hari', status: 'VALID' }
+                { waktu: '10:05', noKartu: '0001556677889', nama: 'Hendra Gunawan', asal: 'MYITARU', masa: 'Sisa 12 Hari', status: 'VALID' }
               ].map((row, i) => (
                 <tr key={i} className="hover:bg-slate-50 dark:hover:bg-slate-700/30">
                   <td className="p-3 font-mono text-slate-400">{row.waktu}</td>
@@ -182,7 +182,7 @@ function CekEligibilitasTab() {
         diagnosa: 'I10 - Hypertensive Heart Disease',
         tglRujukan: '2026-08-01',
         berlakuSampai: '2026-10-30',
-        faskesAsal: 'Puskesmas Kebayoran Lama (0115B001)',
+        faskesAsal: 'MYITARU (0115B001)',
         poliTujuan: 'Penyakit Dalam',
         status: 'ELIGIBLE & AKTIF'
       });

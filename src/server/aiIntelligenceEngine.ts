@@ -934,7 +934,7 @@ export function generateGeospatialHealthLocatorDeterministic(query: string, cate
 
   let facilityList = [
     {
-      name: 'RSUP Dr. Hasan Sadikin (RSHS) Bandung',
+      name: 'MYITARU',
       category: 'Rumah Sakit Rujukan Nasional (Tipe A)',
       address: 'Jl. Pasteur No. 38, Pasteur, Kec. Sukajadi, Kota Bandung, Jawa Barat 40161',
       distance: '1.8 km',
@@ -942,7 +942,7 @@ export function generateGeospatialHealthLocatorDeterministic(query: string, cate
       phone: '(022) 2034953'
     },
     {
-      name: 'RS Santo Borromeus Bandung',
+      name: 'MYITARU',
       category: 'Rumah Sakit Umum Swasta (Tipe B)',
       address: 'Jl. Ir. H. Juanda No. 100, Lebakgede, Kecamatan Coblong, Kota Bandung 40132',
       distance: '2.4 km',
@@ -958,7 +958,7 @@ export function generateGeospatialHealthLocatorDeterministic(query: string, cate
       phone: '(022) 4203779'
     },
     {
-      name: 'Puskesmas Bandung Wetan',
+      name: 'MYITARU',
       category: 'Faskes Tingkat Pertama (FKTP BPJS)',
       address: 'Jl. Tamansari No. 48, Tamansari, Bandung Wetan, Kota Bandung',
       distance: '0.9 km',

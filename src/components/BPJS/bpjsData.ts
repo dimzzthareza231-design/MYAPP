@@ -32,18 +32,18 @@ export const initBPJSData = () => {
 
   if (!localStorage.getItem(BPJS_KEYS.PESERTA)) {
     localStorage.setItem(BPJS_KEYS.PESERTA, JSON.stringify([
-      { noKartu: '0001234567890', nik: '3201123456780001', nama: 'Budi Santoso', faskes1: 'Puskesmas Melati', kelas: 'Kelas 1', status: 'Aktif' },
+      { noKartu: '0001234567890', nik: '3201123456780001', nama: 'Budi Santoso', faskes1: 'MYITARU', kelas: 'Kelas 1', status: 'Aktif' },
       { noKartu: '0001234567891', nik: '3201123456780002', nama: 'Siti Aminah', faskes1: 'Klinik Sehat', kelas: 'Kelas 2', status: 'Aktif' },
       { noKartu: '0001234567892', nik: '3201123456780003', nama: 'Agus Setiawan', faskes1: 'Klinik Berkah', kelas: 'Kelas 3', status: 'Tidak Aktif' },
-      { noKartu: '0001234567893', nik: '3201123456780019', nama: 'Hj. Fatimah Zahra', faskes1: 'Puskesmas Cempaka', kelas: 'Kelas 2', status: 'Aktif' },
-      { noKartu: '0001234567894', nik: '3201123456780032', nama: 'Supriyadi', faskes1: 'Puskesmas Anggrek', kelas: 'Kelas 1', status: 'Aktif' }
+      { noKartu: '0001234567893', nik: '3201123456780019', nama: 'Hj. Fatimah Zahra', faskes1: 'MYITARU', kelas: 'Kelas 2', status: 'Aktif' },
+      { noKartu: '0001234567894', nik: '3201123456780032', nama: 'Supriyadi', faskes1: 'MYITARU', kelas: 'Kelas 1', status: 'Aktif' }
     ]));
   }
 
   if (!localStorage.getItem(BPJS_KEYS.RUJUKAN)) {
     localStorage.setItem(BPJS_KEYS.RUJUKAN, JSON.stringify([
-      { noRujukan: '1234567890123456', noKartu: '0001234567890', nama: 'Budi Santoso', poliRujukan: 'Poli Penyakit Dalam', faskesPerujuk: 'Puskesmas Melati', diagnosa: 'Type 2 Diabetes Mellitus', status: 'Aktif' },
-      { noRujukan: '1234567890123457', noKartu: '0001234567893', nama: 'Hj. Fatimah Zahra', poliRujukan: 'Poli Penyakit Dalam', faskesPerujuk: 'Puskesmas Cempaka', diagnosa: 'Dengue Fever', status: 'Digunakan' }
+      { noRujukan: '1234567890123456', noKartu: '0001234567890', nama: 'Budi Santoso', poliRujukan: 'Poli Penyakit Dalam', faskesPerujuk: 'MYITARU', diagnosa: 'Type 2 Diabetes Mellitus', status: 'Aktif' },
+      { noRujukan: '1234567890123457', noKartu: '0001234567893', nama: 'Hj. Fatimah Zahra', poliRujukan: 'Poli Penyakit Dalam', faskesPerujuk: 'MYITARU', diagnosa: 'Dengue Fever', status: 'Digunakan' }
     ]));
   }
 
@@ -72,7 +72,7 @@ export const initBPJSData = () => {
 
   if (!localStorage.getItem(BPJS_KEYS.PRB)) {
     localStorage.setItem(BPJS_KEYS.PRB, JSON.stringify([
-      { id: '1', no_prb: 'PRB-20260801-001', nama_pasien: 'Budi Santoso', program: 'Diabetes Mellitus', faskes_perujuk: 'Puskesmas Melati', tanggal_mulai: '2026-08-01', status: 'Aktif' }
+      { id: '1', no_prb: 'PRB-20260801-001', nama_pasien: 'Budi Santoso', program: 'Diabetes Mellitus', faskes_perujuk: 'MYITARU', tanggal_mulai: '2026-08-01', status: 'Aktif' }
     ]));
   }
 

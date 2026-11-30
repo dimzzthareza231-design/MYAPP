@@ -23,7 +23,7 @@ export function RujukanTab({ data, onChange }: Props) {
 
   const checkRujukan = () => {
     toast.success('Rujukan ditemukan! Data disinkronisasi.');
-    onChange('faskesPengirim', 'Puskesmas Melati');
+    onChange('faskesPengirim', 'MYITARU');
     onChange('diagnosisRujukan', 'E11.9 - Type 2 diabetes mellitus');
     onChange('tanggalRujukan', new Date().toISOString().split('T')[0]);
   };

@@ -36,7 +36,7 @@ export function PenjaminTab({ data, onChange }: Props) {
       setBpjsStatus('aktif');
       onChange('jenisPesertaBpjs', 'PPU (Pekerja Penerima Upah)');
       onChange('kelasBpjs', '1');
-      onChange('faskes1Bpjs', 'Klinik Sehat Utama');
+      onChange('faskes1Bpjs', 'MYITARU');
       toast.success('Kartu BPJS Aktif dan Terverifikasi');
     }, 2000);
   };

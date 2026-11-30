@@ -9,7 +9,7 @@ export function NotifikasiPengingat() {
     {
       id: 1,
       title: 'Jadwal Kontrol Prolanis',
-      desc: 'Waktunya kontrol rutin Diabetes di Klinik Sehat Utama.',
+      desc: 'Waktunya kontrol rutin Diabetes di MYITARU.',
       date: '16 Ags 2026, 08:00',
       type: 'medical',
       read: false

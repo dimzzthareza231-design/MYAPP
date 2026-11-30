@@ -9,7 +9,7 @@ export function KISDigital() {
     nama: 'Budi Santoso',
     noKartu: '0001234567891',
     nik: '3201123456789001',
-    faskes1: 'Klinik Sehat Utama',
+    faskes1: 'MYITARU',
     tglLahir: '15-08-1985',
     status: 'Aktif'
   });
