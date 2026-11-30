@@ -441,7 +441,7 @@ export function RadiologyTab({ patientData }: { patientData: any }) {
                   <p className="text-[10px] text-slate-400">TTE Terverifikasi • {activeOrder.verifiedAt || '30 Aug 2026'}</p>
                 </div>
                 <div className="w-12 h-12 border-2 border-emerald-500/40 rounded-lg flex items-center justify-center text-[10px] font-mono text-emerald-600 font-bold p-1 text-center leading-tight">
-                  TTE BSrE VALID
+                  TTE MYITARU VALID
                 </div>
               </div>
 

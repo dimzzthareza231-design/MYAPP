@@ -1117,12 +1117,12 @@ function LegalTab({ patientData }: { patientData: any }) {
       </div>
 
       <div className="card p-6 bg-white/[0.02] dark:bg-slate-900/40 backdrop-blur-xl rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
-        <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><FileSignature className="w-5 h-5 text-emerald-500" /> Tanda Tangan Elektronik (TTE / BSrE)</h3>
+        <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><FileSignature className="w-5 h-5 text-emerald-500" /> Tanda Tangan Elektronik (TTE MYITARU)</h3>
         <div className="p-4 bg-emerald-50 dark:bg-emerald-900/10 rounded-lg border border-emerald-200 dark:border-emerald-800 mb-4">
           <p className="text-sm flex items-center gap-2 font-bold text-emerald-700"><ShieldCheck className="w-4 h-4" /> Sertifikat Digital Aktif</p>
           <p className="text-xs text-emerald-600 mt-1">Ditempelkan pada resume medis & resep untuk validitas hukum RME.</p>
         </div>
-        <button onClick={() => toast.success('✅ TTE berhasil ditempelkan (sertifikat BSrE)')} className="w-full bg-emerald-600 text-white py-2.5 rounded-lg font-bold">✍️ Tempelkan TTE</button>
+        <button onClick={() => toast.success('TTE MYITARU ditempelkan (belum tersertifikasi BSrE)')} className="w-full bg-emerald-600 text-white py-2.5 rounded-lg font-bold">✍️ Tempelkan TTE</button>
       </div>
 
       <div className="card p-6 bg-white/[0.02] dark:bg-slate-900/40 backdrop-blur-xl rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
@@ -1701,7 +1701,7 @@ function EncountersTab({ patientData, onOpenVoice }: { patientData: any, onOpenV
       return enc;
     }));
 
-    toast.success(`Dokumen ${encId} ditandai Signed. TTE tersertifikasi BSrE belum terhubung (hash simulasi).`);
+    toast.success(`Dokumen ${encId} ditandai Signed. TTE MYITARU (belum tersertifikasi BSrE, hash simulasi).`);
   };
 
   const handleLockDocument = (encId: string) => {
@@ -1842,7 +1842,7 @@ function EncountersTab({ patientData, onOpenVoice }: { patientData: any, onOpenV
               </div>
             </div>
             <span className="bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 font-bold px-2.5 py-1 rounded-md text-[10px] uppercase">
-              BSrE Certified
+                  MYITARU Verified
             </span>
           </div>
         )}

@@ -6,6 +6,7 @@ import { Printer, X, ShieldCheck, CheckCircle2, AlertTriangle, QrCode } from 'lu
 import { useToast } from '../../contexts/ToastContext';
 import { DocumentPreviewModal } from '../Documents/DocumentPreviewModal';
 
+import { MyitaruStamp } from '../Common/MyitaruStamp';
 interface CetakHasilModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -227,7 +228,7 @@ export function CetakHasilModal({ isOpen, onClose, order }: CetakHasilModalProps
                     <span className="font-mono block text-slate-700 font-bold">
                       {order.qr_verifikasi_code || makeVerificationCode('LAB', order.id)}
                     </span>
-                    <span>Tervalidasi secara elektronik (BSrE BSSN)</span>
+                    <span>Tervalidasi elektronik oleh MYITARU (pindai QR untuk verifikasi)</span>
                     <span className="block text-[9px] text-slate-400">Hasil ini sah tanpa tanda tangan basah</span>
                   </div>
                 </div>
@@ -238,6 +239,9 @@ export function CetakHasilModal({ isOpen, onClose, order }: CetakHasilModalProps
                   Bandung, {order.tanggal_order} {order.waktu_validasi || ''}
                 </p>
                 <p className="text-slate-600 font-medium">Dokter Penanggung Jawab Lab (Sp.PK),</p>
+              <div className="flex justify-end">
+                <MyitaruStamp unit="Laboratorium" code={order.qr_verifikasi_code || makeVerificationCode('LAB', order.id)} size={64} />
+              </div>
                 
                 <div className="py-2 flex justify-end">
                   <div className="px-3 py-1 border border-emerald-500/40 bg-emerald-50 text-emerald-800 rounded text-[10px] font-bold inline-flex items-center gap-1">

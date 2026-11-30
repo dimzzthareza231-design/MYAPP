@@ -93,7 +93,7 @@ export function ValidasiSpPKTab({
   // HANDLE FINAL VALIDATION
   const handleValidateAndSign = () => {
     setIsDigitalSigning(true);
-    toast.info('Menghubungi Certificate Authority (BSrE BSSN) untuk penerbitan Digital Signature...');
+    toast.info('Membubuhkan tanda tangan elektronik MYITARU...');
 
     setTimeout(() => {
       const now = new Date();

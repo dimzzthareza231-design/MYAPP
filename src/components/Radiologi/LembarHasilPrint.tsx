@@ -3,6 +3,9 @@ import { RadiologiItem } from './types';
 import { DocumentPreviewModal } from '../Documents/DocumentPreviewModal';
 import { Printer, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { BrandLogo } from '../Common/BrandLogo';
+import { MyitaruStamp } from '../Common/MyitaruStamp';
+import { QRCodeSVG } from 'qrcode.react';
+import { buildVerifyUrl, makeVerificationCode } from '../../utils/qr';
 
 interface LembarHasilPrintProps {
   item: RadiologiItem;
@@ -11,6 +14,7 @@ interface LembarHasilPrintProps {
 
 export function LembarHasilPrint({ item, onClose }: LembarHasilPrintProps) {
   const exp = item.laporan_ekspertise;
+  const radCode = (exp as any)?.qr_verifikasi_code || makeVerificationCode('RAD', item.id);
 
   const customContent = (
       <div className="bg-white text-slate-900 w-full p-8 space-y-6 text-left relative max-w-4xl mx-auto border border-slate-200">
@@ -109,11 +113,12 @@ export function LembarHasilPrint({ item, onClose }: LembarHasilPrintProps) {
 
         {/* --- SIGNATURES & VALIDATION --- */}
         <div className="flex justify-between items-end pt-12 pb-4">
-          <div className="w-48 text-center text-[10px] text-slate-500">
-            <div className="w-16 h-16 mx-auto mb-2 opacity-20 border-2 border-slate-400 rounded-full flex items-center justify-center font-bold rotate-[-15deg]">
-              VALID
+          <div className="w-56 flex items-center gap-2 text-left text-[10px] text-slate-500">
+            <QRCodeSVG value={buildVerifyUrl(radCode)} size={56} level="M" className="shrink-0" />
+            <div>
+              <span className="font-mono block text-slate-700 font-bold break-all">{radCode}</span>
+              Diterbitkan MYITARU. Pindai QR untuk verifikasi keaslian.
             </div>
-            Dokumen ini telah diverifikasi dan dienkripsi secara digital.
           </div>
 
           <div className="text-right space-y-1">
@@ -123,10 +128,7 @@ export function LembarHasilPrint({ item, onClose }: LembarHasilPrintProps) {
             <p className="text-slate-700 font-medium text-sm">Dokter Spesialis Radiologi (Sp.Rad),</p>
             
             <div className="py-3 flex justify-end">
-              <div className="px-3 py-1.5 border border-blue-500/40 bg-blue-50 text-blue-800 rounded-lg text-[10px] font-bold flex items-center gap-1.5 shadow-sm">
-                <ShieldCheck className="w-4 h-4 text-blue-600" />
-                <span>DIGITALLY SIGNED & VERIFIED</span>
-              </div>
+              <MyitaruStamp unit="Radiologi" code={radCode} size={72} />
             </div>
 
             <p className="font-bold text-slate-900 underline text-base">
