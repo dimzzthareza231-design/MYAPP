@@ -19,7 +19,17 @@ import { AntrianProvider } from "./contexts/AntrianContext";
 // Aplikasi inti & karyawan dimuat terpisah; tidak tersedia di domain web publik.
 const PrivateRoutes = lazy(() => import('./PrivateRoutes'));
 const PUBLIC_HOSTS = new Set(['myitaru.my.id', 'www.myitaru.my.id']);
-const isPublicHost = typeof window !== 'undefined' && PUBLIC_HOSTS.has(window.location.hostname);
+const currentHost = typeof window !== 'undefined' ? window.location.hostname : '';
+const isPublicHost = PUBLIC_HOSTS.has(currentHost);
+// Halaman awal per subdomain. Service worker menyajikan index.html dari cache tanpa
+// lewat redirect worker, jadi pengalihan "/" juga harus dilakukan di sisi klien.
+const HOST_HOME: Record<string, string> = {
+  'karyawan.myitaru.my.id': '/portal-karyawan',
+  'app.myitaru.my.id': '/staff/login',
+};
+const hostHome = HOST_HOME[currentHost];
+const publicPage = (page: React.ReactElement) =>
+  hostHome ? <Navigate to={hostHome} replace /> : <ErrorBoundary>{page}</ErrorBoundary>;
 
 
 function AppContent() {
@@ -53,10 +63,10 @@ function AppContent() {
         <ErrorBoundary>
           <Routes>
             {/* 1. Portal Publik Pasien (Khusus Pendaftaran Online & Cek Nomor Antrean) + App Mobile Pasien */}
-            <Route path="/" element={<ErrorBoundary><PublicHospitalPortal /></ErrorBoundary>} />
-            <Route path="/portal" element={<ErrorBoundary><PublicHospitalPortal /></ErrorBoundary>} />
+            <Route path="/" element={publicPage(<PublicHospitalPortal />)} />
+            <Route path="/portal" element={publicPage(<PublicHospitalPortal />)} />
             <Route path="/verify/:code" element={<ErrorBoundary><VerifyDocument /></ErrorBoundary>} />
-            <Route path="/mobile/*" element={<ErrorBoundary><PatientMobileApp /></ErrorBoundary>} />
+            <Route path="/mobile/*" element={publicPage(<PatientMobileApp />)} />
 
             <Route
               path="*"
