@@ -18,7 +18,7 @@ const PAGES: Record<Site, string[]> = {
 /** Prefix API yang boleh dipanggil dari tiap domain. */
 const APIS: Record<Site, string[]> = {
   publik: ['/api/public/', '/api/patient/'],
-  inti: ['/api/v1/', '/api/ai/', '/api/cloudflare/', '/api/satusehat/', '/api/vclaim/', '/api/public/', '/api/patient/'],
+  inti: ['/api/v1/', '/api/ai/', '/api/cloudflare/', '/api/satusehat/', '/api/vclaim/', '/api/staff/', '/api/public/', '/api/patient/'],
   karyawan: ['/api/gateway/', '/api/public/'],
 };
 

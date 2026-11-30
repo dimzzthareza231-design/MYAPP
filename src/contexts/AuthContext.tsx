@@ -20,6 +20,9 @@ import { logAuthAttempt } from '../lib/activityLogger';
 import { hasModuleAccess, getRoleById } from '../data/roles';
 import { type FacilityMode, isModuleAllowedInFacilityMode } from '../data/moduleRegistry';
 import { saveAuthSession, getAuthSession, clearAuthSession } from '../utils/sessionStore';
+import { installStaffFetch, startStaffSession, clearStaffToken, getStaffToken } from '../lib/staffSession';
+
+installStaffFetch();
 
 export interface User {
   id: string;
@@ -67,7 +70,6 @@ export const DEFAULT_STAFF_USERS: User[] = [
   {
     id: 'staff-super-admin',
     username: 'superadmin',
-    password: 'superadmin123',
     nama: 'Super Admin MYITARU',
     roleId: 'super_admin',
     email: 'superadmin@myitaru.id',
@@ -77,7 +79,6 @@ export const DEFAULT_STAFF_USERS: User[] = [
   {
     id: 'staff-admin',
     username: 'admin',
-    password: 'admin123',
     nama: 'Administrator SIMK',
     roleId: 'admin',
     email: 'admin@myitaru.id',
@@ -87,7 +88,6 @@ export const DEFAULT_STAFF_USERS: User[] = [
   {
     id: 'staff-dokter',
     username: 'dokter',
-    password: 'dokter123',
     nama: 'dr. Hendra Wijaya, Sp.PD',
     roleId: 'dokter',
     email: 'dokter@myitaru.id',
@@ -97,7 +97,6 @@ export const DEFAULT_STAFF_USERS: User[] = [
   {
     id: 'staff-perawat',
     username: 'perawat',
-    password: 'perawat123',
     nama: 'Ns. Sari Rahayu, S.Kep',
     roleId: 'perawat',
     email: 'perawat@myitaru.id',
@@ -107,7 +106,6 @@ export const DEFAULT_STAFF_USERS: User[] = [
   {
     id: 'staff-rmik',
     username: 'rmik',
-    password: 'rmik123',
     nama: 'Budi Pratama, A.Md.RMIK',
     roleId: 'rekam_medis',
     email: 'rmik@myitaru.id',
@@ -117,7 +115,6 @@ export const DEFAULT_STAFF_USERS: User[] = [
   {
     id: 'staff-apoteker',
     username: 'apoteker',
-    password: 'apoteker123',
     nama: 'apt. Rina Kusuma, S.Farm',
     roleId: 'apoteker',
     email: 'apoteker@myitaru.id',
@@ -127,7 +124,6 @@ export const DEFAULT_STAFF_USERS: User[] = [
   {
     id: 'staff-lab',
     username: 'lab',
-    password: 'lab123',
     nama: 'Andi Kurniawan, A.Md.AK',
     roleId: 'laboran',
     email: 'lab@myitaru.id',
@@ -137,7 +133,6 @@ export const DEFAULT_STAFF_USERS: User[] = [
   {
     id: 'staff-kasir',
     username: 'kasir',
-    password: 'kasir123',
     nama: 'Dewi Anggraini, S.E',
     roleId: 'kasir',
     email: 'kasir@myitaru.id',
@@ -147,7 +142,6 @@ export const DEFAULT_STAFF_USERS: User[] = [
   {
     id: 'staff-pendaftaran',
     username: 'pendaftaran',
-    password: 'pendaftaran123',
     nama: 'Petugas Admisi',
     roleId: 'pendaftaran',
     email: 'admisi@myitaru.id',
@@ -157,7 +151,6 @@ export const DEFAULT_STAFF_USERS: User[] = [
   {
     id: 'staff-mhs',
     username: 'mhs001',
-    password: 'mhs123',
     nama: 'Koas / Mahasiswa Klinis',
     roleId: 'dokter',
     email: 'mhs001@myitaru.id',
@@ -185,7 +178,8 @@ function loadStoredStaffUsers(): User[] {
     DEFAULT_STAFF_USERS.forEach((u) => mergedMap.set(u.id, u));
     parsed.forEach((u: any) => {
       if (u && typeof u.id === 'string' && typeof u.username === 'string' && getRoleById(u.roleId)) {
-        mergedMap.set(u.id, u);
+        const { password: _pw, ...safe } = u;
+        mergedMap.set(u.id, safe);
       }
     });
     return Array.from(mergedMap.values());
@@ -196,10 +190,33 @@ function loadStoredStaffUsers(): User[] {
 
 function saveStoredStaffUsers(list: User[]) {
   try {
-    localStorage.setItem(STAFF_USERS_STORAGE_KEY, JSON.stringify(list));
+    // Kata sandi tidak pernah disimpan di browser
+    localStorage.setItem(STAFF_USERS_STORAGE_KEY, JSON.stringify(list.map(({ password: _pw, ...u }) => u)));
   } catch {
     // non-blocking
   }
+}
+
+/** Tukar Firebase ID token dengan token sesi staf dari server. */
+async function exchangeFirebaseSession(fUser: FirebaseUser): Promise<{ ok: boolean; message: string }> {
+  try {
+    const idToken = await fUser.getIdToken();
+    const r = await startStaffSession('/api/staff/session/firebase', { idToken });
+    return { ok: r.ok, message: r.ok ? '' : `Sesi server staf gagal dibuat: ${r.data?.message || 'coba lagi'}` };
+  } catch {
+    return { ok: false, message: 'Sesi server staf gagal dibuat. Periksa koneksi lalu coba lagi.' };
+  }
+}
+
+async function staffApi(path: string, method: string, body?: unknown) {
+  const res = await fetch(path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data?.success === false) throw new Error(data?.message || `Permintaan gagal (HTTP ${res.status}).`);
+  return data;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -416,7 +433,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const restoreFallbackLocalSession = async () => {
       try {
         const savedSession = await getAuthSession();
-        if (isMounted && savedSession && typeof savedSession.id === 'string' && getRoleById(savedSession.roleId)) {
+        if (isMounted && savedSession && typeof savedSession.id === 'string' && getRoleById(savedSession.roleId) && getStaffToken()) {
           setCurrentUser(savedSession as User);
         }
       } catch (err) {
@@ -445,6 +462,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (fUser) {
         try {
           const resolvedProfile = await resolveFirebaseProfile(fUser);
+          if (!getStaffToken()) await exchangeFirebaseSession(fUser);
           if (isMounted) {
             setCurrentUser(resolvedProfile);
             await saveAuthSession(resolvedProfile);
@@ -485,6 +503,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const fUser = result.user;
 
       const loggedUser = await resolveFirebaseProfile(fUser);
+      const serverSession = await exchangeFirebaseSession(fUser);
+      if (!serverSession.ok) {
+        await firebaseSignOut(auth).catch(() => {});
+        return { success: false, message: serverSession.message };
+      }
       setFirebaseUser(fUser);
       setCurrentUser(loggedUser);
       await saveAuthSession(loggedUser);
@@ -540,49 +563,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { success: false, message: 'Username/email dan kata sandi wajib diisi.' };
     }
 
-    // 1. Check registered / default staff accounts
-    const matchedStaff = users.find(
-      (u) => u.username.toLowerCase() === identifier || u.email.toLowerCase() === identifier
-    );
-
-    if (matchedStaff) {
-      if (!matchedStaff.aktif) {
-        return { success: false, message: 'Akun staf dinonaktifkan. Hubungi administrator.' };
-      }
-      if (matchedStaff.password && matchedStaff.password === password) {
-        const { password: _pw, ...safeUser } = matchedStaff;
-        const sessionUser: User = { ...safeUser, isGoogleAuth: false };
-        setCurrentUser(sessionUser);
-        await saveAuthSession(sessionUser);
-        clearMfaFlow();
-
-        logAuthAttempt({
-          action: 'STAFF_LOGIN',
-          status: 'SUCCESS',
-          email: sessionUser.email,
-          nama: sessionUser.nama,
-          roleId: sessionUser.roleId,
-          authProvider: 'staff-local',
-          message: 'Staff login verified.'
-        });
-
-        return {
-          success: true,
-          message: `Selamat datang, ${sessionUser.nama} (${getRoleById(sessionUser.roleId)?.nama || 'Staf'})`
-        };
-      }
-      if (!identifier.includes('@')) {
-        logAuthAttempt({
-          action: 'STAFF_LOGIN',
-          status: 'FAILED',
-          email: matchedStaff.email,
-          nama: matchedStaff.nama,
-          roleId: matchedStaff.roleId,
-          authProvider: 'staff-local',
-          message: 'Invalid password for staff username.'
-        });
-        return { success: false, message: 'Kata sandi salah untuk akun staf tersebut.' };
-      }
+    // 1. Akun staf lokal: diverifikasi server (hash kata sandi tidak pernah dikirim ke browser)
+    const server = await startStaffSession('/api/staff/session/password', { username: identifier, password });
+    if (server.ok) {
+      const u = server.data.user;
+      const profile = users.find((x) => x.id === u.id);
+      const sessionUser: User = {
+        ...(profile || {}),
+        id: u.id,
+        username: u.username,
+        nama: u.nama,
+        roleId: u.roleId,
+        email: u.email,
+        aktif: true,
+        dibuatPada: profile?.dibuatPada || new Date().toISOString().slice(0, 10),
+        isGoogleAuth: false,
+        mustChangePassword: !!server.data.mustChangePassword
+      };
+      setCurrentUser(sessionUser);
+      await saveAuthSession(sessionUser);
+      clearMfaFlow();
+      logAuthAttempt({
+        action: 'STAFF_LOGIN',
+        status: 'SUCCESS',
+        email: sessionUser.email,
+        nama: sessionUser.nama,
+        roleId: sessionUser.roleId,
+        authProvider: 'staff-server',
+        message: 'Staff login verified by server.'
+      });
+      return {
+        success: true,
+        message: `Selamat datang, ${sessionUser.nama} (${getRoleById(sessionUser.roleId)?.nama || 'Staf'})`
+      };
+    }
+    if (server.status !== 401 || !identifier.includes('@') || !isFirebaseConfigured || !auth) {
+      logAuthAttempt({
+        action: 'STAFF_LOGIN',
+        status: 'FAILED',
+        email: identifier,
+        authProvider: 'staff-server',
+        message: server.data?.message || 'Login staf ditolak server.'
+      });
+      return { success: false, message: server.data?.message || 'Login gagal.' };
     }
 
     // 2. If identifier looks like an email and Firebase Auth is configured, try Firebase Email/Password
@@ -591,6 +614,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const credential = await signInWithEmailAndPassword(auth, identifier, password);
         const loggedUser = await resolveFirebaseProfile(credential.user);
+        const serverSession = await exchangeFirebaseSession(credential.user);
+        if (!serverSession.ok) {
+          suppressAuthRestore.current = false;
+          await firebaseSignOut(auth).catch(() => {});
+          return { success: false, message: serverSession.message };
+        }
         setFirebaseUser(credential.user);
         setCurrentUser(loggedUser);
         await saveAuthSession(loggedUser);
@@ -702,6 +731,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         TotpMultiFactorGenerator.assertionForSignIn(factor.uid, code)
       );
       const loggedUser = await resolveFirebaseProfile(credential.user);
+      const serverSession = await exchangeFirebaseSession(credential.user);
+      if (!serverSession.ok) return { success: false, message: serverSession.message };
       setFirebaseUser(credential.user);
       setCurrentUser(loggedUser);
       await saveAuthSession(loggedUser);
@@ -744,6 +775,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     await clearAuthSession();
+    clearStaffToken();
     if (isFirebaseConfigured && auth?.currentUser) {
       await firebaseSignOut(auth).catch((err) => {
         console.warn('Firebase signOut notice:', err);
@@ -764,11 +796,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const addUser = async (userData: Omit<User, 'id' | 'dibuatPada' | 'password'> & { password: string }) => {
-    const newId = 'u_' + Date.now().toString();
+    const created = await staffApi('/api/staff/users', 'POST', userData);
+    const newId: string = created.user.id;
+    const { password: _secret, ...profileData } = userData;
     const newUser: User = {
-      ...userData,
+      ...profileData,
       id: newId,
-      dibuatPada: new Date().toISOString().split('T')[0]
+      dibuatPada: created.user.dibuatPada || new Date().toISOString().split('T')[0],
+      mustChangePassword: true
     };
     setUsers((prev) => {
       const next = [...prev, newUser];
@@ -797,6 +832,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const updateUser = async (id: string, data: Partial<User>) => {
+    const target = users.find((u) => u.id === id);
+    if (!target?.isGoogleAuth) {
+      const { nama, email, aktif, roleId, password } = data;
+      await staffApi(`/api/staff/users/${encodeURIComponent(id)}`, 'PUT', { nama, email, aktif, roleId, password });
+    }
+    const { password: _secret, ...safeData } = data;
+    data = safeData;
     setUsers((prev) => {
       const next = prev.map((u) => (u.id === id ? { ...u, ...data } : u));
       saveStoredStaffUsers(next);
@@ -827,6 +869,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const deleteUser = async (id: string) => {
+    if (!users.find((u) => u.id === id)?.isGoogleAuth) {
+      await staffApi(`/api/staff/users/${encodeURIComponent(id)}`, 'DELETE').catch((err) => {
+        if (!/tidak ditemukan/i.test(String(err?.message))) throw err;
+      });
+    }
     setUsers((prev) => {
       const next = prev.filter((u) => u.id !== id);
       saveStoredStaffUsers(next);
@@ -844,6 +891,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const isAdmin = currentUser?.roleId === 'super_admin' || currentUser?.roleId === 'admin';
   const isReadOnly = currentUser?.roleId === 'viewer';
+
+  // Server menolak sesi (kedaluwarsa / akun dinonaktifkan): keluar ke halaman login
+  const logoutRef = useRef(logout);
+  logoutRef.current = logout;
+  useEffect(() => {
+    if (!currentUser) return;
+    const onExpired = () => void logoutRef.current();
+    window.addEventListener('staff-session-expired', onExpired);
+    return () => window.removeEventListener('staff-session-expired', onExpired);
+  }, [currentUser]);
+
+  // Admin: daftar akun staf lokal diambil dari server (sumber kebenaran)
+  useEffect(() => {
+    if (!isAdmin) return;
+    staffApi('/api/staff/users', 'GET')
+      .then((data) => {
+        const serverUsers: User[] = (data.users || []).map((u: any) => ({ ...u, isGoogleAuth: false }));
+        setUsers((prev) => {
+          const byId = new Map(prev.filter((u) => u.isGoogleAuth).map((u) => [u.id, u]));
+          serverUsers.forEach((u) => byId.set(u.id, u));
+          const next = Array.from(byId.values());
+          saveStoredStaffUsers(next);
+          return next;
+        });
+      })
+      .catch((err) => console.warn('Daftar akun staf dari server gagal dimuat:', err?.message));
+  }, [isAdmin]);
 
   useEffect(() => {
     if (isReadOnly) {
