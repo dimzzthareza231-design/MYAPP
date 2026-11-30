@@ -18,5 +18,21 @@ vite = "./vite-stub.mjs"
 binding = "ASSETS_KV"
 id = "ea505730e9694ac7b85283919e07d285"
 
+# Database D1 untuk persistensi data API (tabel app_state)
+[[d1_databases]]
+binding = "DB_INTI"
+database_name = "myitaru-app-inti"
+database_id = "979a2381-a4b5-41d2-b0ff-4cc9077a7f18"
+
+[[d1_databases]]
+binding = "DB_PUBLIK"
+database_name = "myitaru-web-publik"
+database_id = "802caae0-998e-4444-9146-2760ce72ff74"
+
+[[d1_databases]]
+binding = "DB_KARYAWAN"
+database_name = "myitaru-app-karyawan"
+database_id = "d25411c6-b192-4a14-88dd-b20299b75cfc"
+
 [vars]
 NODE_ENV = "production"

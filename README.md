@@ -129,6 +129,12 @@ Worker `myitaru-app` melayani `myitaru.my.id`, `app.myitaru.my.id`, dan
 | `myitaru-app-inti`     | auth, RME, ICU, OK, inventori, SatuSehat, dll. (15 modul) | 136   |
 | `myitaru-app-karyawan` | SDM                                                       | 12    |
 
+Data API (pasien, janji temu, bed, inventori, dokumen, audit, portal pasien, dan portal
+karyawan termasuk sesi login) disimpan ke tabel `app_state` di ketiga database melalui
+[`src/server/persistence.ts`](src/server/persistence.ts): Worker memuat data terbaru dari D1
+sebelum tiap request API dan menyimpan perubahan setelahnya, sehingga data tidak hilang saat
+Worker restart. Saat `npm run dev` lokal (tanpa D1) data tetap di memori.
+
 Pemetaan modul ke database diatur di [`scripts/d1_groups.py`](scripts/d1_groups.py).
 
 ## Kontribusi

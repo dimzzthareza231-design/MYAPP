@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import type express from 'express';
+import { persistMap } from './persistence';
 import { MASTER_POLIKLINIK, SEMUA_DOKTER } from '../data/seedData';
 import {
   generateAllPatientsWithResumes,
@@ -222,6 +223,14 @@ export function registerPatientPortalRoutes(
   const notificationsByRm = new Map<string, ServerPatientNotification[]>();
   const dynamicLabResultsByRm = new Map<string, PatientDossierPayload['labRadResults']>();
   const sseClientsByRm = new Map<string, Set<express.Response>>();
+
+  // Persistensi data portal pasien ke D1 (myitaru-web-publik)
+  persistMap('publik.googlePatientLinks', 'publik', googlePatientLinks);
+  persistMap('publik.patientSessions', 'publik', patientSessions);
+  persistMap('publik.doctorServedBoost', 'publik', doctorServedBoost);
+  persistMap('publik.fcmTokensByRm', 'publik', fcmTokensByRm);
+  persistMap('publik.notificationsByRm', 'publik', notificationsByRm);
+  persistMap('publik.dynamicLabResultsByRm', 'publik', dynamicLabResultsByRm);
 
   function resolveSessionFromReq(req: express.Request): PatientSession | undefined {
     const authHeader = req.headers.authorization || '';

@@ -2,6 +2,7 @@
 // existing Express API (server.ts) through Cloudflare's Node HTTP bridge.
 import { httpServerHandler } from 'cloudflare:node';
 import '../../server';
+import { configurePersistence, syncFromDb, flushToDb, persistenceEnabled } from '../../src/server/persistence';
 
 const api = httpServerHandler({ port: 3000 });
 
@@ -39,14 +40,36 @@ async function serveAsset(url: URL, kv: KVNamespace): Promise<Response> {
   });
 }
 
+interface Env {
+  ASSETS_KV: KVNamespace;
+  DB_INTI?: D1Database;
+  DB_PUBLIK?: D1Database;
+  DB_KARYAWAN?: D1Database;
+}
+
+// Jalankan API dengan data tersinkron dari D1, lalu simpan perubahan setelah respons.
+async function handleApi(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  configurePersistence({ inti: env.DB_INTI, publik: env.DB_PUBLIK, karyawan: env.DB_KARYAWAN });
+  if (!persistenceEnabled()) return api.fetch(req, env, ctx);
+  try {
+    await syncFromDb();
+  } catch (err) {
+    console.error('[persistence] sync gagal:', err);
+  }
+  const res = await api.fetch(req, env, ctx);
+  // Respons streaming (SSE) tetap jalan; simpan perubahan di latar belakang.
+  ctx.waitUntil(flushToDb().catch((err) => console.error('[persistence] simpan gagal:', err)));
+  return res;
+}
+
 export default {
-  async fetch(req: Request, env: { ASSETS_KV: KVNamespace }, ctx: ExecutionContext) {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext) {
     const url = new URL(req.url);
     if (url.hostname === 'www.myitaru.my.id') {
       url.hostname = 'myitaru.my.id';
       return Response.redirect(url.toString(), 301);
     }
-    if (url.pathname.startsWith('/api/')) return api.fetch(req, env, ctx);
+    if (url.pathname.startsWith('/api/')) return handleApi(req, env, ctx);
     const home = HOME[url.hostname];
     if (home && url.pathname === '/') return Response.redirect(new URL(home, url).toString(), 302);
     return serveAsset(url, env.ASSETS_KV);

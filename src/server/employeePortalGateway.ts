@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import type express from 'express';
+import { persistArray, persistMap, persistObject, persistValue } from './persistence';
 import {
   HOSPITAL_DIVISIONS,
   CORE_EMPLOYEE_MODULES,
@@ -839,6 +840,26 @@ export function registerEmployeePortalGateway(app: express.Application, deps: Ga
   }
 
   // Sliding window rate limiter + Idempotency middleware for /api/gateway/*
+  // Persistensi data portal karyawan ke D1 (myitaru-app-karyawan)
+  persistArray('karyawan.users', 'karyawan', usersStore);
+  persistArray('karyawan.shiftSwaps', 'karyawan', shiftSwapsStore);
+  persistArray('karyawan.attendanceLogs', 'karyawan', attendanceLogsStore);
+  persistArray('karyawan.leaveRequests', 'karyawan', leaveRequestsStore);
+  persistArray('karyawan.reimbursements', 'karyawan', reimbursementsStore);
+  persistArray('karyawan.sbarHandovers', 'karyawan', sbarHandoversStore);
+  persistArray('karyawan.helpdeskTickets', 'karyawan', helpdeskTicketsStore);
+  persistArray('karyawan.siemAuditTrail', 'karyawan', siemAuditTrail, 2000);
+  persistArray('karyawan.configChangeProposals', 'karyawan', configChangeProposals);
+  persistArray('karyawan.governanceChangelog', 'karyawan', governanceChangelog);
+  persistMap('karyawan.sessions', 'karyawan', sessions);
+  persistMap('karyawan.mfaChallenges', 'karyawan', mfaChallenges);
+  persistMap('karyawan.divisionActionState', 'karyawan', divisionActionState);
+  persistObject('karyawan.landingAnalytics', 'karyawan', landingAnalyticsStore as unknown as Record<string, unknown>);
+  persistValue('karyawan.abacPolicies', 'karyawan', () => abacPolicies, (v) => { abacPolicies = v; });
+  persistValue('karyawan.featureFlags', 'karyawan', () => featureFlags, (v) => { featureFlags = v; });
+  persistValue('karyawan.rbacMatrix', 'karyawan', () => rbacMatrix, (v) => { rbacMatrix = v; });
+  persistValue('karyawan.portalAnnouncements', 'karyawan', () => portalAnnouncements, (v) => { portalAnnouncements = v; });
+
   app.use('/api/gateway', (req, res, next) => {
     const ip = req.ip || '127.0.0.1';
     const now = Date.now();
