@@ -43,6 +43,9 @@ export const PATIENT_SCHEMA: string[] = [
     status TEXT,
     tipe TEXT,
     keluhan TEXT,
+    sumber TEXT,
+    checked_in_at TEXT,
+    checked_in_by TEXT,
     created_at TEXT,
     updated_at TEXT NOT NULL,
     row_hash TEXT NOT NULL
@@ -63,6 +66,13 @@ export const PATIENT_SCHEMA: string[] = [
   'CREATE INDEX IF NOT EXISTS idx_janji_temu_rm ON janji_temu (no_rm, tanggal)',
   'CREATE INDEX IF NOT EXISTS idx_tagihan_rm ON tagihan (no_rm)',
   'CREATE INDEX IF NOT EXISTS idx_pasien_hp ON pasien (no_hp)',
+];
+
+/** Kolom yang ditambahkan setelah tabel pertama kali dibuat (ALTER diabaikan bila sudah ada). */
+export const PATIENT_MIGRATIONS: string[] = [
+  'ALTER TABLE janji_temu ADD COLUMN sumber TEXT',
+  'ALTER TABLE janji_temu ADD COLUMN checked_in_at TEXT',
+  'ALTER TABLE janji_temu ADD COLUMN checked_in_by TEXT',
 ];
 
 type Row = Record<string, string | number | null>;
@@ -104,6 +114,13 @@ export function patientRegistryEnabled(): boolean {
 async function ensureSchema() {
   if (schemaReady || !db) return;
   for (const sql of PATIENT_SCHEMA) await db.prepare(sql).bind().run();
+  for (const sql of PATIENT_MIGRATIONS) {
+    try {
+      await db.prepare(sql).bind().run();
+    } catch {
+      // kolom sudah ada
+    }
+  }
   schemaReady = true;
 }
 

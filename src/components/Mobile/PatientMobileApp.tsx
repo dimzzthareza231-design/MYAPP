@@ -260,6 +260,19 @@ export const PatientMobileApp: React.FC = () => {
   }, [token]);
 
   const [appointmentsRefreshKey, setAppointmentsRefreshKey] = useState(0);
+  const [checkinQr, setCheckinQr] = useState<{ qr: string; expires_at: string } | null>(null);
+  const [checkinQrError, setCheckinQrError] = useState('');
+  useEffect(() => {
+    if (!showQrModal || !token) return;
+    const fresh = checkinQr && new Date(checkinQr.expires_at).getTime() - Date.now() > 30 * 60_000;
+    if (fresh) return;
+    setCheckinQrError('');
+    fetch('/api/patient/checkin-qr', { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => r.json())
+      .then((d) => (d?.success ? setCheckinQr({ qr: d.qr, expires_at: d.expires_at }) : setCheckinQrError(d?.message || 'QR check-in gagal dibuat.')))
+      .catch(() => setCheckinQrError('Tidak bisa terhubung ke server. Coba lagi saat online.'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showQrModal, token]);
   const [sendingBillingWa, setSendingBillingWa] = useState(false);
   const sendBillingToWhatsApp = useCallback(async () => {
     if (!token) return;
@@ -1917,14 +1930,13 @@ export const PatientMobileApp: React.FC = () => {
           <div className="bg-white text-slate-900 rounded-3xl max-w-sm w-full p-6 text-center space-y-4 border border-slate-200/80 shadow-[0_24px_56px_-12px_rgba(11,61,145,0.28),0_12px_24px_-8px_rgba(15,23,42,0.18)] hover:shadow-[0_30px_64px_-12px_rgba(11,61,145,0.36),0_16px_32px_-8px_rgba(15,23,42,0.22)] transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-safe:hover:scale-[1.015] will-change-transform">
             <h3 className="text-lg font-extrabold text-slate-900">Kartu Pasien &amp; Check-In QR</h3>
             <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 inline-block mx-auto shadow-xs transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-safe:hover:scale-[1.02] hover:shadow-md">
-              <QRCodeSVG
-                value={JSON.stringify({
-                  no_rm: dossier.patient.no_rm,
-                  antrean: primaryQueue?.nomor_antrian || 'UMUM',
-                  nama: dossier.patient.nama
-                })}
-                size={176}
-              />
+              {checkinQr ? (
+                <QRCodeSVG value={checkinQr.qr} size={176} level="M" />
+              ) : (
+                <div className="w-[176px] h-[176px] flex items-center justify-center text-xs text-slate-500 text-center px-3">
+                  {checkinQrError || 'Menyiapkan QR check-in…'}
+                </div>
+              )}
             </div>
             <div>
               <p className="font-bold text-slate-900">{dossier.patient.nama}</p>
@@ -1932,7 +1944,8 @@ export const PatientMobileApp: React.FC = () => {
                 {dossier.patient.no_rm} · {primaryQueue?.nomor_antrian || 'Terdaftar'}
               </p>
               <p className="text-xs text-slate-500 mt-2">
-                Pindai QR ini pada Anjungan Mandiri (APM) saat tiba di rumah sakit.
+                Tunjukkan QR ini ke petugas pendaftaran saat tiba. QR ditandatangani sistem MYITARU
+                {checkinQr ? ` dan berlaku sampai ${new Date(checkinQr.expires_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}` : ''}.
               </p>
             </div>
             <button

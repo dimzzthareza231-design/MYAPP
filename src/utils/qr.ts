@@ -89,7 +89,7 @@ export function buildPatientRmUrl(noRm: string, origin = appOrigin()): string {
 }
 
 export type ScanResult =
-  | { kind: 'rm'; value: string }
+  | { kind: 'rm'; value: string; checkinToken?: string }
   | { kind: 'verify'; value: string }
   | { kind: 'unknown'; value: string };
 
@@ -102,6 +102,10 @@ export function parseQrPayload(raw: string): ScanResult {
   if (!clean) return { kind: 'unknown', value: '' };
 
   if (CODE_RE.test(clean.toUpperCase())) return { kind: 'verify', value: clean.toUpperCase() };
+
+  // QR check-in bertanda tangan dari aplikasi pasien: MYITARU:CHECKIN:v1:<RM>:<exp>:<sig>
+  const checkin = /^MYITARU:CHECKIN:v1:([^:]+):\d+:[\w-]+$/.exec(clean);
+  if (checkin) return { kind: 'rm', value: checkin[1], checkinToken: clean };
 
   if (/^https?:\/\//i.test(clean) || clean.startsWith('/') || clean.startsWith('?')) {
     try {

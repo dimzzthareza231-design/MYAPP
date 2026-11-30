@@ -39,7 +39,8 @@ export const MODULE_REGISTRY = [
         { label: '1. Master Pasien', cols: 'pasien', source: 'db_pasien' },
         { label: '2. Registrasi Kunjungan', cols: 'pasien', source: 'db_kunjungan' },
         { label: '3. Antrian', cols: 'antrian', source: 'db_antrian' },
-        { label: '4. Riwayat Pendaftaran', cols: 'pasien', source: 'db_kunjungan' }
+        { label: '4. Riwayat Pendaftaran', cols: 'pasien', source: 'db_kunjungan' },
+        { label: '5. Check-in Online', cols: 'antrian' }
       ] },
     { id: 'igd', label: 'IGD', icon: '🚑', color: 'from-red-500 to-red-600', SPECIAL: true,
       submenus: [{ label: 'Triase', cols: 'triase', source: 'myitaru_igd_triase' }, { label: 'Penanganan IGD', cols: 'dokumen' }, { label: 'Observasi', cols: 'dokumen' }, { label: 'Dokter IGD', cols: 'pegawai', source: 'db_dokter_igd' }] },

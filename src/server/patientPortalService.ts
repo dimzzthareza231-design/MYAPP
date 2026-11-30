@@ -50,6 +50,10 @@ export interface ServerAppointmentRecord {
   status: 'Menunggu' | 'Panggil' | 'Diperiksa' | 'Selesai' | 'Dibatalkan';
   tipe: 'Rawat Jalan' | 'IGD' | 'Konsultasi';
   keluhan?: string;
+  /** 'online' = booking dari web publik / aplikasi pasien */
+  sumber?: 'online' | 'loket';
+  checked_in_at?: string;
+  checked_in_by?: string;
   created_at: string;
 }
 
@@ -179,7 +183,7 @@ function normalizeDob(val: string): string {
 }
 
 function maskNik(nik: string): string {
-  if (!nik || nik.length < 8) return '3171••••••••0001';
+  if (!nik || nik.length < 8) return '';
   return `${nik.slice(0, 6)}••••••${nik.slice(-4)}`;
 }
 
@@ -396,7 +400,7 @@ export function registerPatientPortalRoutes(
     const baseName = core?.nama || rich?.nama || 'Pasien MYITARU';
     const baseDob = core?.tanggal_lahir || rich?.tanggal_lahir || '1990-01-01';
     const basePenjamin = core?.penjamin || rich?.penjamin || 'Umum / Mandiri';
-    const baseNik = core?.nik || rich?.nik || '3171010101900001';
+    const baseNik = core ? core.nik || '' : rich?.nik || '';
 
     // Collect queues for this patient
     const matchedAppointments = appointmentsStore.filter(
@@ -1193,6 +1197,7 @@ export function registerPatientPortalRoutes(
         status: 'Menunggu',
         tipe: 'Rawat Jalan',
         keluhan: keluhan ? String(keluhan).slice(0, 500) : undefined,
+        sumber: 'online',
         created_at: new Date().toISOString()
       };
       appointmentsStore.unshift(newApt);
