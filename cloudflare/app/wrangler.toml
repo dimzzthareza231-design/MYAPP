@@ -37,5 +37,11 @@ binding = "DB_KARYAWAN"
 database_name = "myitaru-app-karyawan"
 database_id = "d25411c6-b192-4a14-88dd-b20299b75cfc"
 
+# Database pasien terstruktur (tabel pasien, janji_temu, tagihan)
+[[d1_databases]]
+binding = "DB_PASIEN"
+database_name = "myitaru-app-pasien"
+database_id = "9c938b16-1857-4e58-92f7-f9bf50ab8d41"
+
 [vars]
 NODE_ENV = "production"
