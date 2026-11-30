@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import type express from 'express';
 import { qrPng } from './qrPng';
 import { verifyTurnstile, clientIp } from './turnstile';
+import { registerPatientAccountRoutes } from './patientAccountRoutes';
 import { persistMap } from './persistence';
 import { sendWhatsApp, bookingMessage, billingMessage, normalizeWhatsAppNumber, type WhatsAppResult } from './whatsapp';
 import { makeVerificationCode, verifyVerificationCode, buildVerifyUrl } from '../utils/qr';
@@ -28,8 +29,13 @@ export interface ServerPatientRecord {
   status: 'Rawat Jalan' | 'Rawat Inap' | 'IGD' | 'Selesai';
   alergi?: string[];
   riwayat_penyakit?: string[];
+  email?: string;
+  kontak_darurat_nama?: string;
+  kontak_darurat_hp?: string;
   created_at: string;
 }
+
+export type BillingSnapshot = PatientDossierPayload['billing'] & { no_rm: string; created_at: string };
 
 export interface ServerAppointmentRecord {
   id: string;
@@ -43,6 +49,7 @@ export interface ServerAppointmentRecord {
   nomor_antrian: string;
   status: 'Menunggu' | 'Panggil' | 'Diperiksa' | 'Selesai' | 'Dibatalkan';
   tipe: 'Rawat Jalan' | 'IGD' | 'Konsultasi';
+  keluhan?: string;
   created_at: string;
 }
 
@@ -236,6 +243,8 @@ export function registerPatientPortalRoutes(
   const notificationsByRm = new Map<string, ServerPatientNotification[]>();
   const dynamicLabResultsByRm = new Map<string, PatientDossierPayload['labRadResults']>();
   const sseClientsByRm = new Map<string, Set<express.Response>>();
+  // Snapshot tagihan harian per pasien (dicerminkan ke tabel `tagihan` di D1 pasien)
+  const billingSnapshots = new Map<string, BillingSnapshot>();
 
   // Persistensi data portal pasien ke D1 (myitaru-web-publik)
   persistMap('publik.googlePatientLinks', 'publik', googlePatientLinks);
@@ -590,7 +599,7 @@ export function registerPatientPortalRoutes(
     // Check inpatient bed
     const activeBed = bedsStore.find((b) => normalizeRm(b.no_rm || '') === targetRm);
 
-    return {
+    const payload: PatientDossierPayload = {
       patient: {
         id: core?.id || rich?.id || targetRm,
         no_rm: targetRm,
@@ -633,6 +642,8 @@ export function registerPatientPortalRoutes(
           }
         : null
     };
+    billingSnapshots.set(payload.billing.invoiceNumber, { no_rm: targetRm, created_at: today, ...payload.billing });
+    return payload;
   }
 
   function issueSession(no_rm: string, authMethod: 'rm_dob' | 'google', email?: string): PatientSession {
@@ -647,6 +658,27 @@ export function registerPatientPortalRoutes(
     patientSessions.set(token, session);
     return session;
   }
+
+  registerPatientAccountRoutes(app, {
+    patientsStore,
+    appointmentsStore,
+    billingSnapshots,
+    resolveSession: resolveSessionFromReq,
+    issueSession,
+    buildDossier,
+    normalizeRm,
+    publicOrigin,
+    audit: (action, no_rm, ok, details, req) =>
+      createAuditLog?.({
+        user: no_rm,
+        role: 'Pasien Portal',
+        action,
+        module: 'Portal & App Pasien',
+        ip: req.ip || '127.0.0.1',
+        status: ok ? 'SUCCESS' : 'FAILED',
+        details
+      })
+  });
 
   // 1. Public Hospital Catalog (Doctors, Poliklinik, Live Queue Snapshot, Demo Quick Check Samples)
   app.get('/api/public/hospital-catalog', (req, res) => {
@@ -1050,7 +1082,12 @@ export function registerPatientPortalRoutes(
         turnstileToken
       } = req.body || {};
 
-      const captcha = await verifyTurnstile(turnstileToken, clientIp(req.headers as any));
+      // Pasien yang sudah login (sesi sah untuk No. RM yang sama) tidak perlu captcha lagi.
+      const activeSession = resolveSessionFromReq(req);
+      const sessionOwnsRm = !!activeSession && !!no_rm && normalizeRm(no_rm) === activeSession.no_rm;
+      const captcha = sessionOwnsRm
+        ? { success: true }
+        : await verifyTurnstile(turnstileToken, clientIp(req.headers as any));
       if (!captcha.success) {
         return res.status(403).json({
           success: false,
@@ -1155,6 +1192,7 @@ export function registerPatientPortalRoutes(
         nomor_antrian: nomorAntrian,
         status: 'Menunggu',
         tipe: 'Rawat Jalan',
+        keluhan: keluhan ? String(keluhan).slice(0, 500) : undefined,
         created_at: new Date().toISOString()
       };
       appointmentsStore.unshift(newApt);

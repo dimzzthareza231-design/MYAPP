@@ -49,6 +49,11 @@ import {
   type PatientNotificationItem
 } from '../../lib/fcm';
 import { type PatientDossierPayload } from '../../server/patientPortalService';
+import { PatientRegisterForm } from './patient/PatientRegisterForm';
+import { PatientProfileCard } from './patient/PatientProfileCard';
+import { AppointmentHistory } from './patient/AppointmentHistory';
+import { BillingHistory } from './patient/BillingHistory';
+import { SendDocumentButton } from './patient/SendDocumentButton';
 import { getPublicPoliklinik, getPublicDoctors } from '../../data/hospitalPublicCatalog';
 import { PWAInstallButton } from '../PWA/PWAInstallButton';
 import { BrandLogo } from '../Common/BrandLogo';
@@ -120,7 +125,7 @@ export const PatientMobileApp: React.FC = () => {
     }
   });
 
-  const [authMode, setAuthMode] = useState<'rm_dob' | 'google'>('rm_dob');
+  const [authMode, setAuthMode] = useState<'rm_dob' | 'google' | 'daftar'>('rm_dob');
   const [noRmInput, setNoRmInput] = useState('');
   const [dobInput, setDobInput] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
@@ -254,6 +259,7 @@ export const PatientMobileApp: React.FC = () => {
     }
   }, [token]);
 
+  const [appointmentsRefreshKey, setAppointmentsRefreshKey] = useState(0);
   const [sendingBillingWa, setSendingBillingWa] = useState(false);
   const sendBillingToWhatsApp = useCallback(async () => {
     if (!token) return;
@@ -727,7 +733,10 @@ export const PatientMobileApp: React.FC = () => {
     try {
       const res = await fetch('/api/patient/appointments', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
         body: JSON.stringify({
           no_rm: dossier.patient.no_rm,
           nama: dossier.patient.nama,
@@ -755,6 +764,7 @@ export const PatientMobileApp: React.FC = () => {
       }
       setBookingDoc(null);
       setBookingKeluhan('');
+      setAppointmentsRefreshKey((k) => k + 1);
       switchTab('beranda');
       toast.success(`Antrean baru ${data.booking.nomor_antrian} diterbitkan!`);
     } catch {
@@ -879,7 +889,7 @@ export const PatientMobileApp: React.FC = () => {
             ) : (
               <>
                 {/* Method Tabs */}
-                <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-100">
+                <div className="grid grid-cols-3 gap-2 p-1 rounded-2xl bg-slate-100">
                   <button
                     type="button"
                     onClick={() => setAuthMode('rm_dob')}
@@ -902,9 +912,22 @@ export const PatientMobileApp: React.FC = () => {
                   >
                     Akun Google
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setAuthMode('daftar')}
+                    className={`py-2.5 px-3 rounded-xl text-xs font-bold transition cursor-pointer min-h-[44px] ${
+                      authMode === 'daftar'
+                        ? 'bg-white text-[#0B3D91] shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Pasien Baru
+                  </button>
                 </div>
 
-                {authMode === 'rm_dob' ? (
+                {authMode === 'daftar' ? (
+                  <PatientRegisterForm onRegistered={persistSession} />
+                ) : authMode === 'rm_dob' ? (
                   <form onSubmit={handleVerifyRmDob} className="space-y-4">
                     <div>
                       <label className="block text-xs font-bold text-slate-600 mb-1.5">
@@ -1480,6 +1503,7 @@ export const PatientMobileApp: React.FC = () => {
             transition={fadeSlideTransition}
             className="space-y-4"
           >
+            <AppointmentHistory token={token} refreshKey={appointmentsRefreshKey} onChanged={refreshDossier} />
             <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
               <h2 className="text-base font-extrabold text-slate-900">
                 Cari Jadwal Dokter &amp; Ambil Antrean
@@ -1535,6 +1559,7 @@ export const PatientMobileApp: React.FC = () => {
                 </div>
               ))}
             </div>
+
           </motion.section>
         )}
 
@@ -1621,9 +1646,12 @@ export const PatientMobileApp: React.FC = () => {
                           {dossier.clinicalResume.unit_pelayanan}
                         </h4>
                       </div>
-                      <span className="text-xs font-semibold text-emerald-700">
-                        {dossier.clinicalResume.kondisi_pulang}
-                      </span>
+                      <div className="flex flex-col items-end gap-1.5">
+                        <span className="text-xs font-semibold text-emerald-700">
+                          {dossier.clinicalResume.kondisi_pulang}
+                        </span>
+                        <SendDocumentButton token={token} type="resume" />
+                      </div>
                     </div>
 
                     <div>
@@ -1676,7 +1704,10 @@ export const PatientMobileApp: React.FC = () => {
                     <p className="text-xs text-slate-700 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100">
                       {item.hasil}
                     </p>
-                    <p className="text-[11px] text-slate-500">DPJP / Pengirim: {item.dokter}</p>
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <p className="text-[11px] text-slate-500">DPJP / Pengirim: {item.dokter}</p>
+                      <SendDocumentButton token={token} type="lab" id={item.id} />
+                    </div>
                   </div>
                 ))}
               </motion.div>
@@ -1789,6 +1820,8 @@ export const PatientMobileApp: React.FC = () => {
             </div>
 
             <div className="lg:col-span-5 space-y-4">
+              <PatientProfileCard token={token} />
+              <BillingHistory token={token} />
               <div className="bg-white rounded-2xl border border-slate-200/90 hover:border-[#0B3D91]/30 p-5 space-y-3.5 shadow-[0_6px_20px_-6px_rgba(15,23,42,0.08)] hover:shadow-[0_20px_40px_-10px_rgba(11,61,145,0.18),0_8px_18px_-6px_rgba(15,23,42,0.08)] transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-safe:hover:scale-[1.015] will-change-transform">
                 <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
                   <div className="flex items-center gap-2">

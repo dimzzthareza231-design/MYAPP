@@ -4,6 +4,7 @@ import { httpServerHandler } from 'cloudflare:node';
 import '../../server';
 import { isAllowed, siteOf } from './access';
 import { configurePersistence, syncFromDb, flushToDb, persistenceEnabled } from '../../src/server/persistence';
+import { configurePatientRegistry, flushPatientRegistry } from '../../src/server/patientRegistry';
 
 const api = httpServerHandler({ port: 3000 });
 
@@ -59,11 +60,13 @@ interface Env {
   DB_INTI?: D1Database;
   DB_PUBLIK?: D1Database;
   DB_KARYAWAN?: D1Database;
+  DB_PASIEN?: D1Database;
 }
 
 // Jalankan API dengan data tersinkron dari D1, lalu simpan perubahan setelah respons.
 async function handleApi(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   configurePersistence({ inti: env.DB_INTI, publik: env.DB_PUBLIK, karyawan: env.DB_KARYAWAN });
+  configurePatientRegistry(env.DB_PASIEN);
   if (!persistenceEnabled()) return api.fetch(req, env, ctx);
   try {
     await syncFromDb();
@@ -72,7 +75,12 @@ async function handleApi(req: Request, env: Env, ctx: ExecutionContext): Promise
   }
   const res = await api.fetch(req, env, ctx);
   // Respons streaming (SSE) tetap jalan; simpan perubahan di latar belakang.
-  ctx.waitUntil(flushToDb().catch((err) => console.error('[persistence] simpan gagal:', err)));
+  ctx.waitUntil(
+    flushToDb()
+      .catch((err) => console.error('[persistence] simpan gagal:', err))
+      .then(() => flushPatientRegistry())
+      .catch((err) => console.error('[pasien-db] simpan gagal:', err)),
+  );
   return res;
 }
 
