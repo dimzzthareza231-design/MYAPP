@@ -154,7 +154,7 @@ function VClaimDashboard({ onNavigate }: { onNavigate: (tab: string) => void }) 
           tgLahir: '1982-04-15',
           jk: 'Laki-Laki',
           kelas: 'Kelas 1',
-          faskes1: '0112U001 - Puskesmas Sehat Utama',
+          faskes1: '0112U001 - MYITARU',
           status: 'Aktif',
           tglDaftar: '2019-01-01',
           asuransi: 'BPJS Kesehatan Mandiri'

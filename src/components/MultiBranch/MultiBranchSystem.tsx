@@ -49,9 +49,9 @@ export default function MultiBranchSystem() {
         {activeTab === 'maps' && (
           <div className="space-y-4">
             <GoogleMapsHealthLocator
-              initialQuery="Jaringan Klinik Tarumanagara dan Mitra Kesehatan Terdekat"
+              initialQuery="Jaringan MYITARU dan Mitra Kesehatan Terdekat"
               defaultCategory="hospital"
-              title="Peta Interaktif Jaringan Klinik Tarumanagara & Cabang"
+              title="Peta Interaktif Jaringan MYITARU & Cabang"
               subtitle="Pemetaan lokasi geografis seluruh cabang faskes, jarak antar-unit, dan rute transfer ambulans"
             />
           </div>
@@ -126,7 +126,7 @@ function DashboardTab() {
           <div className="p-4 space-y-4">
             <div>
               <div className="flex justify-between text-sm mb-1">
-                <span className="font-semibold text-gray-800">Klinik MyItaru Pusat Jakarta</span>
+                <span className="font-semibold text-gray-800">MYITARU Pusat Jakarta</span>
                 <span className="font-medium text-gray-600">8,000 pts/month</span>
               </div>
               <div className="w-full bg-gray-200 rounded-full h-2">
@@ -135,7 +135,7 @@ function DashboardTab() {
             </div>
             <div>
               <div className="flex justify-between text-sm mb-1">
-                <span className="font-semibold text-gray-800">Klinik MyItaru Cabang Bandung</span>
+                <span className="font-semibold text-gray-800">MYITARU Cabang Bandung</span>
                 <span className="font-medium text-gray-600">3,500 pts/month</span>
               </div>
               <div className="w-full bg-gray-200 rounded-full h-2">
@@ -144,7 +144,7 @@ function DashboardTab() {
             </div>
             <div>
               <div className="flex justify-between text-sm mb-1">
-                <span className="font-semibold text-gray-800">Klinik Utama Bekasi</span>
+                <span className="font-semibold text-gray-800">MYITARU Bekasi</span>
                 <span className="font-medium text-gray-600">950 pts/month</span>
               </div>
               <div className="w-full bg-gray-200 rounded-full h-2">
@@ -168,9 +168,9 @@ function DashboardTab() {
                   <span className="text-xs text-gray-500">2h ago</span>
                 </div>
                 <div className="flex items-center gap-3 mt-2 text-sm text-gray-600">
-                   <div className="flex items-center gap-1"><MapPin size={14}/> Klinik Bekasi</div>
+                   <div className="flex items-center gap-1"><MapPin size={14}/> MYITARU Bekasi</div>
                    <ArrowRightLeft size={14} className="text-gray-400"/>
-                   <div className="flex items-center gap-1 font-medium text-indigo-700"><MapPin size={14}/> Klinik Pusat Jakarta</div>
+                   <div className="flex items-center gap-1 font-medium text-indigo-700"><MapPin size={14}/> MYITARU Pusat Jakarta</div>
                 </div>
                 <p className="text-xs text-gray-500 mt-2 italic">Fasilitas ICU penuh, rujukan darurat.</p>
              </div>
@@ -186,7 +186,7 @@ function DashboardTab() {
                 <div className="flex items-center gap-3 mt-2 text-sm text-gray-600">
                    <div className="flex items-center gap-1"><MapPin size={14}/> Cabang Bandung</div>
                    <ArrowRightLeft size={14} className="text-gray-400"/>
-                   <div className="flex items-center gap-1 font-medium text-indigo-700"><MapPin size={14}/> Klinik Pusat Jakarta</div>
+                   <div className="flex items-center gap-1 font-medium text-indigo-700"><MapPin size={14}/> MYITARU Pusat Jakarta</div>
                 </div>
              </div>
           </div>
@@ -211,7 +211,7 @@ function FacilityManagementTab() {
          <div className="bg-white border border-indigo-200 rounded-xl shadow-sm overflow-hidden relative">
             <div className="absolute top-0 right-0 bg-indigo-600 text-white text-[10px] font-bold px-3 py-1 rounded-bl-lg uppercase">HQ / Pusat</div>
             <div className="p-5">
-               <h3 className="font-bold text-gray-900 text-lg mt-2">Klinik Pusat Jakarta</h3>
+               <h3 className="font-bold text-gray-900 text-lg mt-2">MYITARU Pusat Jakarta</h3>
                <p className="text-sm text-gray-500 font-mono mt-1">HQ-JKT (FAC-001)</p>
                
                <div className="mt-4 space-y-2 text-sm">
@@ -263,7 +263,7 @@ function FacilityManagementTab() {
          <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden relative">
             <div className="absolute top-0 right-0 bg-teal-500 text-white text-[10px] font-bold px-3 py-1 rounded-bl-lg uppercase">Klinik</div>
             <div className="p-5">
-               <h3 className="font-bold text-gray-900 text-lg mt-2">Klinik Utama Bekasi</h3>
+               <h3 className="font-bold text-gray-900 text-lg mt-2">MYITARU Bekasi</h3>
                <p className="text-sm text-gray-500 font-mono mt-1">CL-BKS (FAC-003)</p>
                
                <div className="mt-4 space-y-2 text-sm">
@@ -335,7 +335,7 @@ function PatientTransferTab() {
               </td>
               <td className="px-6 py-4 whitespace-nowrap">
                 <div className="flex items-center gap-2 text-sm">
-                  <span className="text-gray-600">Klinik Bekasi</span>
+                  <span className="text-gray-600">MYITARU Bekasi</span>
                   <ArrowRightLeft size={14} className="text-gray-400" />
                   <span className="font-semibold text-gray-900">Pusat Jakarta</span>
                 </div>
@@ -419,7 +419,7 @@ function ConsolidatedReportsTab() {
                <p className="text-3xl font-bold text-indigo-700 mt-1">12,500</p>
             </div>
             <div className="bg-green-50 rounded-lg p-4">
-               <p className="text-green-900 text-sm font-medium">Klinik Pusat Jakarta</p>
+               <p className="text-green-900 text-sm font-medium">MYITARU Pusat Jakarta</p>
                <p className="text-2xl font-bold text-green-700 mt-1">8,000</p>
                <p className="text-xs text-green-600 mt-1">64% of total</p>
             </div>
@@ -448,7 +448,7 @@ function ConsolidatedReportsTab() {
                   <div className="w-16 text-right text-sm font-bold">3,500</div>
                </div>
                <div className="flex items-center gap-4">
-                  <div className="w-48 text-sm font-medium text-gray-700">Klinik Utama Bekasi</div>
+                  <div className="w-48 text-sm font-medium text-gray-700">MYITARU Bekasi</div>
                   <div className="flex-1 bg-gray-100 rounded-full h-4 relative">
                      <div className="bg-teal-500 h-4 rounded-full" style={{ width: '8%' }}></div>
                   </div>

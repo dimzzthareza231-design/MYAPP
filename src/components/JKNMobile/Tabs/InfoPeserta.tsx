@@ -20,7 +20,7 @@ export function InfoPeserta() {
       status: 'Aktif',
       kelas: 'Kelas 3',
       segmen: 'PBPU',
-      faskes1: 'Klinik Sehat Utama',
+      faskes1: 'MYITARU',
       tanggalDaftar: '2020-01-15'
     });
     toast.success('Data peserta ditemukan');

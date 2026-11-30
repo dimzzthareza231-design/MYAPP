@@ -11,8 +11,7 @@ export function PendaftaranPeserta() {
   const [isSuccess, setIsSuccess] = useState(false);
 
   const daftarFaskes = [
-    'Puskesmas Melati', 'Klinik Sehat Utama', 'Klinik Keluarga Bahagia',
-    'Puskesmas Cempaka', 'Dokter Praktik Mandiri dr. Ahmad'
+    'MYITARU', 'Dokter Praktik Mandiri dr. Ahmad'
   ];
 
   const handleChange = (field: string, value: any) => {

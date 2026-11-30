@@ -331,7 +331,7 @@ export function Pharmacy() {
               </span>
             </h1>
             <p className="text-xs text-slate-500">
-              Instalasi Farmasi Klinik ITARU Medika • E-Prescribing, Clinical Screening, UDD Ranap, Multi-Depo &amp; SIPNAP
+              Instalasi Farmasi MYITARU • E-Prescribing, Clinical Screening, UDD Ranap, Multi-Depo &amp; SIPNAP
             </p>
           </div>
         </div>

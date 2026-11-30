@@ -491,7 +491,7 @@ export function Login({ embedded = false }: { embedded?: boolean }) {
         </p>
 
         <p className="text-center text-[10px] text-slate-500 dark:text-slate-400 mt-5 font-semibold tracking-widest uppercase">
-          MYITARU · MYITARU SIMK
+          MYITARU SIMK
         </p>
       </div>
   );

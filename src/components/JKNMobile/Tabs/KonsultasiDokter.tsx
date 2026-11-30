@@ -63,7 +63,7 @@ export function KonsultasiDokter() {
           </div>
           <div className="flex-1">
             <h3 className="font-bold text-slate-800 dark:text-white">Dr. Ahmad Fauzi</h3>
-            <p className="text-sm text-slate-500 dark:text-slate-400">Dokter Umum - Klinik Sehat Utama</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">Dokter Umum - MYITARU</p>
             <span className="inline-block mt-1 px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 rounded-full text-xs font-bold">Online</span>
           </div>
           {!inCall && (

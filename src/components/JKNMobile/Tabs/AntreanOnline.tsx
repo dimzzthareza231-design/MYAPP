@@ -21,7 +21,7 @@ export function AntreanOnline() {
           id: 1,
           noAntrean: 'A-015',
           tanggal: '2026-02-10',
-          faskes: 'Klinik Sehat Utama',
+          faskes: 'MYITARU',
           poli: 'Poli Umum',
           status: 'Menunggu',
           estimasi: '30 menit'
@@ -71,9 +71,7 @@ export function AntreanOnline() {
               onChange={(e) => setSelectedFaskes(e.target.value)}
             >
               <option value="">-- Pilih Faskes --</option>
-              <option value="Klinik Sehat Utama">Klinik Sehat Utama</option>
-              <option value="Puskesmas Melati">Puskesmas Melati</option>
-              <option value="Klinik MyItaru">Klinik MyItaru</option>
+              <option value="MYITARU">MYITARU</option>
             </select>
           </div>
           <div>

@@ -20,7 +20,7 @@
 
 ## Tentang Proyek
 
-MYITARU SIMK adalah platform terpadu untuk **Klinik Tarumanagara** yang menggabungkan
+MYITARU SIMK adalah platform terpadu untuk **MYITARU** yang menggabungkan
 pelayanan pasien, rekam medis elektronik (RME), dan manajemen kepegawaian dalam satu
 aplikasi web progresif (PWA). Proyek ini dikembangkan sebagai karya akademik di bidang
 rekam medis elektronik dan informatika kesehatan.

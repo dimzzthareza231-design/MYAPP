@@ -15,7 +15,7 @@ export function RiwayatPelayanan() {
         {
           id: 1,
           tanggal: '10 Agustus 2026',
-          faskes: 'Klinik Sehat Utama',
+          faskes: 'MYITARU',
           poli: 'Poli Umum',
           dokter: 'dr. Andi Permana',
           diagnosa: 'J06.9 - Acute upper respiratory infection',
@@ -25,7 +25,7 @@ export function RiwayatPelayanan() {
         {
           id: 2,
           tanggal: '15 Juni 2026',
-          faskes: 'Klinik Sehat Utama',
+          faskes: 'MYITARU',
           poli: 'Poli Gigi',
           dokter: 'drg. Sarah Wijaya',
           diagnosa: 'K04.0 - Pulpitis',

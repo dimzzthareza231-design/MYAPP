@@ -3,15 +3,15 @@ import { MapPin, Save, Search, CheckCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export function PerubahanFaskes() {
-  const [faskesSaatIni, setFaskesSaatIni] = useState(() => localStorage.getItem('simrs_jkn_faskes') || 'Klinik Sehat Utama');
+  const [faskesSaatIni, setFaskesSaatIni] = useState(() => localStorage.getItem('simrs_jkn_faskes') || 'MYITARU');
   const [faskesBaru, setFaskesBaru] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const daftarFaskes = [
-    { nama: 'Puskesmas Melati', alamat: 'Jl. Mawar No. 10, Jakarta Selatan', jarak: '1.2 km', tipe: 'Puskesmas' },
-    { nama: 'Klinik Keluarga Bahagia', alamat: 'Jl. Anggrek No. 25, Jakarta Selatan', jarak: '2.5 km', tipe: 'Klinik' },
-    { nama: 'Puskesmas Cempaka', alamat: 'Jl. Cempaka No. 5, Jakarta Timur', jarak: '3.1 km', tipe: 'Puskesmas' },
+    { nama: 'MYITARU', alamat: 'Jl. Mawar No. 10, Jakarta Selatan', jarak: '1.2 km', tipe: 'Puskesmas' },
+    { nama: 'MYITARU', alamat: 'Jl. Anggrek No. 25, Jakarta Selatan', jarak: '2.5 km', tipe: 'Klinik' },
+    { nama: 'MYITARU', alamat: 'Jl. Cempaka No. 5, Jakarta Timur', jarak: '3.1 km', tipe: 'Puskesmas' },
     { nama: 'Dokter Praktik Mandiri dr. Ahmad', alamat: 'Jl. Kenanga No. 8, Jakarta Selatan', jarak: '1.8 km', tipe: 'DPM' },
     { nama: 'Klinik Sehat Sentosa', alamat: 'Jl. Melati No. 15, Jakarta Selatan', jarak: '2.0 km', tipe: 'Klinik' },
   ];
@@ -73,7 +73,7 @@ export function PerubahanFaskes() {
           <div className="space-y-3">
             {filteredFaskes.map(faskes => (
               <label
-                key={faskes.nama}
+                key={`${faskes.nama}-${faskes.alamat}`}
                 className={`flex items-center gap-4 p-4 border rounded-lg cursor-pointer transition-colors ${
                   faskesBaru === faskes.nama
                     ? 'border-teal-500 bg-teal-50 dark:bg-teal-900/20 ring-1 ring-teal-500'

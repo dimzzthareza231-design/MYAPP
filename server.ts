@@ -783,7 +783,7 @@ async function startServer() {
           },
           provUmum: {
             kdProvider: '0112U001',
-            nmProvider: 'Puskesmas Kecamatan Senen (FKTP)'
+            nmProvider: 'MYITARU (FKTP)'
           },
           umur: {
             umurSekarang: '39 tahun',
@@ -824,7 +824,7 @@ async function startServer() {
           poli: poliTujuan || 'Poli Penyakit Dalam',
           diagnosa: diagnosaAwal || 'I10 - Essential (primary) hypertension',
           noRujukan: noRujukan || '0112U0010326P000012',
-          faskesPerujuk: faskesPerujuk || 'Puskesmas Kecamatan Menteng',
+          faskesPerujuk: faskesPerujuk || 'MYITARU',
           catatan: 'SEP Elektronik Terverifikasi Sistem INA-CBGs',
           penjamin: 'BPJS Kesehatan'
         }
@@ -840,7 +840,7 @@ async function startServer() {
         rujukan: {
           noRujukan,
           tglKunjungan: new Date().toISOString().split('T')[0],
-          provKunjungan: { kdProvider: '0112U001', nmProvider: 'Puskesmas Kecamatan Senen' },
+          provKunjungan: { kdProvider: '0112U001', nmProvider: 'MYITARU' },
           peserta: {
             noKartu: '0001234567891',
             nama: 'Ny. Siti Rahmawati',
@@ -1508,7 +1508,7 @@ Instructions:
       const mockFacilities = [
         {
           id: 'f-1',
-          name: 'RSUP Nasional Dr. Cipto Mangunkusumo (RSCM)',
+          name: 'MYITARU',
           category: 'RS Rujukan Nasional / Tipe A',
           address: 'Jl. Pangeran Diponegoro No.71, Kenari, Senen, Jakarta Pusat 10430',
           lat: -6.1969,
@@ -1517,12 +1517,12 @@ Instructions:
           eta: '8 menit',
           phone: '(021) 1500135',
           services: ['IGD 24 Jam', 'Trauma Center Level 1', 'Hemodialisa', 'Bedah Jantung', 'BPJS Kesehatan', 'SatuSehat Ready'],
-          googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=RSUP+Nasional+Dr.+Cipto+Mangunkusumo',
+          googleMapsUrl: 'https://www.google.com/maps/search/?api=1&query=MYITARU',
           rating: 4.7
         },
         {
           id: 'f-2',
-          name: 'RS Jantung dan Pembuluh Darah Harapan Kita',
+          name: 'MYITARU',
           category: 'RS Khusus Jantung / Rujukan Nasional',
           address: 'Jl. Letjen S. Parman Kav. 87, Slipi, Palmerah, Jakarta Barat 11420',
           lat: -6.1867,
@@ -1536,7 +1536,7 @@ Instructions:
         },
         {
           id: 'f-3',
-          name: 'RS Kanker Dharmais (Pusat Kanker Nasional)',
+          name: 'MYITARU (Pusat Kanker Nasional)',
           category: 'RS Khusus Onkologi',
           address: 'Jl. Letjen S. Parman No.84-86, Kota Bambu Selatan, Palmerah, Jakarta Barat',
           lat: -6.1884,
@@ -1550,7 +1550,7 @@ Instructions:
         },
         {
           id: 'f-4',
-          name: 'Puskesmas Kecamatan Menteng (FKTP BPJS)',
+          name: 'MYITARU (FKTP BPJS)',
           category: 'Puskesmas / FKTP 1 BPJS',
           address: 'Jl. Pegangsaan Barat No.14, Menteng, Jakarta Pusat',
           lat: -6.1995,
@@ -1596,19 +1596,19 @@ Instructions:
 
 Berdasarkan pencarian: **"${q}"** (Area sekitar koordinat ${userLat.toFixed(4)}, ${userLng.toFixed(4)}):
 
-1. **RSUP Nasional Dr. Cipto Mangunkusumo (RSCM)**
+1. **MYITARU**
    - **Kategori:** RS Rujukan Nasional / Tipe A (Faskes Tingkat Lanjut)
    - **Alamat:** Jl. Pangeran Diponegoro No.71, Kenari, Senen, Jakarta Pusat
    - **Layanan Unggulan:** IGD 24 Jam, Trauma Center Level 1, ICU/PICU/NICU, Hemodialisa Terpadu.
    - **Estimasi Jarak:** ~2.4 km (8 menit via rute utama).
 
-2. **RS Jantung dan Pembuluh Darah Harapan Kita**
+2. **MYITARU**
    - **Kategori:** RS Khusus Jantung / Pusat Rujukan Kardiovaskular
    - **Alamat:** Jl. Letjen S. Parman Kav. 87, Slipi, Jakarta Barat
    - **Layanan Unggulan:** Cath Lab 24 Jam, Emergency Kardiovaskular, Tercover BPJS V-Claim.
    - **Estimasi Jarak:** ~5.1 km (14 menit).
 
-3. **Puskesmas Kecamatan Menteng (Faskes Primer BPJS)**
+3. **MYITARU (Faskes Primer BPJS)**
    - **Kategori:** Fasilitas Kesehatan Tingkat Pertama (FKTP)
    - **Alamat:** Jl. Pegangsaan Barat No.14, Menteng, Jakarta Pusat
    - **Layanan Unggulan:** Rawat Jalan Umum, Poli Gigi, Farmasi PRB, Rujukan Terintegrasi.
@@ -1706,7 +1706,7 @@ Berdasarkan pencarian: **"${q}"** (Area sekitar koordinat ${userLat.toFixed(4)},
         : '';
 
       const prompt = `
-Anda adalah MY ITARU AI, Asisten Kecerdasan Medis Klinis (Clinical Decision Support System) terintegrasi pada sistem Klinik Tarumanagara (MYITARU SIMK).
+Anda adalah MY ITARU AI, Asisten Kecerdasan Medis Klinis (Clinical Decision Support System) terintegrasi pada sistem MYITARU SIMK.
 Bantu dokter, perawat, atau staf klinik dengan jawaban klinis presisi, empati profesional, dan berbasis bukti medis dalam Bahasa Indonesia.
 
 ${context ? `Konteks Klinis Saat Ini:\n${JSON.stringify(context, null, 2)}\n` : ''}
@@ -1747,7 +1747,7 @@ Panduan:
       const { billingId, patientName, diagnosis, items, totalBill, sepNo } = req.body;
 
       const prompt = `
-Anda adalah Auditor Ahli Casemix & AI INA-CBGs Validator pada Klinik Tarumanagara (MYITARU SIMK).
+Anda adalah Auditor Ahli Casemix & AI INA-CBGs Validator pada MYITARU SIMK.
 Evaluasi kelayakan klaim BPJS Kesehatan berdasarkan rincian berikut:
 
 Nama Pasien: ${patientName || 'Pasien BPJS'}
@@ -1799,7 +1799,7 @@ Tugas Anda:
       const { examinationName, modality, clinicalDiagnosis, patientAge, gender } = req.body;
 
       const prompt = `
-Anda adalah AI Radiologist Assistant & Computer Vision Diagnostic Engine pada Klinik Tarumanagara (MYITARU SIMK).
+Anda adalah AI Radiologist Assistant & Computer Vision Diagnostic Engine pada MYITARU SIMK.
 Lakukan analisis temuan radiologis terstruktur berdasarkan data pemeriksaan:
 
 Nama Pemeriksaan: ${examinationName || 'Foto Thorax PA'}
@@ -1854,7 +1854,7 @@ Berikan:
       }
 
       const prompt = `
-Anda adalah AI Clinical Pharmacologist pada Klinik Tarumanagara (MYITARU SIMK).
+Anda adalah AI Clinical Pharmacologist pada MYITARU SIMK.
 Analisis keamanan resep dan potensi interaksi obat berikut:
 
 Daftar Obat Resep:
@@ -1918,7 +1918,7 @@ Evaluasi:
       const effectiveNotes = medicalNotes || fields || {};
 
       const prompt = `
-Anda adalah Auditor Mutu Rekam Medis Elektronik (RME) dan Tim Verifikasi Akreditasi Fasilitas Kesehatan (KARS/LAM-KPRS) Klinik Tarumanagara (MYITARU SIMK) berdasarkan Permenkes No. 24 Tahun 2022.
+Anda adalah Auditor Mutu Rekam Medis Elektronik (RME) dan Tim Verifikasi Akreditasi Fasilitas Kesehatan (KARS/LAM-KPRS) MYITARU SIMK berdasarkan Permenkes No. 24 Tahun 2022.
 Evaluasi kelengkapan berkas rekam medis berikut:
 
 Jenis Berkas: ${documentType || 'Resume Medis / Asesmen Rawat Inap'}
@@ -1969,7 +1969,7 @@ Evaluasi 4 Aspek Wajib KLPCM (Ketidaklengkapan Pengisian Catatan Medis):
       const { patientName, noRm, diagnosis, vitalSigns, treatments, labs, stayDuration } = req.body;
 
       const prompt = `
-Anda adalah AI Clinical Scribe dan Asisten DPJP Klinik Tarumanagara (MYITARU SIMK).
+Anda adalah AI Clinical Scribe dan Asisten DPJP MYITARU SIMK.
 Susun draf Resume Medis Pulang (Discharge Summary) resmi yang komprehensif dalam Bahasa Indonesia medis:
 
 Nama Pasien: ${patientName || 'Pasien Anonim'} (No. RM: ${noRm || '-'})
