@@ -7,6 +7,7 @@ labels: bug
 **Deskripsi bug**
 
 **Langkah reproduksi**
+
 1.
 2.
 

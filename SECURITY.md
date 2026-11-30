@@ -4,13 +4,13 @@ Sistem ini mengelola data kesehatan yang bersifat sensitif. Keamanan adalah prio
 
 ## Versi yang Didukung
 
-| Versi | Didukung |
-|---|---|
-| 1.x (`main`) | ✅ |
+| Versi        | Didukung |
+| ------------ | -------- |
+| 1.x (`main`) | ✅       |
 
 ## Melaporkan Celah Keamanan
 
-**Jangan** membuka *issue* publik untuk celah keamanan. Gunakan fitur
+**Jangan** membuka _issue_ publik untuk celah keamanan. Gunakan fitur
 [Private vulnerability reporting](https://github.com/dimzzthareza231-design/MYAPP/security/advisories/new)
 di GitHub. Sertakan deskripsi, langkah reproduksi, dan dampak yang mungkin terjadi.
 

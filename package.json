@@ -49,7 +49,10 @@
     "prepare": "node scripts/install-hooks.mjs",
     "cf:app:deploy": "vite build && python3 cloudflare/app/upload_assets.py && cd cloudflare/app && wrangler deploy",
     "cf:app:dev": "vite build && cd cloudflare/app && wrangler dev --local",
-    "db:convert": "python3 scripts/mysql_to_sqlite.py"
+    "db:convert": "python3 scripts/mysql_to_sqlite.py",
+    "test:py": "python3 -m unittest discover tests",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@google/genai": "^3.3.0",
@@ -87,6 +90,7 @@
     "@vitejs/plugin-react": "^5.0.4",
     "esbuild": "^0.28.2",
     "eslint": "^10.15.0",
+    "prettier": "^3.3.3",
     "tailwindcss": "^4.1.14",
     "tsx": "^4.23.15",
     "typescript": "~7.0.2",

@@ -27,11 +27,11 @@ rekam medis elektronik dan informatika kesehatan.
 
 ### Tiga Aplikasi, Satu Platform
 
-| Aplikasi | Domain | Pengguna | Fitur utama |
-|---|---|---|---|
-| **Web Publik** | [myitaru.my.id](https://myitaru.my.id) | Pasien & masyarakat | Pendaftaran online, cek antrean, jadwal dokter, app mobile pasien (`/mobile`) |
-| **App Inti (SIMK/RME)** | [app.myitaru.my.id](https://app.myitaru.my.id) | Tenaga medis & staf | Pendaftaran, IGD, rawat jalan/inap, kamar operasi, lab, radiologi, farmasi, kasir, BPJS, SatuSehat |
-| **Portal Karyawan** | [karyawan.myitaru.my.id](https://karyawan.myitaru.my.id) | Karyawan 34 divisi | Absensi geofencing, shift, cuti, slip gaji, SBAR, helpdesk |
+| Aplikasi                | Domain                                                   | Pengguna            | Fitur utama                                                                                        |
+| ----------------------- | -------------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------- |
+| **Web Publik**          | [myitaru.my.id](https://myitaru.my.id)                   | Pasien & masyarakat | Pendaftaran online, cek antrean, jadwal dokter, app mobile pasien (`/mobile`)                      |
+| **App Inti (SIMK/RME)** | [app.myitaru.my.id](https://app.myitaru.my.id)           | Tenaga medis & staf | Pendaftaran, IGD, rawat jalan/inap, kamar operasi, lab, radiologi, farmasi, kasir, BPJS, SatuSehat |
+| **Portal Karyawan**     | [karyawan.myitaru.my.id](https://karyawan.myitaru.my.id) | Karyawan 34 divisi  | Absensi geofencing, shift, cuti, slip gaji, SBAR, helpdesk                                         |
 
 ### Modul Klinis & Integrasi
 
@@ -54,13 +54,13 @@ flowchart LR
     D1C[(D1 app-karyawan)] --- H3[db-karyawan.myitaru.my.id]
 ```
 
-| Lapisan | Teknologi |
-|---|---|
-| Frontend | React 19, React Router, Tailwind CSS 4, Vite 6, PWA (Workbox) |
-| Backend | Express 4 (Node.js ≥ 20) dijalankan di Cloudflare Workers (`nodejs_compat`) |
-| Database | Cloudflare D1 (SQLite) — 3 database terpisah per aplikasi |
-| AI | Google Gemini (`@google/genai`) |
-| Notifikasi | Firebase Cloud Messaging |
+| Lapisan    | Teknologi                                                                   |
+| ---------- | --------------------------------------------------------------------------- |
+| Frontend   | React 19, React Router, Tailwind CSS 4, Vite 6, PWA (Workbox)               |
+| Backend    | Express 4 (Node.js ≥ 20) dijalankan di Cloudflare Workers (`nodejs_compat`) |
+| Database   | Cloudflare D1 (SQLite) — 3 database terpisah per aplikasi                   |
+| AI         | Google Gemini (`@google/genai`)                                             |
+| Notifikasi | Firebase Cloud Messaging                                                    |
 
 ## Struktur Direktori
 
@@ -99,15 +99,17 @@ npm run dev             # http://localhost:3000
 
 ### Skrip yang Tersedia
 
-| Perintah | Fungsi |
-|---|---|
-| `npm run dev` | Server pengembangan (Express + Vite HMR) |
-| `npm run build` | Build produksi frontend & server Node |
-| `npm run typecheck` | Pemeriksaan tipe TypeScript |
-| `npm test` | Menjalankan unit test |
-| `npm run db:convert` | Konversi `database/schemas` (MySQL) → `database/sqlite` |
-| `npm run cf:app:dev` | Menjalankan Worker secara lokal |
-| `npm run cf:app:deploy` | Build, upload aset ke KV, dan deploy Worker |
+| Perintah                | Fungsi                                                  |
+| ----------------------- | ------------------------------------------------------- |
+| `npm run dev`           | Server pengembangan (Express + Vite HMR)                |
+| `npm run build`         | Build produksi frontend & server Node                   |
+| `npm run typecheck`     | Pemeriksaan tipe TypeScript                             |
+| `npm test`              | Unit test TypeScript (node:test)                        |
+| `npm run test:py`       | Unit test konverter skema (Python)                      |
+| `npm run format`        | Merapikan kode dengan Prettier                          |
+| `npm run db:convert`    | Konversi `database/schemas` (MySQL) → `database/sqlite` |
+| `npm run cf:app:dev`    | Menjalankan Worker secara lokal                         |
+| `npm run cf:app:deploy` | Build, upload aset ke KV, dan deploy Worker             |
 
 ## Deploy ke Cloudflare
 
@@ -121,18 +123,18 @@ Worker `myitaru-app` melayani `myitaru.my.id`, `app.myitaru.my.id`, dan
 
 ### Database
 
-| Database D1 | Isi modul | Tabel |
-|---|---|---|
-| `myitaru-web-publik` | portal, telemedicine, CRM | 27 |
-| `myitaru-app-inti` | auth, RME, ICU, OK, inventori, SatuSehat, dll. (15 modul) | 136 |
-| `myitaru-app-karyawan` | SDM | 12 |
+| Database D1            | Isi modul                                                 | Tabel |
+| ---------------------- | --------------------------------------------------------- | ----- |
+| `myitaru-web-publik`   | portal, telemedicine, CRM                                 | 27    |
+| `myitaru-app-inti`     | auth, RME, ICU, OK, inventori, SatuSehat, dll. (15 modul) | 136   |
+| `myitaru-app-karyawan` | SDM                                                       | 12    |
 
 Pemetaan modul ke database diatur di [`scripts/d1_groups.py`](scripts/d1_groups.py).
 
 ## Kontribusi
 
 Kontribusi sangat diterima. Baca [CONTRIBUTING.md](CONTRIBUTING.md) dan
-[Kode Etik](CODE_OF_CONDUCT.md) sebelum membuka *pull request*. Laporkan celah keamanan
+[Kode Etik](CODE_OF_CONDUCT.md) sebelum membuka _pull request_. Laporkan celah keamanan
 sesuai [SECURITY.md](SECURITY.md).
 
 ## Penulis
