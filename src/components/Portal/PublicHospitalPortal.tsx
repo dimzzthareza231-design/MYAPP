@@ -497,6 +497,11 @@ export const PublicHospitalPortal: React.FC = () => {
 
       setBookingSuccess(data.booking);
       toast.success(`Booking ${data.booking.kode_booking} berhasil dibuat.`);
+      if (data.whatsapp?.sent) {
+        toast.success('Bukti pendaftaran dikirim ke WhatsApp Anda.');
+      } else if (data.whatsapp && data.whatsapp.status !== 'invalid_number') {
+        toast(`Bukti pendaftaran belum terkirim ke WhatsApp: ${data.whatsapp.detail || 'coba lagi nanti'}.`);
+      }
       fetchCatalogAndQueues();
     } catch {
       toast.error('Koneksi ke server terganggu. Silakan coba beberapa saat lagi.');

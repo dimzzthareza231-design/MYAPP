@@ -1,6 +1,9 @@
 import crypto from 'crypto';
 import type express from 'express';
+import { qrPng } from './qrPng';
 import { persistMap } from './persistence';
+import { sendWhatsApp, bookingMessage, billingMessage, normalizeWhatsAppNumber, type WhatsAppResult } from './whatsapp';
+import { makeVerificationCode, verifyVerificationCode, buildVerifyUrl } from '../utils/qr';
 import { MASTER_POLIKLINIK, SEMUA_DOKTER } from '../data/seedData';
 import {
   generateAllPatientsWithResumes,
@@ -183,6 +186,15 @@ function maskPatientName(name: string): string {
       return `${part[0]}${'*'.repeat(Math.min(6, part.length - 1))}`;
     })
     .join(' ');
+}
+
+const DEFAULT_PUBLIC_ORIGIN = 'https://db-publik.myitaru.my.id';
+const PUBLIC_HOSTS = new Set(['db-publik.myitaru.my.id', 'myitaru.my.id']);
+
+/** Origin web publik untuk link/QR di pesan WhatsApp (host request bila itu domain publik). */
+function publicOrigin(req: express.Request): string {
+  const host = String(req.headers.host || '').toLowerCase();
+  return PUBLIC_HOSTS.has(host) ? `https://${host}` : DEFAULT_PUBLIC_ORIGIN;
 }
 
 export function registerPatientPortalRoutes(
@@ -957,7 +969,67 @@ export function registerPatientPortalRoutes(
   });
 
   // 5. Public & Mobile Patient Online Appointment Booking
-  app.post('/api/patient/appointments', (req, res) => {
+  // Gambar QR (PNG) untuk kode verifikasi yang sah; dipakai sebagai lampiran WhatsApp.
+  app.get('/api/public/qr/:code', async (req, res) => {
+    const code = String(req.params.code || '').replace(/\.png$/i, '').toUpperCase();
+    if (!verifyVerificationCode(code).valid) {
+      return res.status(404).json({ success: false, message: 'Kode QR tidak valid.' });
+    }
+    const png = await qrPng(buildVerifyUrl(code, publicOrigin(req)));
+    res.set('Content-Type', 'image/png');
+    res.set('Cache-Control', 'public, max-age=86400');
+    return res.send(Buffer.from(png));
+  });
+
+  // Kirim rincian tagihan + QR verifikasi tagihan ke WhatsApp pasien yang sedang login.
+  app.post('/api/patient/billing/whatsapp', async (req, res) => {
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const session = patientSessions.get(token);
+    if (!session) {
+      return res.status(401).json({ success: false, message: 'Sesi pasien tidak valid. Silakan verifikasi ulang.' });
+    }
+    const dossier = buildDossier(session.no_rm, session.authMethod, session.email);
+    if (!dossier) {
+      return res.status(404).json({ success: false, message: 'Data rekam medis pasien tidak ditemukan.' });
+    }
+    const { core, rich } = findRichPatientByRm(session.no_rm);
+    const phone = core?.no_hp || (rich as any)?.no_hp;
+    if (!normalizeWhatsAppNumber(phone)) {
+      return res.status(400).json({ success: false, message: 'Nomor WhatsApp pasien belum terdaftar atau tidak valid.' });
+    }
+
+    const origin = publicOrigin(req);
+    const code = makeVerificationCode('PAY', dossier.billing.invoiceNumber);
+    const whatsapp = await sendWhatsApp({
+      to: phone,
+      message: billingMessage({
+        nama: dossier.patient?.nama || core?.nama || 'Pasien',
+        no_rm: session.no_rm,
+        ...dossier.billing,
+        verifyUrl: buildVerifyUrl(code, origin)
+      }),
+      imageUrl: `${origin}/api/public/qr/${code}.png`
+    });
+
+    createAuditLog?.({
+      user: session.no_rm,
+      role: 'Pasien Portal',
+      action: 'BILLING_WHATSAPP',
+      module: 'Portal & App Pasien',
+      ip: req.ip || '127.0.0.1',
+      status: whatsapp.sent ? 'SUCCESS' : 'FAILED',
+      details: `Kirim QR tagihan ${dossier.billing.invoiceNumber} via WhatsApp: ${whatsapp.status}.`
+    });
+
+    return res.status(whatsapp.sent ? 200 : 502).json({
+      success: whatsapp.sent,
+      message: whatsapp.sent ? 'QR tagihan terkirim ke WhatsApp Anda.' : whatsapp.detail,
+      whatsapp
+    });
+  });
+
+  app.post('/api/patient/appointments', async (req, res) => {
     try {
       const {
         nama,
@@ -986,6 +1058,7 @@ export function registerPatientPortalRoutes(
       let resolvedRm = no_rm ? normalizeRm(no_rm) : '';
       let resolvedDob = normalizeDob(tanggal_lahir || '1992-05-14');
       let resolvedName = String(nama || '').trim();
+      let isNewPatient = false;
 
       if (resolvedRm) {
         const { core, rich } = findRichPatientByRm(resolvedRm);
@@ -1011,6 +1084,7 @@ export function registerPatientPortalRoutes(
             created_at: new Date().toISOString()
           };
           patientsStore.unshift(newPatient);
+          isNewPatient = true;
         }
       } else {
         if (!resolvedName || !tanggal_lahir) {
@@ -1043,6 +1117,7 @@ export function registerPatientPortalRoutes(
           created_at: new Date().toISOString()
         };
         patientsStore.unshift(newPatient);
+        isNewPatient = true;
       }
 
       if (google_email && typeof google_email === 'string') {
@@ -1092,20 +1167,28 @@ export function registerPatientPortalRoutes(
         details: `Booking online ${nomorAntrian} (${poli_nama} · ${dokter_nama}) untuk No. RM ${resolvedRm}.`
       });
 
+      const booking = {
+        no_rm: resolvedRm,
+        tanggal_lahir: resolvedDob,
+        nama: resolvedName,
+        nomor_antrian: nomorAntrian,
+        poli: String(poli_nama),
+        dokter: String(dokter_nama),
+        tanggal: targetDate,
+        jam_praktek: newApt.jam_praktek,
+        penjamin: String(penjamin || 'Umum / Mandiri')
+      };
+
+      // Konfirmasi via bot WhatsApp hanya ke nomor yang diisi pasien sendiri.
+      const whatsapp: WhatsAppResult = no_hp
+        ? await sendWhatsApp({ to: no_hp, message: bookingMessage({ ...booking, isNewPatient }) })
+        : { sent: false, status: 'invalid_number', detail: 'Nomor WhatsApp tidak diisi.' };
+
       return res.status(201).json({
         success: true,
         message: 'Janji temu berhasil dibuat dan nomor antrean telah diterbitkan.',
-        booking: {
-          no_rm: resolvedRm,
-          tanggal_lahir: resolvedDob,
-          nama: resolvedName,
-          nomor_antrian: nomorAntrian,
-          poli: poli_nama,
-          dokter: dokter_nama,
-          tanggal: targetDate,
-          jam_praktek: newApt.jam_praktek,
-          penjamin: penjamin || 'Umum / Mandiri'
-        },
+        booking: { ...booking, is_new_patient: isNewPatient },
+        whatsapp,
         token: session.token,
         dossier
       });
