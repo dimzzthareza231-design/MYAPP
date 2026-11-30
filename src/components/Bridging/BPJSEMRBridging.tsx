@@ -5,6 +5,7 @@ import {
   RefreshCw, ShieldCheck, Database, Stethoscope, Search, Check
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { saveConfigFromButton, restoreConfigRef } from '../../utils/configStore';
 
 export function BPJSEMRBridging() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -43,7 +44,7 @@ export function BPJSEMRBridging() {
           </p>
         </div>
         <button
-          onClick={() => toast.success('Sinkronisasi EMR BPJS Berhasil! (31ms)')}
+          onClick={() => toast('Mode simulasi: server BPJS EMR belum terhubung, status tidak dapat dicek.', { icon: 'ℹ️', duration: 5000 })}
           className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-900/20 flex items-center gap-2"
         >
           <RefreshCw className="w-3.5 h-3.5" />
@@ -174,7 +175,7 @@ function KirimDataKlinisTab() {
     setIsSending(true);
     setTimeout(() => {
       setIsSending(false);
-      toast.success(`Data klinis rekam medis untuk SEP ${sep} berhasil dikirim ke server BPJS EMR!`);
+      toast(`Mode simulasi: data klinis SEP ${sep} belum dikirim karena server BPJS EMR belum terhubung.`, { icon: 'ℹ️', duration: 5000 });
       setSep('');
     }, 800);
   };
@@ -226,7 +227,7 @@ function StatusSubmitEMRTab() {
 
 function PengaturanEMRTab() {
   return (
-    <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm max-w-2xl mx-auto space-y-4 text-xs">
+    <div ref={restoreConfigRef('bpjs-emr')} className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm max-w-2xl mx-auto space-y-4 text-xs">
       <h3 className="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
         <Settings className="w-5 h-5 text-blue-600" />
         Konfigurasi API EMR BPJS
@@ -236,7 +237,7 @@ function PengaturanEMRTab() {
         <input type="text" defaultValue="https://apijkn.bpjs-kesehatan.go.id/emr-rest" className="w-full p-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-mono" />
       </div>
       <button
-        onClick={() => toast.success('Konfigurasi EMR disimpan!')}
+        onClick={(e) => saveConfigFromButton(e.currentTarget, 'bpjs-emr') ? toast.success('Konfigurasi EMR disimpan di perangkat ini') : toast.error('Gagal menyimpan: penyimpanan browser tidak tersedia')}
         className="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold shadow-md shadow-blue-900/20"
       >
         Simpan Pengaturan

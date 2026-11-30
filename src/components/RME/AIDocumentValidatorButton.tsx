@@ -206,13 +206,19 @@ export function AIDocumentValidatorButton({
                 Abaikan
               </button>
               <button 
-                onClick={() => {
-                  toast.success('✨ Dokumen diperbaiki secara otomatis oleh AI');
-                  setResult(null);
+                onClick={async () => {
+                  const text = (result.suggestions || []).map((s: any) => `- ${s.message}`).join('\n');
+                  try {
+                    await navigator.clipboard.writeText(text);
+                    toast.success('Saran AI disalin. Terapkan perbaikan pada dokumen secara manual.');
+                    setResult(null);
+                  } catch {
+                    toast.error('Gagal menyalin saran ke clipboard.');
+                  }
                 }} 
                 className="btn-primary bg-indigo-600 hover:bg-indigo-700 border-indigo-600 flex items-center gap-2"
               >
-                <Sparkles className="w-4 h-4" /> Perbaiki Otomatis
+                <Sparkles className="w-4 h-4" /> Salin Saran Perbaikan
               </button>
             </div>
           </div>

@@ -7,6 +7,8 @@ import {
   Zap, Info, Check, User
 } from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
+import { useAuditTrail } from '../../contexts/AuditTrailContext';
+import { useAuth } from '../../contexts/AuthContext';
 
 interface InputHasilTabProps {
   orders: LabOrder[];
@@ -24,6 +26,8 @@ export function InputHasilTab({
   onSwitchToValidation
 }: InputHasilTabProps) {
   const toast = useToast();
+  const { logActivity } = useAuditTrail();
+  const { currentUser } = useAuth();
 
   const eligibleOrders = orders.filter(o => o.status !== 'Selesai & Tervalidasi');
   const activeOrder = orders.find(o => o.id === selectedOrderId) || eligibleOrders[0] || null;
@@ -750,7 +754,16 @@ export function InputHasilTab({
                   type="button"
                   disabled={!sbarReadbackConfirmed}
                   onClick={() => {
-                    toast.success('Log pelaporan nilai kritis berhasil dicatat ke rekam medis & audit trail!');
+                    logActivity(
+                      currentUser?.username || 'petugas-lab',
+                      'LAPOR_NILAI_KRITIS',
+                      'laboratorium',
+                      'lab_order',
+                      activeOrder?.id || '-',
+                      null,
+                      { no_rm: activeOrder?.no_rm, pasien: activeOrder?.nama_pasien, dokter: sbarDoctorNotified, perawat: sbarNurseReceived, readback: sbarReadbackConfirmed }
+                    );
+                    toast.success('Log pelaporan nilai kritis dicatat ke audit trail.');
                     setIsSbarModalOpen(false);
                   }}
                   className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white rounded-xl font-bold flex items-center gap-1.5"

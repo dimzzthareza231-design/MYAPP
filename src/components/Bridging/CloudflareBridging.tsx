@@ -244,14 +244,21 @@ export function CloudflareBridging() {
     }
   };
 
-  const handlePingEdge = () => {
+  // Ukur latensi nyata ke API aplikasi (dilayani Cloudflare Worker)
+  const handlePingEdge = async () => {
     setIsPinging(true);
-    setTimeout(() => {
-      const randomLatency = Math.floor(Math.random() * 15) + 12; // 12-27ms
-      setEdgePingLatency(randomLatency);
+    const started = performance.now();
+    try {
+      const res = await fetch(`/api/v1/health?ping=${Date.now()}`, { cache: 'no-store' });
+      const latency = Math.round(performance.now() - started);
+      setEdgePingLatency(latency);
+      if (res.ok) toast.success(`Edge terhubung. Latency nyata: ${latency}ms`);
+      else toast.error(`Edge merespons HTTP ${res.status} (${latency}ms)`);
+    } catch {
+      toast.error('Gagal menghubungi edge: periksa koneksi.');
+    } finally {
       setIsPinging(false);
-      toast.success(`Cloudflare Edge POP terhubung! Latency: ${randomLatency}ms`);
-    }, 600);
+    }
   };
 
   const dnsRecords: DnsRecord[] = [

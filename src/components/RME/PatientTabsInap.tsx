@@ -40,7 +40,19 @@ export function GeneralConsentTab({ patientData, setPatientData }: { patientData
   });
 
   const handleSaveConsent = () => {
-    toast.success('Persetujuan Umum (General Consent) berhasil disimpan & divalidasi.');
+    if (!signed || !signerName.trim()) {
+      toast.error('Tanda tangan dan nama penanda tangan wajib diisi.');
+      return;
+    }
+    const record = { signed, signerName, relation, approvalItems, savedAt: new Date().toISOString() };
+    try {
+      const key = `myitaru.consent.${patientData?.no_rm || patientData?.id || 'umum'}`;
+      localStorage.setItem(key, JSON.stringify(record));
+      if (setPatientData && patientData) setPatientData({ ...patientData, generalConsent: record });
+      toast.success('Persetujuan Umum (General Consent) disimpan.');
+    } catch {
+      toast.error('Gagal menyimpan General Consent: penyimpanan browser tidak tersedia.');
+    }
   };
 
   return (

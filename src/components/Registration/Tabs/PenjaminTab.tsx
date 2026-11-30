@@ -37,7 +37,7 @@ export function PenjaminTab({ data, onChange }: Props) {
       onChange('jenisPesertaBpjs', 'PPU (Pekerja Penerima Upah)');
       onChange('kelasBpjs', '1');
       onChange('faskes1Bpjs', 'MYITARU');
-      toast.success('Kartu BPJS Aktif dan Terverifikasi');
+      toast('Mode simulasi: kartu BPJS belum diverifikasi ke VClaim (bridging belum terhubung).', { icon: 'ℹ️', duration: 5000 });
     }, 2000);
   };
 

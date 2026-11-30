@@ -118,10 +118,11 @@ export const EmployeeAppLanding: React.FC = () => {
 
   const handleStoreAction = (store: 'playstore' | 'appstore') => {
     trackCtaClick(store);
-    toast.success(
+    toast(
       store === 'playstore'
-        ? 'Mengarahkan ke paket Android APK / Play Store Enterprise. Membuka mode Web App Mobile siap pakai.'
-        : 'Mengarahkan ke distribusi iOS App Store / MDM Profile. Membuka mode Web App Mobile siap pakai.'
+        ? 'Aplikasi Android belum tersedia di Play Store. Gunakan Web App Mobile karyawan.'
+        : 'Aplikasi iOS belum tersedia di App Store. Gunakan Web App Mobile karyawan.',
+      { icon: 'ℹ️' }
     );
     setDeepLinkNotice(
       `Distribusi ${store === 'playstore' ? 'Google Play Enterprise' : 'Apple App Store / MDM'} dicatat ke analitik. Anda dapat langsung mencoba versi Web App Mobile Karyawan di perangkat ini.`

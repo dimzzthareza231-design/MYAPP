@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useHospital } from '../contexts/HospitalContext';
 import { useToast } from '../contexts/ToastContext';
+import { useAuditTrail } from '../contexts/AuditTrailContext';
+import { useAuth } from '../contexts/AuthContext';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 import { ProfessionalTable } from './ProfessionalTable';
 import { Patient360 } from './RME/Patient360';
@@ -378,6 +380,8 @@ function BerkasLengkapTab() {
 export function MedicalRecords() {
   const { pasien } = useHospital();
   const toast = useToast();
+  const { logActivity } = useAuditTrail();
+  const { currentUser } = useAuth();
   const [searchParams] = useSearchParams();
   const { activeTab } = useOutletContext<{ activeTab: string }>() || { activeTab: 'Daftar Pasien' };
   
@@ -780,9 +784,18 @@ export function MedicalRecords() {
           patient={voicePatient}
           isOpen={!!voicePatient}
           onClose={() => setVoicePatient(null)}
-          onApplyToRecord={() => {
-            toast.success('Laporan suara pasien berhasil dicatat!');
-          }}
+          onApplyToRecord={(rec: any) => {
+              logActivity(
+                currentUser?.username || 'petugas',
+                'LAPORAN_SUARA',
+                'rekam-medis',
+                'pasien',
+                voicePatient?.id || voicePatient?.no_rm || '-',
+                null,
+                { no_rm: voicePatient?.no_rm, laporan: rec }
+              );
+              toast.success('Laporan suara pasien dicatat ke audit trail.');
+            }}
         />
       )}
 

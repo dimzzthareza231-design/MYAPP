@@ -167,7 +167,7 @@ export function AuditKLPCMTab() {
       return a;
     }));
 
-    toast.success(`Pengingat KLPCM berhasil dikirim ke DPJP (${audit.dpjp}) melalui WhatsApp & Inbox SIMK.`);
+    toast.success(`Pengingat KLPCM untuk DPJP (${audit.dpjp}) ditandai terkirim di SIMK. WhatsApp belum terhubung.`);
   };
 
   const handleCreateAudit = (e: React.FormEvent) => {

@@ -711,8 +711,8 @@ export function WorklistTab({
                 <button
                   type="button"
                   onClick={() => {
-                    toast.success('Mencetak label barcode thermal 50x30mm...');
-                    setIsBarcodeModalOpen(false);
+                    toast.info('Dialog cetak dibuka. Pilih printer label thermal 50x30mm.');
+                  window.print();
                   }}
                   className="px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5"
                 >

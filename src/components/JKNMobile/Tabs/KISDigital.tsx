@@ -60,8 +60,14 @@ export function KISDigital() {
     toast.success('Membuka pratinjau dokumen KIS Digital...');
   };
 
-  const handleShare = () => {
-    toast.success('Tautan KIS Digital berhasil disalin');
+  const handleShare = async () => {
+    const link = `${window.location.origin}/mobile`;
+    try {
+      await navigator.clipboard.writeText(link);
+      toast.success('Tautan KIS Digital berhasil disalin');
+    } catch {
+      toast.error(`Gagal menyalin. Salin manual: ${link}`);
+    }
   };
 
   return (

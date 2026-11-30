@@ -351,7 +351,7 @@ function EdukasiTab() {
                 <p className="text-xs text-slate-500">{l.category}</p>
               </div>
             </div>
-            <button className="btn-secondary text-sm" onClick={() => toast.success("Brosur di-download!")}><Download className="w-4 h-4 mr-2"/>Unduh</button>
+            <button className="btn-secondary text-sm" onClick={() => toast("File brosur belum tersedia untuk diunduh.", { icon: 'ℹ️' })}><Download className="w-4 h-4 mr-2"/>Unduh</button>
           </div>
         ))}
       </div>

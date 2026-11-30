@@ -28,7 +28,7 @@ export function DataPesertaBPJS() {
     setTimeout(() => {
       setIsChecking(false);
       setIsCekModalOpen(false);
-      toast.success('Status kepesertaan aktif!');
+      toast('Mode simulasi: VClaim BPJS belum terhubung, status kepesertaan adalah data contoh.', { icon: 'ℹ️', duration: 5000 });
     }, 1500);
   };
 

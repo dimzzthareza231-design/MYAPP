@@ -6,6 +6,7 @@ import {
   Sun, Maximize2, ShieldCheck, Search
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { saveConfigFromButton, restoreConfigRef } from '../../utils/configStore';
 
 export function OrthancBridging() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -44,7 +45,7 @@ export function OrthancBridging() {
           </p>
         </div>
         <button
-          onClick={() => toast.success('Server Orthanc PACS: Online & Port 8042 Terbuka (12ms)')}
+          onClick={() => toast('Mode simulasi: server Orthanc PACS belum terhubung, status tidak dapat dicek.', { icon: 'ℹ️', duration: 5000 })}
           className="px-4 py-2 bg-violet-600 hover:bg-violet-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-violet-900/20 flex items-center gap-2"
         >
           <RefreshCw className="w-3.5 h-3.5" />
@@ -250,7 +251,7 @@ function UploadDicomTab() {
     setIsUploading(true);
     setTimeout(() => {
       setIsUploading(false);
-      toast.success(`File DICOM ${fileName} berhasil disimpan ke server Orthanc PACS!`);
+      toast(`Mode simulasi: file DICOM ${fileName} belum diunggah karena server Orthanc PACS belum terhubung.`, { icon: 'ℹ️', duration: 5000 });
       setFileName('');
     }, 1000);
   };
@@ -315,7 +316,7 @@ function ArchiveTab() {
 
 function PengaturanOrthancTab() {
   return (
-    <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm max-w-2xl mx-auto space-y-4 text-xs">
+    <div ref={restoreConfigRef('orthanc')} className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm max-w-2xl mx-auto space-y-4 text-xs">
       <h3 className="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
         <Settings className="w-5 h-5 text-violet-600" />
         Konfigurasi Server Orthanc PACS
@@ -333,7 +334,7 @@ function PengaturanOrthancTab() {
         <input type="text" defaultValue="4242" className="w-full p-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-mono" />
       </div>
       <button
-        onClick={() => toast.success('Konfigurasi Orthanc disimpan!')}
+        onClick={(e) => saveConfigFromButton(e.currentTarget, 'orthanc') ? toast.success('Konfigurasi Orthanc disimpan di perangkat ini') : toast.error('Gagal menyimpan: penyimpanan browser tidak tersedia')}
         className="w-full py-2.5 bg-violet-600 hover:bg-violet-500 text-white rounded-xl font-bold shadow-md shadow-violet-900/20"
       >
         Simpan Konfigurasi PACS

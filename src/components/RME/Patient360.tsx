@@ -29,6 +29,8 @@ import { ModalVitals } from './Modals/ModalVitals';
 import { InformedConsentModal } from './Modals/InformedConsentModal';
 import { AIDocumentValidatorButton } from './AIDocumentValidatorButton';
 import { getPatient360UnifiedRecord } from '../../utils/interlineIntegration';
+import { useAuditTrail } from '../../contexts/AuditTrailContext';
+import { useAuth } from '../../contexts/AuthContext';
 
 // ═══════════════════════════════════════════════════════════
 // MAIN COMPONENT
@@ -36,6 +38,8 @@ import { getPatient360UnifiedRecord } from '../../utils/interlineIntegration';
 export function Patient360({ patient, onBack }: { patient?: any, onBack?: () => void }) {
   const [activeTab, setActiveTab] = useState('face_sheet');
   const [patientData, setPatientData] = useState<any>(null);
+  const { logActivity } = useAuditTrail();
+  const { currentUser } = useAuth();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [showConsent, setShowConsent] = useState(false);
   const [showSmartVoice, setShowSmartVoice] = useState(false);
@@ -512,8 +516,17 @@ export function Patient360({ patient, onBack }: { patient?: any, onBack?: () => 
           onClose={() => setShowSmartVoice(false)}
           onApplyToSOAP={handleApplyVoiceToSOAP}
           onApplyToRecord={(rec) => {
-            toast.success('Laporan suara terverifikasi dan masuk ke audit log pasien.');
-          }}
+              logActivity(
+                currentUser?.username || 'petugas',
+                'LAPORAN_SUARA',
+                'rekam-medis',
+                'pasien',
+                patientData?.id || patientData?.no_rm || '-',
+                null,
+                { no_rm: patientData?.no_rm, laporan: rec }
+              );
+              toast.success('Laporan suara dicatat ke audit log pasien.');
+            }}
         />
       )}
 
@@ -1022,7 +1035,7 @@ function CPOETab({ patientData }: { patientData: any }) {
             ))}
             {drugs.length === 0 && <p className="text-sm text-slate-500 text-center p-4">Belum ada obat. Resep dikirim langsung ke Instalasi Farmasi.</p>}
           </div>
-          {drugs.length > 0 && <button onClick={() => toast.success('E-Resep terkirim ke Farmasi')} className="mt-4 w-full bg-emerald-600 text-white py-2.5 rounded-lg font-bold">📤 Kirim E-Resep ke Farmasi</button>}
+          {drugs.length > 0 && <button onClick={() => toast('Kirim dari ringkasan belum terhubung ke modul Farmasi. Buat e-resep di modul Farmasi/Poli.', { icon: 'ℹ️', duration: 5000 })} className="mt-4 w-full bg-emerald-600 text-white py-2.5 rounded-lg font-bold">📤 Kirim E-Resep ke Farmasi</button>}
         </div>
       )}
 
@@ -1042,7 +1055,7 @@ function CPOETab({ patientData }: { patientData: any }) {
               </label>
             ))}
           </div>
-          <button onClick={() => toast.success('Order Lab terkirim ke Laboratorium')} className="mt-4 w-full bg-blue-600 text-white py-2.5 rounded-lg font-bold">📤 Kirim Order Lab</button>
+          <button onClick={() => toast('Kirim dari ringkasan belum terhubung ke modul Laboratorium. Buat order di modul Laboratorium.', { icon: 'ℹ️', duration: 5000 })} className="mt-4 w-full bg-blue-600 text-white py-2.5 rounded-lg font-bold">📤 Kirim Order Lab</button>
         </div>
       )}
 
@@ -1057,7 +1070,7 @@ function CPOETab({ patientData }: { patientData: any }) {
               </label>
             ))}
           </div>
-          <button onClick={() => toast.success('Order Radiologi terkirim (viewer DICOM tersedia)')} className="mt-4 w-full bg-blue-600 text-white py-2.5 rounded-lg font-bold">📤 Kirim Order Radiologi</button>
+          <button onClick={() => toast('Kirim dari ringkasan belum terhubung ke modul Radiologi. Buat order di modul Radiologi.', { icon: 'ℹ️', duration: 5000 })} className="mt-4 w-full bg-blue-600 text-white py-2.5 rounded-lg font-bold">📤 Kirim Order Radiologi</button>
         </div>
       )}
     </div>
@@ -1688,7 +1701,7 @@ function EncountersTab({ patientData, onOpenVoice }: { patientData: any, onOpenV
       return enc;
     }));
 
-    toast.success(`Dokumen ${encId} berhasil ditandatangani secara elektronik (TTE Bersertifikasi BSrE/BSSN)`);
+    toast.success(`Dokumen ${encId} ditandai Signed. TTE tersertifikasi BSrE belum terhubung (hash simulasi).`);
   };
 
   const handleLockDocument = (encId: string) => {

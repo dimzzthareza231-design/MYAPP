@@ -22,7 +22,7 @@ export function RujukanTab({ data, onChange }: Props) {
   };
 
   const checkRujukan = () => {
-    toast.success('Rujukan ditemukan! Data disinkronisasi.');
+    toast('Mode simulasi: VClaim BPJS belum terhubung, form diisi data rujukan contoh. Periksa kembali sebelum disimpan.', { icon: 'ℹ️' });
     onChange('faskesPengirim', 'MYITARU');
     onChange('diagnosisRujukan', 'E11.9 - Type 2 diabetes mellitus');
     onChange('tanggalRujukan', new Date().toISOString().split('T')[0]);

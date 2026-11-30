@@ -26,7 +26,12 @@ export function PengaturanVClaim() {
       return;
     }
 
-    toast.success('Konfigurasi berhasil disimpan');
+    try {
+      localStorage.setItem('simrs_vclaim_config', JSON.stringify(config));
+      toast.success('Konfigurasi VClaim disimpan di perangkat ini');
+    } catch {
+      toast.error('Gagal menyimpan: penyimpanan browser tidak tersedia');
+    }
   };
 
   const handleTest = async () => {

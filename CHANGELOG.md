@@ -5,6 +5,12 @@ Semua perubahan penting dicatat di berkas ini, mengikuti
 
 ## [Unreleased]
 
+### Diperbaiki (notifikasi palsu)
+
+- Tombol "Simpan konfigurasi" bridging (Anjungan, APAM, Duitku, BPJS EMR, HFIS, Orthanc, BSrE, Vedika, Veronisa, WhatsApp, SatuSehat, VClaim) kini benar-benar menyimpan ke perangkat dan memuat ulang nilai tersimpan.
+- Klaim "terkirim/terverifikasi" ke BPJS, SatuSehat, PACS, WhatsApp, BSrE, SIRANAP, KFA yang hanya `setTimeout` diganti notifikasi jujur "mode simulasi".
+- Aksi yang hanya menampilkan notifikasi kini benar-benar bekerja: pencarian VClaim & CSSD, unduh PDF kwitansi, salin tautan KIS, telepon & navigasi faskes, cetak label lab, export CSV SIPNAP, ping latensi edge nyata, penyimpanan General Consent, log nilai kritis & laporan suara ke audit trail.
+
 ### Diubah
 
 - Model AI utama kini `gemini-3.1-flash-lite` (lalu `gemini-3.5-flash-lite`, `gemini-4-hydrogen`) dengan thinking minimal agar respons cepat; mesin AI memakai timeout 15 dtk per model, anggaran 30 dtk, dan cooldown untuk model yang gagal. Urutan dapat diatur via `GEMINI_MODELS`.

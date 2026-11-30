@@ -129,9 +129,24 @@ function ConfigTab() {
 
   
 
+  // Muat konfigurasi tersimpan
+  React.useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('myitaru.config.satusehat') || 'null');
+      if (saved) setForm((prev: typeof form) => ({ ...prev, ...saved }));
+    } catch {
+      /* abaikan */
+    }
+  }, []);
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success("Konfigurasi SatuSehat disimpan");
+    try {
+      localStorage.setItem('myitaru.config.satusehat', JSON.stringify(form));
+      toast.success('Konfigurasi SatuSehat disimpan di perangkat ini');
+    } catch {
+      toast.error('Gagal menyimpan: penyimpanan browser tidak tersedia');
+    }
   };
 
   const testConn = () => {

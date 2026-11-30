@@ -38,7 +38,7 @@ export function RujukanBPJS() {
     setTimeout(() => {
       setIsChecking(false);
       setIsCekModalOpen(false);
-      toast.success('Data rujukan ditemukan');
+      toast('Mode simulasi: VClaim BPJS belum terhubung, data rujukan adalah data contoh.', { icon: 'ℹ️', duration: 5000 });
     }, 1500);
   };
 

@@ -5,6 +5,7 @@ import {
   RefreshCw, Smartphone, Code, ShieldCheck, DollarSign, Send, Copy
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { saveConfigFromButton, restoreConfigRef } from '../../utils/configStore';
 
 export function ApiGatewayBridging() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -174,7 +175,7 @@ function NotifikasiAPAMTab() {
     setIsSending(true);
     setTimeout(() => {
       setIsSending(false);
-      toast.success(`Push notifikasi berhasil dibroadcast ke 8,420 pasien APAM!`);
+      toast('Mode simulasi: push notifikasi APAM belum dikirim ke pasien (gateway belum terhubung).', { icon: 'ℹ️', duration: 5000 });
       setTitle('');
       setBody('');
     }, 800);
@@ -230,7 +231,7 @@ function NotifikasiAPAMTab() {
 
 function PengaturanAPAMTab() {
   return (
-    <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm max-w-2xl mx-auto space-y-4 text-xs">
+    <div ref={restoreConfigRef('apigateway.apam')} className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm max-w-2xl mx-auto space-y-4 text-xs">
       <h3 className="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
         <Smartphone className="w-5 h-5 text-blue-600" />
         Konfigurasi Firebase Cloud Messaging (FCM APAM)
@@ -244,7 +245,7 @@ function PengaturanAPAMTab() {
         <input type="text" defaultValue="https://api.klinik-myitaru.co.id/apam/v1" className="w-full p-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-mono" />
       </div>
       <button
-        onClick={() => toast.success('Konfigurasi APAM disimpan!')}
+        onClick={(e) => saveConfigFromButton(e.currentTarget, 'apigateway.apam') ? toast.success('Konfigurasi APAM disimpan di perangkat ini') : toast.error('Gagal menyimpan: penyimpanan browser tidak tersedia')}
         className="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold shadow-md shadow-blue-900/20"
       >
         Simpan Pengaturan APAM
@@ -255,7 +256,7 @@ function PengaturanAPAMTab() {
 
 function PaymentDuitkuTab() {
   return (
-    <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm max-w-2xl mx-auto space-y-4 text-xs">
+    <div ref={restoreConfigRef('apigateway.duitku')} className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm max-w-2xl mx-auto space-y-4 text-xs">
       <h3 className="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
         <CreditCard className="w-5 h-5 text-blue-600" />
         Konfigurasi Payment Gateway Duitku
@@ -273,7 +274,7 @@ function PaymentDuitkuTab() {
         <input type="text" defaultValue="https://api.klinik-myitaru.co.id/payment/duitku-callback" className="w-full p-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-mono" />
       </div>
       <button
-        onClick={() => toast.success('Konfigurasi Duitku disimpan!')}
+        onClick={(e) => saveConfigFromButton(e.currentTarget, 'apigateway.duitku') ? toast.success('Konfigurasi Duitku disimpan di perangkat ini') : toast.error('Gagal menyimpan: penyimpanan browser tidak tersedia')}
         className="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold shadow-md shadow-blue-900/20"
       >
         Simpan Pengaturan Duitku

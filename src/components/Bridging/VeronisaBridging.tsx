@@ -5,6 +5,7 @@ import {
   RefreshCw, UserCheck, FileText, Check
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { saveConfigFromButton, restoreConfigRef } from '../../utils/configStore';
 
 export function VeronisaBridging() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -186,7 +187,7 @@ function CekEligibilitasTab() {
         poliTujuan: 'Penyakit Dalam',
         status: 'ELIGIBLE & AKTIF'
       });
-      toast.success('Rujukan terverifikasi Valid di Veronisa BPJS!');
+      toast('Mode simulasi: Veronisa BPJS belum terhubung, hasil verifikasi adalah data contoh.', { icon: 'ℹ️', duration: 5000 });
     }, 600);
   };
 
@@ -258,7 +259,7 @@ function RiwayatVeronisaTab() {
 
 function PengaturanVeronisaTab() {
   return (
-    <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm max-w-2xl mx-auto space-y-4 text-xs">
+    <div ref={restoreConfigRef('veronisa')} className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm max-w-2xl mx-auto space-y-4 text-xs">
       <h3 className="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
         <Settings className="w-5 h-5 text-indigo-600" />
         Konfigurasi API Veronisa BPJS
@@ -268,7 +269,7 @@ function PengaturanVeronisaTab() {
         <input type="text" defaultValue="https://veronisa.bpjs-kesehatan.go.id/api/v1" className="w-full p-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-mono" />
       </div>
       <button
-        onClick={() => toast.success('Konfigurasi Veronisa disimpan!')}
+        onClick={(e) => saveConfigFromButton(e.currentTarget, 'veronisa') ? toast.success('Konfigurasi Veronisa disimpan di perangkat ini') : toast.error('Gagal menyimpan: penyimpanan browser tidak tersedia')}
         className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold shadow-md shadow-indigo-900/20"
       >
         Simpan Pengaturan
