@@ -12,7 +12,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers%20%2B%20D1-F38020?logo=cloudflare&logoColor=white)
 
-[Web Publik](https://myitaru.my.id) · [App Inti](https://app.myitaru.my.id) · [Portal Karyawan](https://karyawan.myitaru.my.id)
+[Web Publik](https://db-publik.myitaru.my.id) · [App Inti](https://db-inti.myitaru.my.id) · [Portal Karyawan](https://db-karyawan.myitaru.my.id)
 
 </div>
 
@@ -27,11 +27,11 @@ rekam medis elektronik dan informatika kesehatan.
 
 ### Tiga Aplikasi, Satu Platform
 
-| Aplikasi                | Domain                                                   | Pengguna            | Fitur utama                                                                                        |
-| ----------------------- | -------------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------- |
-| **Web Publik**          | [myitaru.my.id](https://myitaru.my.id)                   | Pasien & masyarakat | Pendaftaran online, cek antrean, jadwal dokter, app mobile pasien (`/mobile`)                      |
-| **App Inti (SIMK/RME)** | [app.myitaru.my.id](https://app.myitaru.my.id)           | Tenaga medis & staf | Pendaftaran, IGD, rawat jalan/inap, kamar operasi, lab, radiologi, farmasi, kasir, BPJS, SatuSehat |
-| **Portal Karyawan**     | [karyawan.myitaru.my.id](https://karyawan.myitaru.my.id) | Karyawan 34 divisi  | Absensi geofencing, shift, cuti, slip gaji, SBAR, helpdesk                                         |
+| Aplikasi                | Domain                                                         | Pengguna            | Fitur utama                                                                                        |
+| ----------------------- | -------------------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------- |
+| **Web Publik**          | [db-publik.myitaru.my.id](https://db-publik.myitaru.my.id)     | Pasien & masyarakat | Pendaftaran online, cek antrean, jadwal dokter, app mobile pasien (`/mobile`)                      |
+| **App Inti (SIMK/RME)** | [db-inti.myitaru.my.id](https://db-inti.myitaru.my.id)         | Tenaga medis & staf | Pendaftaran, IGD, rawat jalan/inap, kamar operasi, lab, radiologi, farmasi, kasir, BPJS, SatuSehat |
+| **Portal Karyawan**     | [db-karyawan.myitaru.my.id](https://db-karyawan.myitaru.my.id) | Karyawan 34 divisi  | Absensi geofencing, shift, cuti, slip gaji, SBAR, helpdesk                                         |
 
 ### Modul Klinis & Integrasi
 
