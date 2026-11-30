@@ -18,8 +18,9 @@ import { Pasien, Kunjungan } from '../types';
 import { GoogleMapsHealthLocator } from './Common/GoogleMapsHealthLocator';
 import { integrateRegistration } from '../utils/interlineIntegration';
 import { BrandLogo } from './Common/BrandLogo';
+import { OnlineCheckIn } from './Registration/OnlineCheckIn';
 
-type MainSection = '1. Master Pasien' | '2. Registrasi Kunjungan' | '3. Antrian' | '4. Riwayat Pendaftaran';
+type MainSection = '1. Master Pasien' | '2. Registrasi Kunjungan' | '3. Antrian' | '4. Riwayat Pendaftaran' | '5. Check-in Online';
 
 export function Registration() {
   const { activeTab: outletTab } = useOutletContext<{ activeTab?: string }>() || {};
@@ -75,6 +76,8 @@ export function Registration() {
       setActiveSection('3. Antrian');
     } else if (tabParam === '4. Riwayat Pendaftaran' || tabParam.startsWith('4.')) {
       setActiveSection('4. Riwayat Pendaftaran');
+    } else if (tabParam.startsWith('5.')) {
+      setActiveSection('5. Check-in Online');
     } else {
       // Direct sub-tab mapping
       const masterSub = ['Pasien Baru', 'Pasien Lama', 'Identitas', 'Data Sosial', 'Data Penjamin'];
@@ -106,6 +109,7 @@ export function Registration() {
     if (section === '2. Registrasi Kunjungan') defaultSub = 'Rawat Jalan';
     if (section === '3. Antrian') defaultSub = 'Nomor Antrian';
     if (section === '4. Riwayat Pendaftaran') defaultSub = 'Kunjungan';
+    if (section === '5. Check-in Online') defaultSub = 'Scan QR';
     setActiveSubTab(defaultSub);
     setSearchParams({ tab: section });
   };
@@ -412,7 +416,7 @@ export function Registration() {
 
       {/* 2. PRIMARY 4-SECTION HEADER NAVIGATION */}
       <div className="flex flex-col gap-3">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 bg-slate-800/90 p-2 rounded-2xl border border-slate-700 shadow-lg">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 bg-slate-800/90 p-2 rounded-2xl border border-slate-700 shadow-lg">
           
           {/* Section 1: MASTER PASIEN */}
           <button
@@ -430,7 +434,7 @@ export function Registration() {
             </div>
             <div>
               <div className="text-xs uppercase tracking-wider text-blue-200/80 font-mono">Modul 1</div>
-              <div className="text-sm font-bold truncate">MASTER PASIEN</div>
+              <div className="text-sm font-bold leading-tight">MASTER PASIEN</div>
             </div>
           </button>
 
@@ -450,7 +454,7 @@ export function Registration() {
             </div>
             <div>
               <div className="text-xs uppercase tracking-wider text-teal-200/80 font-mono">Modul 2</div>
-              <div className="text-sm font-bold truncate">REGISTRASI KUNJUNGAN</div>
+              <div className="text-sm font-bold leading-tight">REGISTRASI KUNJUNGAN</div>
             </div>
           </button>
 
@@ -470,7 +474,7 @@ export function Registration() {
             </div>
             <div>
               <div className="text-xs uppercase tracking-wider text-amber-200/80 font-mono">Modul 3</div>
-              <div className="text-sm font-bold truncate">ANTRIAN & LOKET</div>
+              <div className="text-sm font-bold leading-tight">ANTRIAN & LOKET</div>
             </div>
           </button>
 
@@ -490,7 +494,27 @@ export function Registration() {
             </div>
             <div>
               <div className="text-xs uppercase tracking-wider text-purple-200/80 font-mono">Modul 4</div>
-              <div className="text-sm font-bold truncate">RIWAYAT PENDAFTARAN</div>
+              <div className="text-sm font-bold leading-tight">RIWAYAT PENDAFTARAN</div>
+            </div>
+          </button>
+
+          {/* Section 5: CHECK-IN ONLINE (QR) */}
+          <button
+            onClick={() => handleSectionChange('5. Check-in Online')}
+            className={`flex items-center gap-3 p-3.5 rounded-xl transition-all font-bold text-left ${
+              activeSection === '5. Check-in Online'
+                ? 'bg-gradient-to-r from-cyan-600 to-sky-600 text-white shadow-lg shadow-cyan-900/50 border border-cyan-400/40'
+                : 'text-slate-400 hover:bg-slate-700/60 hover:text-slate-200'
+            }`}
+          >
+            <div className={`w-9 h-9 rounded-lg flex items-center justify-center text-lg ${
+              activeSection === '5. Check-in Online' ? 'bg-white/20 text-white' : 'bg-slate-700 text-slate-300'
+            }`}>
+              📲
+            </div>
+            <div>
+              <div className="text-xs uppercase tracking-wider text-cyan-200/80 font-mono">Modul 5</div>
+              <div className="text-sm font-bold leading-tight">CHECK-IN QR</div>
             </div>
           </button>
 
@@ -1407,6 +1431,8 @@ export function Registration() {
       {/* ========================================================================= */}
       {/* SECTION 4: RIWAYAT PENDAFTARAN                                            */}
       {/* ========================================================================= */}
+      {activeSection === '5. Check-in Online' && <OnlineCheckIn />}
+
       {activeSection === '4. Riwayat Pendaftaran' && (
         <div className="flex flex-col gap-4">
           

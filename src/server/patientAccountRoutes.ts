@@ -10,6 +10,7 @@ import type {
   ServerPatientRecord,
 } from './patientPortalService';
 import { listBillingRows, mirrorTable } from './patientRegistry';
+import { registerCheckinRoutes } from './checkinRoutes';
 import { verifyTurnstile, clientIp } from './turnstile';
 import { normalizeWhatsAppNumber, sendWhatsApp, type WhatsAppResult } from './whatsapp';
 import { makeVerificationCode, buildVerifyUrl, type QrDocType } from '../utils/qr';
@@ -108,6 +109,9 @@ export function registerPatientAccountRoutes(app: express.Express, ctx: PatientA
       status: a.status ?? null,
       tipe: a.tipe ?? null,
       keluhan: a.keluhan ?? null,
+      sumber: a.sumber ?? null,
+      checked_in_at: a.checked_in_at ?? null,
+      checked_in_by: a.checked_in_by ?? null,
       created_at: a.created_at ?? null,
     })),
   );
@@ -124,6 +128,8 @@ export function registerPatientAccountRoutes(app: express.Express, ctx: PatientA
       created_at: b.created_at,
     })),
   );
+
+  registerCheckinRoutes(app, ctx);
 
   // --- Helper ------------------------------------------------------------------------
   const findPatient = (no_rm: string) => patientsStore.find((p) => normalizeRm(p.no_rm) === normalizeRm(no_rm));
