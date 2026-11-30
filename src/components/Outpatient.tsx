@@ -1,4 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { ScribeDraftPanel, type ScribeDraftView } from './Clinical/ScribeDraftPanel';
+import { PrescriptionSafetyPanel, type SafetyState } from './Clinical/PrescriptionSafetyPanel';
 import { 
   Search, UserCircle, Activity, FileText, Pill, CheckCircle, Sparkles, 
   Mic, MicOff, AlertTriangle, Stethoscope, Clock, Users, Calendar, 
@@ -204,7 +206,7 @@ export function Outpatient() {
   // AI Scribe & Talk-To-Text State
   const [transcript, setTranscript] = useState('');
   const [isProcessingAI, setIsProcessingAI] = useState(false);
-  const [aiAnalysisResult, setAiAnalysisResult] = useState<any>(null);
+  const [aiAnalysisResult, setAiAnalysisResult] = useState<ScribeDraftView | null>(null);
   const [activeAudioTarget, setActiveAudioTarget] = useState<'all' | 's' | 'o' | 'a' | 'p'>('all');
 
   // Form SOAP State
@@ -219,18 +221,11 @@ export function Outpatient() {
     icd10: '',
     p: '',
     tindakan_icd9: '',
-    kontrol: '1 Minggu kemudian di Poliklinik',
-    vitalSigns: { 
-      td: '120/80', 
-      nadi: '82', 
-      suhu: '36.7', 
-      rr: '18', 
-      spo2: '99',
-      tb: '165',
-      bb: '62',
-      imt: '22.8'
-    }
+    kontrol: '',
+    vitalSigns: { td: '', nadi: '', suhu: '', rr: '', spo2: '', tb: '', bb: '', imt: '' }
   });
+  const [scribeBusy, setScribeBusy] = useState(false);
+  const [safety, setSafety] = useState<SafetyState>({ alerts: [], required: [], reason: '', checked: true });
 
   // E-Prescribing State
   const [newDrug, setNewDrug] = useState({ name: '', qty: '', rules: '' });
@@ -348,6 +343,14 @@ export function Outpatient() {
     } as any;
   }, [activeVisit, pasien]);
 
+  // Usia hanya dari data pasien yang benar-benar terdaftar (dipakai cek dosis anak)
+  const patientAgeYears = useMemo(() => {
+    if (!activeVisit) return null;
+    const dob = (pasien.find((p) => String(p.id) === String(activeVisit.pasien_id)) as any)?.tanggal_lahir;
+    const t = dob ? new Date(dob).getTime() : NaN;
+    return Number.isFinite(t) ? Math.floor((Date.now() - t) / (365.25 * 86400_000)) : null;
+  }, [activeVisit, pasien]);
+
   const activeDoctor = useMemo(() => {
     if (!activeVisit) return null;
     return dokter.find(d => d.id === activeVisit.dokter_id || d.poli_id === activeVisit.poli_id) || dokter[0];
@@ -364,32 +367,20 @@ export function Outpatient() {
       const resume = (activePatient as any).resume_medis;
       const soap = (activePatient as any).soap;
 
-      const tbNum = 165;
-      const bbNum = 62;
-      const imtCalc = (bbNum / ((tbNum / 100) * (tbNum / 100))).toFixed(1);
-
+      // Hanya data yang benar-benar ada; selebihnya kosong untuk diisi dokter (tidak ada nilai karangan).
       setSoapData({
-        s: activeVisit?.keluhan_utama || resume?.keluhan_utama || soap?.s || 'Pasien datang untuk kontrol rutin dan pemeriksaan klinis di Poliklinik.',
-        rpd: resume?.riwayat_penyakit_dahulu || 'Tidak ada riwayat penyakit berat sebelumnya.',
-        alergi: activePatient.alergi || resume?.alergi || 'Tidak ada riwayat alergi obat.',
-        o: resume?.pemeriksaan_fisik || soap?.o || 'Keadaan Umum: Compos Mentis, GCS E4V5M6. Cor/Pulmo: S1-S2 normal, wheezing -/-, rhonki -/-. Abdomen: supel, BU (+) normal. Ekstremitas: akral hangat, edema -/-.',
-        lab_rad: resume?.pemeriksaan_penunjang || 'EKG: Sinus Rhythm, HR 80x/m normal. Laboratorium Rutin dalam batas normal.',
-        a: resume?.diagnosis_primer?.nama || 'Pemeriksaan Kesehatan Klinis (General Medical Checkup)',
+        s: activeVisit?.keluhan_utama || resume?.keluhan_utama || soap?.s || '',
+        rpd: resume?.riwayat_penyakit_dahulu || '',
+        alergi: activePatient.alergi || resume?.alergi || '',
+        o: resume?.pemeriksaan_fisik || soap?.o || '',
+        lab_rad: resume?.pemeriksaan_penunjang || '',
+        a: resume?.diagnosis_primer?.nama || '',
         diagnosis_sekunder: resume?.diagnosis_sekunder?.map((d: any) => d.nama).join(', ') || '',
-        icd10: resume?.diagnosis_primer?.kode_icd10 || 'Z00.0',
-        p: resume?.rencana_terapi || 'Edukasi pola hidup sehat, kurangi konsumsi garam & gula berlebih, istirahat cukup, dan patuhi konsumsi obat.',
-        tindakan_icd9: resume?.tindakan_prosedur?.map((t: any) => `${t.kode_icd9} - ${t.nama}`).join(', ') || '89.52 - Electrocardiogram 12-lead',
-        kontrol: resume?.instruksi_kontrol || '1 Minggu kemudian di Poliklinik',
-        vitalSigns: {
-          td: '120/80',
-          nadi: '82',
-          suhu: '36.7',
-          rr: '18',
-          spo2: '99',
-          tb: String(tbNum),
-          bb: String(bbNum),
-          imt: imtCalc
-        }
+        icd10: resume?.diagnosis_primer?.kode_icd10 || '',
+        p: resume?.rencana_terapi || '',
+        tindakan_icd9: resume?.tindakan_prosedur?.map((t: any) => `${t.kode_icd9} - ${t.nama}`).join(', ') || '',
+        kontrol: resume?.instruksi_kontrol || '',
+        vitalSigns: { td: '', nadi: '', suhu: '', rr: '', spo2: '', tb: '', bb: '', imt: '' }
       });
 
       if (resume?.terapi && Array.isArray(resume.terapi)) {
@@ -399,10 +390,7 @@ export function Outpatient() {
           rules: `${t.dosis || ''} ${t.frekuensi || '3x1 tablet sesudah makan'}`
         })));
       } else {
-        setPrescriptions([
-          { name: 'Paracetamol 500mg', qty: '10 Tablet', rules: '3 x 1 tablet bila demam/nyeri' },
-          { name: 'Vitamin B Kompleks', qty: '10 Tablet', rules: '1 x 1 tablet sesudah makan pagi' }
-        ]);
+        setPrescriptions([]);
       }
     }
   }, [activePatient, activeVisit]);
@@ -412,94 +400,73 @@ export function Outpatient() {
     setSoapData(prev => {
       const updatedVitals = { ...prev.vitalSigns, [field]: val };
       if (field === 'tb' || field === 'bb') {
-        const tbNum = parseFloat(field === 'tb' ? val : updatedVitals.tb) || 165;
-        const bbNum = parseFloat(field === 'bb' ? val : updatedVitals.bb) || 62;
-        if (tbNum > 0 && bbNum > 0) {
-          updatedVitals.imt = (bbNum / ((tbNum / 100) * (tbNum / 100))).toFixed(1);
-        }
+        const tbNum = parseFloat(field === 'tb' ? val : updatedVitals.tb);
+        const bbNum = parseFloat(field === 'bb' ? val : updatedVitals.bb);
+        updatedVitals.imt = tbNum > 0 && bbNum > 0 ? (bbNum / ((tbNum / 100) * (tbNum / 100))).toFixed(1) : '';
       }
       return { ...prev, vitalSigns: updatedVitals };
     });
   };
 
-  // Talk-to-Text AI Analyzer
+  // AI Scribe: draf SOAP dari transkrip → dokter menyetujui / menolak (Checkpoint Inti 1)
   const handleAnalyzeTranscript = async (customText?: string) => {
     const textToAnalyze = customText || transcript;
     if (!textToAnalyze.trim()) {
       toast.error('Transkrip suara belum tersedia. Silakan rekam atau muat demo suara.');
       return;
     }
-
     setIsProcessingAI(true);
+    setAiAnalysisResult(null);
     try {
-      const res = await fetch('/api/ai/analyze', {
+      const res = await fetch('/api/v1/scribe/draft', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ clinicalNote: textToAnalyze })
+        body: JSON.stringify({ transcript: textToAnalyze, no_rm: activePatient?.no_rm, visit_id: activeVisit?.id })
       });
-
-      if (res.ok) {
-        const data = await res.json();
-        const parsed = {
-          raw: textToAnalyze,
-          confidence: 94,
-          subjective: data.soap?.subjective || data.resume || textToAnalyze,
-          objective: data.soap?.objective || 'Tanda vital dalam batas toleransi. Pemeriksaan fisik sesuai keluhan.',
-          diagnosisSuggestions: data.icd10 || [
-            { code: 'Z00.0', description: 'General medical examination' },
-            { code: 'R50.9', description: 'Fever, unspecified' }
-          ],
-          drugSuggestions: data.recommendations?.map((m: any) => ({
-            name: m,
-            qty: '10 Tab',
-            rules: 'Sesuai indikasi'
-          })) || []
-        };
-        setAiAnalysisResult(parsed);
-        toast.success('Analisis AI Scribe selesai!');
-      } else {
-        throw new Error('AI analysis fallback');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.draft) {
+        toast.error(data?.message || 'AI Scribe tidak tersedia. Silakan isi SOAP secara manual.');
+        return;
       }
+      setAiAnalysisResult({ draft_id: data.draft_id, model: data.model, draft: data.draft });
+      toast.success('Draf AI Scribe siap ditinjau.');
     } catch {
-      // Intelligent fallback parser for clinical simulation
-      const parsed = {
-        raw: textToAnalyze,
-        confidence: 88,
-        subjective: textToAnalyze,
-        objective: 'TD: 120/80 mmHg, Nadi: 80x/m, Suhu: 36.8 C, RR: 18x/m. Thorax/Abdomen dalam batas normal.',
-        diagnosisSuggestions: [
-          { code: 'K29.7', description: 'Gastritis, unspecified' },
-          { code: 'R51', description: 'Headache' },
-          { code: 'I10', description: 'Essential (primary) hypertension' }
-        ],
-        drugSuggestions: [
-          { name: 'Paracetamol 500mg', qty: '10 Tab', rules: '3 x 1 tablet bila nyeri/demam' },
-          { name: 'Omeprazole 20mg', qty: '10 Kapsul', rules: '2 x 1 kapsul 30 menit sebelum makan' }
-        ]
-      };
-      setAiAnalysisResult(parsed);
-      toast.info('Analisis AI Scribe siap diterapkan.');
+      toast.error('AI Scribe tidak bisa dihubungi. Silakan isi SOAP secara manual.');
     } finally {
       setIsProcessingAI(false);
     }
   };
 
-  const handleApplyAIToSOAP = () => {
+  const decideScribe = async (action: 'approve' | 'reject') => {
     if (!aiAnalysisResult) return;
-
-    setSoapData(prev => ({
-      ...prev,
-      s: (prev.s ? prev.s + '\n' : '') + aiAnalysisResult.subjective,
-      o: prev.o || aiAnalysisResult.objective,
-      a: prev.a || (aiAnalysisResult.diagnosisSuggestions[0] ? `${aiAnalysisResult.diagnosisSuggestions[0].code} - ${aiAnalysisResult.diagnosisSuggestions[0].description}` : prev.a),
-      icd10: aiAnalysisResult.diagnosisSuggestions[0]?.code || prev.icd10
-    }));
-
-    if (aiAnalysisResult.drugSuggestions && aiAnalysisResult.drugSuggestions.length > 0) {
-      setPrescriptions(prev => [...prev, ...aiAnalysisResult.drugSuggestions]);
+    setScribeBusy(true);
+    try {
+      await fetch(`/api/v1/scribe/${aiAnalysisResult.draft_id}/decision`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action })
+      });
+    } catch {
+      // keputusan tetap diterapkan di form; audit server mungkin tertunda
     }
-
-    toast.success('Hasil analisis AI berhasil disalin ke form SOAP & Resep!');
+    setScribeBusy(false);
+    if (action === 'reject') {
+      setAiAnalysisResult(null);
+      toast.info('Draf AI ditolak.');
+      return;
+    }
+    const d = aiAnalysisResult.draft;
+    const use = (v: string) => (v && v.trim() !== '-' ? v : '');
+    setSoapData((prev) => ({
+      ...prev,
+      s: [prev.s, use(d.s)].filter(Boolean).join('\n'),
+      o: prev.o || use(d.o),
+      a: prev.a || use(d.a),
+      p: prev.p || use(d.p),
+      icd10: prev.icd10 || d.icd10[0]?.code || ''
+    }));
+    setAiAnalysisResult(null);
+    toast.success('Draf AI disetujui dan diterapkan ke SOAP. Resep tetap diisi manual.');
   };
 
   const handleLoadDemoScribe = (tipeCase: 'obgyn' | 'jantung' | 'anak' | 'saraf' | 'umum' | 'bedah' | 'dalam') => {
@@ -563,6 +530,22 @@ export function Outpatient() {
       toast.error('Isi minimal Subjective atau Assessment diagnosis');
       return;
     }
+    // Checkpoint Inti 1: peringatan resep berat wajib dikonfirmasi dengan alasan
+    if (prescriptions.length > 0 && !safety.checked) {
+      toast.error('Tunggu pemeriksaan keselamatan resep selesai.');
+      return;
+    }
+    if (safety.required.length > 0) {
+      if (safety.reason.trim().length < 5) {
+        toast.error('Ada peringatan resep berat. Isi alasan klinis sebelum menyimpan.');
+        return;
+      }
+      void fetch('/api/v1/safety/acknowledge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ no_rm: activePatient?.no_rm, visit_id: activeVisit.id, alerts: safety.required, reason: safety.reason })
+      }).catch(() => {});
+    }
 
     // 1. Update status kunjungan
     updateKunjunganStatus(activeVisit.id, 'Selesai');
@@ -582,7 +565,7 @@ export function Outpatient() {
       objective: soapData.o,
       assessment: soapData.a,
       plan: soapData.p,
-      icd10: soapData.icd10 || 'Z00.0',
+      icd10: soapData.icd10,
       tindakan_icd9: soapData.tindakan_icd9,
       alergi: soapData.alergi,
       vitalSigns: soapData.vitalSigns,
@@ -611,9 +594,15 @@ export function Outpatient() {
           alergi: soapData.alergi,
           pemeriksaan_fisik: soapData.o,
           pemeriksaan_penunjang: soapData.lab_rad,
-          diagnosis_primer: { kode_icd10: soapData.icd10 || 'Z00.0', nama: soapData.a || 'Pemeriksaan Klinis' },
-          diagnosis_sekunder: soapData.diagnosis_sekunder ? [{ kode_icd10: 'R51', nama: soapData.diagnosis_sekunder }] : [],
-          tindakan_prosedur: soapData.tindakan_icd9 ? [{ kode_icd9: '89.52', nama: soapData.tindakan_icd9 }] : [],
+          // Kode hanya dari isian dokter; tidak ada kode bawaan
+          diagnosis_primer: { kode_icd10: soapData.icd10, nama: soapData.a },
+          diagnosis_sekunder: soapData.diagnosis_sekunder ? [{ kode_icd10: '', nama: soapData.diagnosis_sekunder }] : [],
+          tindakan_prosedur: soapData.tindakan_icd9
+            ? soapData.tindakan_icd9.split(',').map((t) => {
+                const m = /^\s*([\d.]+)\s*-\s*(.+)$/.exec(t);
+                return m ? { kode_icd9: m[1], nama: m[2].trim() } : { kode_icd9: '', nama: t.trim() };
+              })
+            : [],
           rencana_terapi: soapData.p,
           instruksi_kontrol: soapData.kontrol,
           dokter_dpjp: activeDoctor?.nama || 'dr. Spesialis DPJP',
@@ -1822,18 +1811,12 @@ export function Outpatient() {
                     </div>
 
                     {aiAnalysisResult && (
-                      <div className="mt-2.5 p-3 bg-emerald-950/30 border border-emerald-800/50 rounded-xl flex justify-between items-center">
-                        <span className="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
-                          <CheckCircle className="w-4 h-4 text-emerald-400" />
-                          Hasil AI siap disinkronkan ke SOAP (Confidence: {aiAnalysisResult.confidence}%)
-                        </span>
-                        <button
-                          onClick={handleApplyAIToSOAP}
-                          className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm"
-                        >
-                          ✓ Terapkan ke Form SOAP
-                        </button>
-                      </div>
+                      <ScribeDraftPanel
+                        result={aiAnalysisResult}
+                        busy={scribeBusy}
+                        onApprove={() => decideScribe('approve')}
+                        onReject={() => decideScribe('reject')}
+                      />
                     )}
                   </div>
 
@@ -1847,11 +1830,11 @@ export function Outpatient() {
                           Tanda Vital Pasien (Vital Signs)
                         </label>
                         <span className="text-[11px] text-slate-400 font-mono">
-                          IMT: <strong className="text-white">{soapData.vitalSigns.imt}</strong> kg/m² ({
+                          IMT: <strong className="text-white">{soapData.vitalSigns.imt || '-'}</strong>{soapData.vitalSigns.imt ? ` kg/m² (${
                             parseFloat(soapData.vitalSigns.imt) < 18.5 ? 'Kurus' :
                             parseFloat(soapData.vitalSigns.imt) < 25 ? 'Normal' :
                             parseFloat(soapData.vitalSigns.imt) < 30 ? 'Overweight' : 'Obesitas'
-                          })
+                          })` : ''}
                         </span>
                       </div>
 
@@ -2128,6 +2111,13 @@ export function Outpatient() {
                             ))}
                           </div>
                         )}
+                        <PrescriptionSafetyPanel
+                          obat={prescriptions}
+                          alergi={typeof soapData.alergi === 'string' ? soapData.alergi : ''}
+                          beratKg={parseFloat(soapData.vitalSigns.bb) || null}
+                          usiaTahun={patientAgeYears}
+                          onChange={setSafety}
+                        />
                       </div>
                     </div>
                   </div>

@@ -26,6 +26,7 @@ import { persistArray, persistValue } from './src/server/persistence';
 import { registerEmployeePortalGateway } from './src/server/employeePortalGateway';
 import { verifyTurnstile, clientIp } from './src/server/turnstile';
 import { registerStaffAuth } from './src/server/staffAuth';
+import { registerClinicalAgentRoutes } from './src/server/clinicalAgentRoutes';
 
 dotenv.config();
 
@@ -353,6 +354,17 @@ async function startServer() {
 
   // Autentikasi staf: semua API aplikasi inti wajib token sesi staf (X-Staff-Token) + audit otomatis
   registerStaffAuth(app, {
+    audit: (entry) => {
+      auditLogsStore.unshift({
+        id: 'log-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+        timestamp: new Date().toISOString(),
+        ...entry
+      });
+    }
+  });
+
+  // Clinical Scribe & Safety (Checkpoint Inti 1: dokter)
+  registerClinicalAgentRoutes(app, {
     audit: (entry) => {
       auditLogsStore.unshift({
         id: 'log-' + Date.now() + '-' + Math.floor(Math.random() * 999),
