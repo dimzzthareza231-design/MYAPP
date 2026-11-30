@@ -3,6 +3,22 @@
   "private": true,
   "version": "1.0.0",
   "description": "MYITARU: sistem informasi manajemen dan rekam medis elektronik berbasis AI, terdiri atas web publik pasien dan aplikasi inti.",
+  "author": "Dimas Pangestu Putra Alifia",
+  "license": "MIT",
+  "homepage": "https://myitaru.my.id",
+  "bugs": {
+    "url": "https://github.com/dimzzthareza231-design/MYAPP/issues"
+  },
+  "keywords": [
+    "rekam-medis-elektronik",
+    "rme",
+    "simrs",
+    "informatika-kesehatan",
+    "satusehat",
+    "bpjs",
+    "react",
+    "cloudflare-workers"
+  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/dimzzthareza231-design/MYAPP.git"
@@ -24,12 +40,6 @@
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
-    "cf:build": "vite build --mode cloudflare && vite build -c vite.public.config.ts --mode cloudflare && node -e \"require('fs').copyFileSync('dist/public/public.html','dist/public/index.html')\"",
-    "cf:migrate:local": "wrangler d1 migrations apply myitaru-db --local --env core",
-    "cf:migrate": "wrangler d1 migrations apply myitaru-db --remote --env core",
-    "cf:dev:public": "wrangler dev --env public --port 8787",
-    "cf:dev:core": "wrangler dev --env core --port 8788",
-    "cf:deploy": "npm run cf:build && wrangler deploy --env public && wrangler deploy --env core",
     "agent:check": "node scripts/agent-dispatch.mjs check",
     "agent:light": "node scripts/agent-dispatch.mjs light",
     "agent:assist": "node scripts/agent-dispatch.mjs assist",
@@ -37,7 +47,9 @@
     "agent:parallel": "node scripts/agent-dispatch.mjs parallel",
     "hooks:install": "node scripts/install-hooks.mjs",
     "prepare": "node scripts/install-hooks.mjs",
-    "cf:app:deploy": "vite build && python3 cloudflare/app/upload_assets.py && cd cloudflare/app && wrangler deploy"
+    "cf:app:deploy": "vite build && python3 cloudflare/app/upload_assets.py && cd cloudflare/app && wrangler deploy",
+    "cf:app:dev": "vite build && cd cloudflare/app && wrangler dev --local",
+    "db:convert": "python3 scripts/mysql_to_sqlite.py"
   },
   "dependencies": {
     "@google/genai": "^3.3.0",
