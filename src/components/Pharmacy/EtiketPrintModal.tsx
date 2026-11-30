@@ -6,6 +6,7 @@ import { Printer, X, CheckCircle, QrCode, Sparkles, FileText, AlertTriangle } fr
 import { useToast } from '../../contexts/ToastContext';
 import { DocumentPreviewModal } from '../Documents/DocumentPreviewModal';
 
+import { MyitaruStamp } from '../Common/MyitaruStamp';
 interface EtiketPrintModalProps {
   order: PrescriptionOrder;
   onClose: () => void;
@@ -324,9 +325,7 @@ export function EtiketPrintModal({ order, onClose }: EtiketPrintModalProps) {
               <div className="flex justify-between items-end text-xs font-sans pt-4 border-t border-slate-900">
                 <div className="text-[10px] text-slate-500">
                   <p>Cap Apotek Resmi:</p>
-                  <div className="w-16 h-16 border border-slate-300 rounded-full flex items-center justify-center text-[8px] font-bold text-slate-400 rotate-12 mt-1">
-                    MYITARU
-                  </div>
+                  <MyitaruStamp unit="Apotek" size={64} className="mt-1" />
                 </div>
                 <div className="text-center">
                   <p>Jakarta, {order.tanggal_resep}</p>
@@ -586,9 +585,7 @@ export function EtiketPrintModal({ order, onClose }: EtiketPrintModalProps) {
               <div className="flex justify-between items-end text-xs font-sans pt-4 border-t border-slate-900">
                 <div className="text-[10px] text-slate-500">
                   <p>Cap Apotek Resmi:</p>
-                  <div className="w-16 h-16 border border-slate-300 rounded-full flex items-center justify-center text-[8px] font-bold text-slate-400 rotate-12 mt-1">
-                    MYITARU
-                  </div>
+                  <MyitaruStamp unit="Apotek" size={64} className="mt-1" />
                 </div>
                 <div className="text-center">
                   <p>Jakarta, {order.tanggal_resep}</p>

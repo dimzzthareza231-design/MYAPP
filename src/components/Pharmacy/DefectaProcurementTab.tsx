@@ -15,6 +15,7 @@ import {
 import { useToast } from '../../contexts/ToastContext';
 import { DocumentPreviewModal } from '../Documents/DocumentPreviewModal';
 
+import { MyitaruStamp } from '../Common/MyitaruStamp';
 interface DefectaProcurementTabProps {
   stocks: MedicationStock[];
   poList: PurchaseOrderDefecta[];
@@ -321,9 +322,7 @@ export function DefectaProcurementTab({
                   <div className="text-center">
                     <p className="text-[11px] text-slate-500">Jakarta, {selectedPO.tanggal_order}</p>
                     <p className="font-bold">Apoteker Penanggung Jawab (APJ)</p>
-                    <div className="h-12 flex items-center justify-center italic text-slate-400 text-xs">
-                      (Tanda Tangan &amp; Cap)
-                    </div>
+                    <div className="flex items-center justify-center"><MyitaruStamp unit="Instalasi Farmasi" size={60} /></div>
                     <p className="font-black underline">{selectedPO.apoteker_penanggung_jawab}</p>
                     <p className="text-[10px] font-mono text-slate-500">{selectedPO.sipa_apoteker}</p>
                   </div>
@@ -419,9 +418,7 @@ export function DefectaProcurementTab({
                         <div className="text-center">
                           <p className="text-[11px] text-slate-500">Jakarta, {selectedPO.tanggal_order}</p>
                           <p className="font-bold">Apoteker Penanggung Jawab (APJ)</p>
-                          <div className="h-12 flex items-center justify-center italic text-slate-400 text-xs">
-                            (Tanda Tangan & Cap)
-                          </div>
+                          <div className="flex items-center justify-center"><MyitaruStamp unit="Instalasi Farmasi" size={60} /></div>
                           <p className="font-black underline">{selectedPO.apoteker_penanggung_jawab}</p>
                           <p className="text-[10px] font-mono text-slate-500">{selectedPO.sipa_apoteker}</p>
                         </div>

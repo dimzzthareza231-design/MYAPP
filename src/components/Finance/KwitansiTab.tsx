@@ -10,6 +10,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { DocumentPreviewModal } from '../Documents/DocumentPreviewModal';
 import { BrandLogo } from '../Common/BrandLogo';
 
+import { MyitaruStamp } from '../Common/MyitaruStamp';
 interface KwitansiTabProps {
   billings: BillingRecord[];
   activeKwitansiBilling?: BillingRecord | null;
@@ -317,7 +318,7 @@ export function KwitansiTab({
                       Kode: {documentQr('KWT', selectedBilling.id).code}
                     </span>
                     <span className="text-[10px] text-emerald-600 font-semibold block">
-                      ✓ Sah & Tercatat Resmi di Database SIMK
+                      ✓ Diterbitkan MYITARU · pindai QR untuk verifikasi
                     </span>
                   </div>
                 </div>
@@ -325,9 +326,7 @@ export function KwitansiTab({
                 <div className="text-center sm:text-right space-y-1">
                   <p>Jakarta Selatan, {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
                   <p className="font-semibold text-slate-800 dark:text-slate-200">Bagian Kasir & Keuangan Klinik</p>
-                  <div className="h-10 flex items-center justify-center sm:justify-end text-[10px] text-slate-400 italic">
-                    [Tanda Tangan Digital Tersertifikasi]
-                  </div>
+                  <div className="flex items-center justify-center sm:justify-end"><MyitaruStamp unit="Kasir" code={documentQr('KWT', selectedBilling.id).code} size={64} /></div>
                   <p className="font-bold text-slate-900 dark:text-white underline">
                     {selectedBilling.kasirNama || 'Siti Rahmawati, S.E.'}
                   </p>

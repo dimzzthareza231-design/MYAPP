@@ -5,6 +5,10 @@ Semua perubahan penting dicatat di berkas ini, mengikuti
 
 ## [Unreleased]
 
+### Diperbaiki (cap dokumen)
+
+- Dokumen ber-QR terbitan MYITARU kini memakai cap resmi MYITARU (`MyitaruStamp`) — dokumen rekam medis, resep, kwitansi, SEP, hasil lab, hasil radiologi, etiket, dan surat pesanan — menggantikan klaim "Tersertifikasi Kemenkes RI", "BSrE BSSN", "BSrE Certified", dan "Petugas BPJS Kesehatan". Hasil radiologi kini juga memuat QR verifikasi.
+
 ### Diperbaiki (notifikasi palsu)
 
 - Tombol "Simpan konfigurasi" bridging (Anjungan, APAM, Duitku, BPJS EMR, HFIS, Orthanc, BSrE, Vedika, Veronisa, WhatsApp, SatuSehat, VClaim) kini benar-benar menyimpan ke perangkat dan memuat ulang nilai tersimpan.

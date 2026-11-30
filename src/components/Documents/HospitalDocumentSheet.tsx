@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from '../Common/BrandLogo';
 
+import { MyitaruStamp } from '../Common/MyitaruStamp';
 interface HospitalDocumentSheetProps {
   document: HospitalDocumentModel;
   watermark?: boolean;
@@ -108,10 +109,10 @@ export function HospitalDocumentSheet({ document, watermark = true }: HospitalDo
           <div>
             <div className="flex items-center gap-1 text-emerald-800 font-black text-[11px]">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              DOKUMEN RESMI TERSERTIFIKASI KEMENKES RI
+              DOKUMEN RESMI MYITARU · TERVERIFIKASI QR
             </div>
             <p className="text-[10px] text-slate-600 mt-0.5">
-              Dokumen elektronik sah & tersimpan permanen di cloud SIMK MYITARU & SatuSehat.
+              Diterbitkan oleh SIMK MYITARU. Pindai QR untuk memverifikasi keaslian dokumen.
             </p>
             <p className="text-[9px] font-mono text-slate-500 mt-0.5">
               ID Validasi: <span className="font-bold text-slate-800">{validationCode}</span>
@@ -128,8 +129,8 @@ export function HospitalDocumentSheet({ document, watermark = true }: HospitalDo
             {customRole || signer.jabatan || 'Dokter Penanggung Jawab Pelayanan (DPJP),'}
           </p>
 
-          <div className="my-2 inline-block px-3 py-1 bg-blue-50/90 border border-blue-300 rounded text-[9px] font-mono text-blue-900 font-bold tracking-wider">
-            [ SIGNED & ENCRYPTED DIGITALLY ]
+          <div className="my-1 flex justify-end">
+            <MyitaruStamp code={validationCode} size={84} />
           </div>
 
           <p className="font-black text-slate-950 underline text-sm">
@@ -763,7 +764,8 @@ export function HospitalDocumentSheet({ document, watermark = true }: HospitalDo
 
         <div className="mt-8 pt-4 border-t-2 border-slate-900 grid grid-cols-2 gap-8 text-center text-xs">
           <div className="flex flex-col items-center">
-            <p className="font-bold text-slate-800 mb-14">Petugas Farmasi / Apoteker</p>
+            <p className="font-bold text-slate-800 mb-1">Petugas Farmasi / Apoteker</p>
+            <MyitaruStamp unit="Instalasi Farmasi" code={validationCode} size={52} />
             <p className="font-bold text-slate-950 border-b border-slate-900 pb-0.5 min-w-[180px]">( {rData.telaahApoteker?.namaApoteker || 'apt. Nurul Aini, S.Farm'} )</p>
             <p className="text-[10px] text-slate-500 mt-1">Paraf & Stempel Farmasi</p>
           </div>
@@ -1055,7 +1057,8 @@ export function HospitalDocumentSheet({ document, watermark = true }: HospitalDo
             <p className="text-[10px] text-slate-500 mt-1">Tanda Tangan Pembayar</p>
           </div>
           <div className="flex flex-col items-center">
-            <p className="font-bold text-slate-800 mb-14">Petugas Kasir & Keuangan</p>
+            <p className="font-bold text-slate-800 mb-1">Petugas Kasir & Keuangan</p>
+            <MyitaruStamp unit="Kasir" code={validationCode} size={52} />
             <p className="font-black text-slate-950 border-b border-slate-900 pb-0.5 min-w-[180px]">( {bSum.kasir} )</p>
             <p className="text-[10px] text-slate-500 mt-1">Stempel & Tanda Tangan Kasir</p>
           </div>
@@ -1130,7 +1133,8 @@ export function HospitalDocumentSheet({ document, watermark = true }: HospitalDo
             <p className="text-[10px] text-slate-500 mt-1">Tanda Tangan Peserta BPJS</p>
           </div>
           <div className="flex flex-col items-center">
-            <p className="font-bold text-slate-800 mb-14">Petugas BPJS Kesehatan / RS</p>
+            <p className="font-bold text-slate-800 mb-1">Petugas Pendaftaran MYITARU</p>
+            <MyitaruStamp unit="Pendaftaran" code={validationCode} size={52} />
             <p className="font-black text-slate-950 border-b border-slate-900 pb-0.5 min-w-[180px]">( Petugas Verifikator SEP )</p>
             <p className="text-[10px] text-slate-500 mt-1">Tanda Tangan & Cap Petugas</p>
           </div>
