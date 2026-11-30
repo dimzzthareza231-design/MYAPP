@@ -18,6 +18,11 @@ export interface CloudflareTurnstileProps {
 // 3x00000000000000000000FF : Forces interactive challenge
 export const CLOUDFLARE_DEFAULT_SITEKEY = '1x00000000000000000000AA';
 
+// Sitekey produksi widget "myitaru.my.id" (berlaku untuk semua subdomain). Sitekey bersifat publik.
+export const CLOUDFLARE_PRODUCTION_SITEKEY = '0x4AAAAAAGPzaaJnJSoAqp3J';
+
+const isTestSiteKey = (key: string | null | undefined) => !!key && /^[123]x0{10}/.test(key);
+
 declare global {
   interface Window {
     turnstile?: {
@@ -58,10 +63,21 @@ export function CloudflareTurnstile({
   const [isSimulatedMode, setIsSimulatedMode] = useState(false);
 
   // Get active sitekey from prop, localStorage, or fallback demo
-  const effectiveSiteKey = 
-    siteKey || 
-    (typeof window !== 'undefined' ? localStorage.getItem('simrs_cloudflare_turnstile_sitekey') : null) || 
-    CLOUDFLARE_DEFAULT_SITEKEY;
+  // Sitekey uji Cloudflare (1x/2x/3x…) hanya dipakai di localhost; di domain asli selalu sitekey produksi.
+  const isLocalhost =
+    typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+  const storedSiteKey = (() => {
+    try {
+      return typeof window !== 'undefined' ? localStorage.getItem('simrs_cloudflare_turnstile_sitekey') : null;
+    } catch {
+      return null;
+    }
+  })();
+  const requestedSiteKey = siteKey || storedSiteKey;
+  const effectiveSiteKey =
+    requestedSiteKey && (isLocalhost || !isTestSiteKey(requestedSiteKey))
+      ? requestedSiteKey
+      : CLOUDFLARE_PRODUCTION_SITEKEY;
 
   useEffect(() => {
     let isMounted = true;
