@@ -33,7 +33,11 @@ function appointmentView(a: ServerAppointmentRecord) {
   };
 }
 
-export function registerCheckinRoutes(app: express.Express, ctx: PatientAccountContext) {
+export function registerCheckinRoutes(
+  app: express.Express,
+  ctx: PatientAccountContext,
+  briefFor: (appointment_id: string) => unknown = () => null,
+) {
   const { appointmentsStore, normalizeRm } = ctx;
 
   app.get('/api/patient/checkin-qr', (req, res) => {
@@ -85,7 +89,7 @@ export function registerCheckinRoutes(app: express.Express, ctx: PatientAccountC
         alamat: p.alamat,
         alergi: dossier.allergies.map((a) => a.allergen),
       },
-      today: mine.filter((a) => a.tanggal === today).map(appointmentView),
+      today: mine.filter((a) => a.tanggal === today).map((a) => ({ ...appointmentView(a), pre_visit: briefFor(a.id) })),
       upcoming: mine
         .filter((a) => a.tanggal > today)
         .sort((x, y) => x.tanggal.localeCompare(y.tanggal))
