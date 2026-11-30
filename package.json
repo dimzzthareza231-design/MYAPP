@@ -36,7 +36,8 @@
     "agent:auto": "node scripts/agent-dispatch.mjs auto",
     "agent:parallel": "node scripts/agent-dispatch.mjs parallel",
     "hooks:install": "node scripts/install-hooks.mjs",
-    "prepare": "node scripts/install-hooks.mjs"
+    "prepare": "node scripts/install-hooks.mjs",
+    "cf:app:deploy": "vite build && python3 cloudflare/app/upload_assets.py && cd cloudflare/app && wrangler deploy"
   },
   "dependencies": {
     "@google/genai": "^3.3.0",
