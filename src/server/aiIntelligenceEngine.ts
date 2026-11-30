@@ -7,7 +7,7 @@
 // Tier 3: Deterministic Clinical Decision Support Engine (PPK Kemenkes, WHO, Fornas)
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 
 export interface AiExecutionResult<T = any> {
   data: T;
@@ -57,7 +57,7 @@ export function parseSafeJson<T = any>(rawText: string | undefined | null): T | 
  * Resilient Gemini API Executor with Automatic Quota Failover
  */
 // Rantai model Gemini (bisa diatur via env GEMINI_MODELS, dipisah koma).
-const DEFAULT_MODELS = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite'];
+const DEFAULT_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen'];
 // Batas waktu per percobaan model & total per permintaan (ms).
 const ATTEMPT_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS) || 15000;
 const TOTAL_BUDGET_MS = Number(process.env.GEMINI_TOTAL_BUDGET_MS) || 30000;
@@ -109,7 +109,12 @@ export async function generateWithFallback(params: {
         ai.models.generateContent({
           model,
           contents: params.prompt,
-          config: { ...(params.config || {}), abortSignal: controller.signal },
+          config: {
+            // Model flash-lite: thinking minimal agar respons lebih cepat (~40% lebih singkat)
+            ...(/flash-lite/.test(model) ? { thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL } } : {}),
+            ...(params.config || {}),
+            abortSignal: controller.signal,
+          },
         }),
         new Promise((_, reject) => {
           timer = setTimeout(() => {

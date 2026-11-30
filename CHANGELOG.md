@@ -5,6 +5,10 @@ Semua perubahan penting dicatat di berkas ini, mengikuti
 
 ## [Unreleased]
 
+### Diubah
+
+- Model AI utama kini `gemini-3.1-flash-lite` (lalu `gemini-3.5-flash-lite`, `gemini-4-hydrogen`) dengan thinking minimal agar respons cepat; mesin AI memakai timeout 15 dtk per model, anggaran 30 dtk, dan cooldown untuk model yang gagal. Urutan dapat diatur via `GEMINI_MODELS`.
+
 ### Ditambahkan
 
 - Persistensi data API ke Cloudflare D1 (`src/server/persistence.ts`): store inti → `myitaru-app-inti`, portal pasien → `myitaru-web-publik`, portal karyawan → `myitaru-app-karyawan` (tabel `app_state`).
