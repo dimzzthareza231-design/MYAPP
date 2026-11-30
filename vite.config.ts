@@ -47,6 +47,8 @@ export default defineConfig(() => {
         workbox: {
           maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,woff,woff2}'],
+          // Chunk aplikasi inti/karyawan tidak di-precache (diblokir di domain web publik)
+          globIgnores: ['**/PrivateRoutes-*.js'],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

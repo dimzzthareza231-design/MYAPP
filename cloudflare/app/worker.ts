@@ -2,6 +2,7 @@
 // existing Express API (server.ts) through Cloudflare's Node HTTP bridge.
 import { httpServerHandler } from 'cloudflare:node';
 import '../../server';
+import { isAllowed, siteOf } from './access';
 import { configurePersistence, syncFromDb, flushToDb, persistenceEnabled } from '../../src/server/persistence';
 
 const api = httpServerHandler({ port: 3000 });
@@ -40,6 +41,17 @@ async function serveAsset(url: URL, kv: KVNamespace): Promise<Response> {
   });
 }
 
+function notFound(pathname: string): Response {
+  const headers = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' };
+  if (pathname.startsWith('/api/')) {
+    return new Response(JSON.stringify({ error: 'Not found' }), { status: 404, headers: { ...headers, 'content-type': 'application/json' } });
+  }
+  return new Response(
+    '<!doctype html><meta charset="utf-8"><title>404 · MYITARU</title><body style="font-family:system-ui;text-align:center;padding:4rem"><h1>404</h1><p>Halaman tidak ditemukan.</p><a href="/">Kembali ke beranda</a></body>',
+    { status: 404, headers: { ...headers, 'content-type': 'text/html; charset=utf-8' } },
+  );
+}
+
 interface Env {
   ASSETS_KV: KVNamespace;
   DB_INTI?: D1Database;
@@ -69,9 +81,17 @@ export default {
       url.hostname = 'myitaru.my.id';
       return Response.redirect(url.toString(), 301);
     }
-    if (url.pathname.startsWith('/api/')) return handleApi(req, env, ctx);
+    if (url.pathname === '/robots.txt' && siteOf(url.hostname) !== 'publik') {
+      return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain' } });
+    }
     const home = HOME[url.hostname];
     if (home && url.pathname === '/') return Response.redirect(new URL(home, url).toString(), 302);
-    return serveAsset(url, env.ASSETS_KV);
+    // Pisahkan web publik, aplikasi inti, dan aplikasi karyawan per domain
+    if (!isAllowed(siteOf(url.hostname), url.pathname)) return notFound(url.pathname);
+    if (url.pathname.startsWith('/api/')) return handleApi(req, env, ctx);
+    const res = await serveAsset(url, env.ASSETS_KV);
+    // Domain internal tidak boleh diindeks mesin pencari
+    if (siteOf(url.hostname) !== 'publik') res.headers.set('x-robots-tag', 'noindex, nofollow');
+    return res;
   },
 };

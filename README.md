@@ -62,6 +62,17 @@ flowchart LR
 | AI         | Google Gemini (`@google/genai`)                                             |
 | Notifikasi | Firebase Cloud Messaging                                                    |
 
+### Pemisahan Akses Domain
+
+| Domain                   | Halaman                                          | API                                                                      |
+| ------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------ |
+| `myitaru.my.id`          | `/`, `/portal`, `/mobile`, `/verify`             | `/api/public`, `/api/patient`                                            |
+| `app.myitaru.my.id`      | `/staff`, `/dashboard`, `/modul`, `/verify`      | `/api/v1`, `/api/ai`, `/api/satusehat`, `/api/vclaim`, `/api/cloudflare` |
+| `karyawan.myitaru.my.id` | `/portal-karyawan`, `/app-karyawan`, `/karyawan` | `/api/gateway`                                                           |
+
+Akses silang antar domain dijawab 404 oleh Worker ([`cloudflare/app/access.ts`](cloudflare/app/access.ts)).
+Kode aplikasi inti & karyawan berada di chunk terpisah (`src/PrivateRoutes.tsx`) yang tidak dimuat di web publik.
+
 ## Struktur Direktori
 
 ```

@@ -5,6 +5,12 @@ Semua perubahan penting dicatat di berkas ini, mengikuti
 
 ## [Unreleased]
 
+### Keamanan (pemisahan domain)
+
+- Web publik (`myitaru.my.id`) tidak lagi bisa membuka halaman atau API aplikasi inti (`app.`) dan karyawan (`karyawan.`); aturan per domain di `cloudflare/app/access.ts` (404 untuk akses silang).
+- Kode aplikasi inti & karyawan dipisah ke chunk `PrivateRoutes` (lazy) yang tidak dimuat dan diblokir di web publik; bundle publik turun dari ~7,2 MB ke ~1,6 MB.
+- Tombol "Aplikasi Inti SIMK" dihapus dari web publik; domain internal diberi `noindex` dan `robots.txt` Disallow.
+
 ### Diperbaiki (cap dokumen)
 
 - Dokumen ber-QR terbitan MYITARU kini memakai cap resmi MYITARU (`MyitaruStamp`) — dokumen rekam medis, resep, kwitansi, SEP, hasil lab, hasil radiologi, etiket, dan surat pesanan — menggantikan klaim "Tersertifikasi Kemenkes RI", "BSrE BSSN", "BSrE Certified", dan "Petugas BPJS Kesehatan". Hasil radiologi kini juga memuat QR verifikasi.
