@@ -46,7 +46,7 @@ export function WAGatewayBridging() {
         </div>
         <div className="flex items-center gap-2">
           <button
-            onClick={() => toast.success('Status WhatsApp Server: Online & Siap Mengirim Pesan!')}
+            onClick={() => toast('Mode simulasi: WhatsApp Gateway belum terhubung, pesan tidak benar-benar dikirim.', { icon: 'ℹ️', duration: 5000 })}
             className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-emerald-900/20 flex items-center gap-2"
           >
             <Radio className="w-3.5 h-3.5" />
@@ -220,7 +220,7 @@ function SendMessageTab() {
       };
       const existing = [];
 
-      toast.success(`Pesan WhatsApp berhasil dikirim ke ${phone}!`);
+      toast(`Mode simulasi: pesan untuk ${phone} dicatat tetapi belum dikirim (WhatsApp Gateway belum terhubung).`, { icon: 'ℹ️', duration: 5000 });
       setPhone('');
       setMessage('');
     }, 800);
@@ -303,7 +303,7 @@ function SendMediaTab({ type }: { type: 'image' | 'file' }) {
     setIsSending(true);
     setTimeout(() => {
       setIsSending(false);
-      toast.success(`${type === 'image' ? 'Gambar' : 'Dokumen PDF'} berhasil terkirim ke ${phone}!`);
+      toast(`Mode simulasi: ${type === 'image' ? 'gambar' : 'dokumen PDF'} untuk ${phone} belum dikirim (WhatsApp Gateway belum terhubung).`, { icon: 'ℹ️', duration: 5000 });
       setPhone('');
       setCaption('');
       setFileName('');
@@ -388,9 +388,28 @@ function PengaturanWATab() {
   const [apiKey, setApiKey] = useState('FONNTE-API-KEY-PROD-998811');
   const [autoReminder, setAutoReminder] = useState(true);
 
+  // Muat pengaturan tersimpan
+  React.useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('myitaru.config.wa-gateway') || 'null');
+      if (saved) {
+        setProvider(saved.provider ?? provider);
+        setApiKey(saved.apiKey ?? apiKey);
+        setAutoReminder(saved.autoReminder ?? autoReminder);
+      }
+    } catch {
+      /* abaikan */
+    }
+  }, []);
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success('Pengaturan WhatsApp Gateway disimpan!');
+    try {
+      localStorage.setItem('myitaru.config.wa-gateway', JSON.stringify({ provider, apiKey, autoReminder }));
+      toast.success('Pengaturan WhatsApp Gateway disimpan di perangkat ini');
+    } catch {
+      toast.error('Gagal menyimpan: penyimpanan browser tidak tersedia');
+    }
   };
 
   return (

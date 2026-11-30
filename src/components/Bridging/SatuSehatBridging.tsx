@@ -126,7 +126,7 @@ function SatuSehatDashboard({ onNavigate }: { onNavigate: (tab: string) => void 
     setIsSyncing(true);
     setTimeout(() => {
       setIsSyncing(false);
-      toast.success('42 Bundle FHIR berhasil dikirim ke Kemenkes SatuSehat!');
+      toast('Mode simulasi: bundle FHIR belum dikirim karena kredensial SatuSehat belum terhubung.', { icon: 'ℹ️', duration: 5000 });
     }, 1200);
   };
 
@@ -209,7 +209,7 @@ function ReferensiPraktisiTab() {
         qualification: 'Spesialis Penyakit Dalam',
         status: 'Active Practitioner'
       });
-      toast.success('Data Praktisi (IHS Number) ditemukan di Kemenkes!');
+      toast('Mode simulasi: SatuSehat belum terhubung, IHS Number praktisi adalah data contoh.', { icon: 'ℹ️', duration: 5000 });
     }, 600);
   };
 
@@ -289,7 +289,7 @@ function ReferensiPasienTab() {
         birthDate: '1992-08-17',
         status: 'Terverifikasi Dukcapil'
       });
-      toast.success('Data Pasien (IHS Number) terverifikasi di SatuSehat!');
+      toast('Mode simulasi: SatuSehat belum terhubung, IHS Number pasien adalah data contoh.', { icon: 'ℹ️', duration: 5000 });
     }, 600);
   };
 
@@ -536,7 +536,7 @@ function VerifikasiKYCTab() {
       </div>
       <br />
       <button
-        onClick={() => toast.success('Status KYC: TERVERIFIKASI & AKTIF')}
+        onClick={() => window.open(qrCodeData, '_blank', 'noopener')}
         className="px-5 py-2.5 bg-teal-600 text-white rounded-xl text-xs font-bold shadow-md hover:bg-teal-500"
       >
         Cek Status KYC Terbaru

@@ -10,7 +10,7 @@ export function VOIPCallCenter() {
   const startCall = () => {
     setInCall(true);
     setCallDuration(0);
-    toast.success('Menghubungi Call Center BPJS 165...');
+    toast('Simulasi panggilan. Untuk panggilan nyata hubungi 165 dari telepon Anda.', { icon: 'ℹ️', duration: 5000 });
   };
 
   const endCall = () => {

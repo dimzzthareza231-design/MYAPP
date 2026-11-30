@@ -25,11 +25,12 @@ export function LokasiFaskes() {
   });
 
   const handleTelepon = (telepon: string, nama: string) => {
-    toast.success(`Menghubungi ${nama} di ${telepon} (simulasi)`);
+    toast(`Menghubungi ${nama} di ${telepon}`, { icon: '📞' });
+    window.location.href = `tel:${telepon.replace(/[^0-9+]/g, '')}`;
   };
 
   const handleNavigasi = (nama: string) => {
-    toast.success(`Membuka navigasi ke ${nama} (simulasi)`);
+    window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(nama)}`, '_blank', 'noopener');
   };
 
   return (
@@ -108,7 +109,7 @@ export function LokasiFaskes() {
                 <Phone className="w-4 h-4" /> Telepon
               </button>
               <button
-                onClick={() => handleNavigasi(faskes.nama)}
+                onClick={() => handleNavigasi(`${faskes.nama} ${faskes.alamat}`)}
                 className="flex-1 px-3 py-2 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-sm font-bold hover:bg-slate-200 dark:hover:bg-slate-600 flex items-center justify-center gap-2"
               >
                 <Navigation className="w-4 h-4" /> Navigasi

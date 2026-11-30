@@ -134,7 +134,22 @@ export function NarkotikaLasaTab({
               <span>Input Pemakaian Narkotika</span>
             </button>
             <button
-              onClick={() => toast.success('Export laporan SIPNAP resmi format Kemenkes RI (Excel) selesai!')}
+              onClick={() => {
+                if (!sipnapList.length) {
+                  toast.error('Belum ada data SIPNAP untuk diexport.');
+                  return;
+                }
+                const cols = Object.keys(sipnapList[0]);
+                const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+                const csv = [cols.join(','), ...sipnapList.map((r) => cols.map((c) => esc((r as any)[c])).join(','))].join('\n');
+                const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `SIPNAP_${new Date().toISOString().slice(0, 10)}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+                toast.success(`Laporan SIPNAP (${sipnapList.length} baris) diunduh sebagai CSV (bisa dibuka di Excel)`);
+              }}
               className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow"
             >
               <Download className="w-3.5 h-3.5" />

@@ -43,8 +43,15 @@ export function KwitansiTab({
     setShowPreview(true);
   };
 
+  // Unduh PDF lewat dialog cetak browser (pilih "Simpan sebagai PDF")
   const handleDownloadPDF = () => {
-    toast.success(`Mengunduh file Kwitansi_${selectedBilling?.noKwitansi || 'Resmi'}.pdf`);
+    if (!selectedBilling) {
+      toast.error('Pilih tagihan terlebih dahulu.');
+      return;
+    }
+    setShowPreview(true);
+    toast.info('Dialog cetak dibuka. Pilih "Simpan sebagai PDF" untuk mengunduh kwitansi.');
+    setTimeout(() => window.print(), 400);
   };
 
   return (

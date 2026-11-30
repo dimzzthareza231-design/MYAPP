@@ -5,6 +5,7 @@ import {
   RefreshCw, FileText, Download, Eye, ShieldCheck, Check, Send
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { saveConfigFromButton, restoreConfigRef } from '../../utils/configStore';
 
 export function VedikaBridging() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -43,7 +44,7 @@ export function VedikaBridging() {
           </p>
         </div>
         <button
-          onClick={() => toast.success('Status sinkronisasi Vedika: 100% Berkas Terhubung')}
+          onClick={() => toast('Mode simulasi: server Vedika belum terhubung, status sinkronisasi tidak dapat dicek.', { icon: 'ℹ️', duration: 5000 })}
           className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-900/20 flex items-center gap-2"
         >
           <RefreshCw className="w-3.5 h-3.5" />
@@ -178,7 +179,7 @@ function UploadBerkasTab() {
     setIsUploading(true);
     setTimeout(() => {
       setIsUploading(false);
-      toast.success(`Bundel PDF digital untuk SEP ${sep} berhasil diupload ke server Vedika!`);
+      toast(`Mode simulasi: bundel SEP ${sep} ditandai siap, belum diunggah karena server Vedika belum terhubung.`, { icon: 'ℹ️', duration: 5000 });
       setSep('');
     }, 1000);
   };
@@ -258,7 +259,7 @@ function FeedbackBPJSTab() {
 
 function PengaturanVedikaTab() {
   return (
-    <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm max-w-2xl mx-auto space-y-4 text-xs">
+    <div ref={restoreConfigRef('vedika')} className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm max-w-2xl mx-auto space-y-4 text-xs">
       <h3 className="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
         <Settings className="w-5 h-5 text-blue-600" />
         Pengaturan Server Vedika Digital
@@ -272,7 +273,7 @@ function PengaturanVedikaTab() {
         <input type="password" defaultValue="vedika_secret_key_8899" className="w-full p-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-mono" />
       </div>
       <button
-        onClick={() => toast.success('Pengaturan Vedika disimpan!')}
+        onClick={(e) => saveConfigFromButton(e.currentTarget, 'vedika') ? toast.success('Pengaturan Vedika disimpan di perangkat ini') : toast.error('Gagal menyimpan: penyimpanan browser tidak tersedia')}
         className="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold shadow-md shadow-blue-900/20"
       >
         Simpan Konfigurasi

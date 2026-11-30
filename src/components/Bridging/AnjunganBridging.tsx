@@ -6,6 +6,7 @@ import {
   Maximize2, ArrowRight, ShieldCheck, Search
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { saveConfigFromButton, restoreConfigRef } from '../../utils/configStore';
 import { BrandLogo } from '../Common/BrandLogo';
 
 export function AnjunganBridging() {
@@ -366,7 +367,7 @@ function PemanggilAntrianTab() {
 
 function PengaturanAPMTab() {
   return (
-    <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm max-w-2xl mx-auto space-y-4 text-xs">
+    <div ref={restoreConfigRef('anjungan')} className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm max-w-2xl mx-auto space-y-4 text-xs">
       <h3 className="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
         <Settings className="w-5 h-5 text-sky-600" />
         Konfigurasi Hardware Kiosk & Audio Chime
@@ -387,7 +388,7 @@ function PengaturanAPMTab() {
       </div>
 
       <button
-        onClick={() => toast.success('Pengaturan Anjungan & Antrean disimpan!')}
+        onClick={(e) => saveConfigFromButton(e.currentTarget, 'anjungan') ? toast.success('Pengaturan Anjungan & Antrean disimpan di perangkat ini') : toast.error('Gagal menyimpan: penyimpanan browser tidak tersedia')}
         className="w-full py-2.5 bg-sky-600 hover:bg-sky-500 text-white rounded-xl font-bold shadow-md shadow-sky-900/20"
       >
         Simpan Pengaturan

@@ -95,7 +95,7 @@ export function KatalogFornasKfaTab({ stocks }: KatalogFornasKfaTabProps) {
         </div>
 
         <button
-          onClick={() => toast.success('Sinkronisasi Direktori KFA Kemenkes RI berhasil diperbarui!')}
+          onClick={() => toast.info('Mode simulasi: sinkronisasi KFA Kemenkes belum terhubung, data memakai katalog lokal.')}
           className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow"
         >
           <Database className="w-4 h-4" />

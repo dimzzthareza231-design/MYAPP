@@ -19,7 +19,7 @@ function SpecialAction({ moduleId, activeTab }: { moduleId?: string, activeTab: 
             onChange={(e) => setInput(e.target.value)}
             className="p-2.5 rounded-lg bg-white dark:bg-slate-900/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-emerald-500 focus:outline-none" />
           <input type="text" placeholder="Isi pesan..." className="p-2.5 rounded-lg bg-white dark:bg-slate-900/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-emerald-500 focus:outline-none" />
-          <button onClick={() => toast.success(`✅ Pesan WA terkirim ke ${input || '08xxx'}!`)}
+          <button onClick={() => toast.info(`Mode simulasi: pesan WA ke ${input || '08xxx'} belum dikirim (gateway belum terhubung).`)}
             className="bg-emerald-600 text-white px-4 py-2.5 rounded-lg text-sm hover:bg-emerald-500 font-semibold shadow-lg shadow-emerald-900/20 transition-colors">
             📤 Kirim Sekarang
           </button>
@@ -60,7 +60,7 @@ function SpecialAction({ moduleId, activeTab }: { moduleId?: string, activeTab: 
         <div className="text-sm text-slate-700 dark:text-slate-300">
           <strong className="text-emerald-700 dark:text-emerald-400">VClaim Bridging Aktif.</strong> Anda dapat men-generate SEP untuk pasien rawat jalan/inap.
         </div>
-        <button onClick={() => toast.success('✅ SEP berhasil digenerate via VClaim!\nNo. SEP: 0307R00108260001')}
+        <button onClick={() => toast.info('Mode simulasi: SEP belum dibuat karena VClaim BPJS belum terhubung.')}
           className="bg-emerald-600 text-white px-5 py-2.5 rounded-lg text-sm hover:bg-emerald-500 font-bold shadow-lg shadow-emerald-900/20 transition-colors">
           🎫 Generate SEP Baru
         </button>

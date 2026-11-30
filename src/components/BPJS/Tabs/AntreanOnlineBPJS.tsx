@@ -68,7 +68,7 @@ export function AntreanOnlineBPJS() {
     setIsRefreshing(true);
     setTimeout(() => {
       setIsRefreshing(false);
-      toast.success('Data antrean di-refresh dari Mobile JKN');
+      toast('Mode simulasi: Mobile JKN belum terhubung, data antrean dimuat ulang dari data lokal.', { icon: 'ℹ️', duration: 5000 });
     }, 1500);
   };
 

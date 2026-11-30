@@ -65,7 +65,13 @@ function TrackingTab() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if(!search) return;
-    toast.success(`Mencari pack: ${search}`);
+    const q = search.trim().toLowerCase();
+    const found = packs.find(p => p.id.toLowerCase() === q || p.name.toLowerCase().includes(q));
+    if (found) {
+      toast.success(`Pack ditemukan: ${found.id} - ${found.name} (${found.status})`);
+    } else {
+      toast.error(`Pack "${search}" tidak ditemukan`);
+    }
   };
 
   const updateStatus = (id: string, newStatus: string) => {

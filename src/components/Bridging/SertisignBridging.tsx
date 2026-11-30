@@ -5,6 +5,7 @@ import {
   RefreshCw, Lock, Key, FileText, Check, QrCode
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { saveConfigFromButton, restoreConfigRef } from '../../utils/configStore';
 
 export function SertisignBridging() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -171,7 +172,7 @@ function TandaTanganDokumenTab() {
     setIsSigning(true);
     setTimeout(() => {
       setIsSigning(false);
-      toast.success('Dokumen berhasil ditandatangani secara elektronik (BSrE BSSN)! QR Code & Hash disematkan.');
+      toast('Mode simulasi: dokumen belum ditandatangani BSrE karena layanan TTE belum terhubung.', { icon: 'ℹ️', duration: 5000 });
       setPassphrase('');
     }, 1000);
   };
@@ -248,7 +249,7 @@ function SertifikatTab() {
 
 function PengaturanTTETab() {
   return (
-    <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm max-w-2xl mx-auto space-y-4 text-xs">
+    <div ref={restoreConfigRef('sertisign')} className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm max-w-2xl mx-auto space-y-4 text-xs">
       <h3 className="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
         <Settings className="w-5 h-5 text-amber-600" />
         Konfigurasi Gateway BSrE BSSN
@@ -258,7 +259,7 @@ function PengaturanTTETab() {
         <input type="text" defaultValue="https://esign.bssn.go.id/api/sign/pdf" className="w-full p-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-mono" />
       </div>
       <button
-        onClick={() => toast.success('Konfigurasi BSrE disimpan!')}
+        onClick={(e) => saveConfigFromButton(e.currentTarget, 'sertisign') ? toast.success('Konfigurasi BSrE disimpan di perangkat ini') : toast.error('Gagal menyimpan: penyimpanan browser tidak tersedia')}
         className="w-full py-2.5 bg-amber-600 hover:bg-amber-500 text-white rounded-xl font-bold shadow-md shadow-amber-900/20"
       >
         Simpan Pengaturan

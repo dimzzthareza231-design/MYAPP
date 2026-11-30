@@ -144,7 +144,7 @@ function VClaimDashboard({ onNavigate }: { onNavigate: (tab: string) => void }) 
       );
       if (found) {
         setSearchResult(found);
-        toast.success('Data peserta BPJS ditemukan!');
+        toast('Mode simulasi: VClaim BPJS belum terhubung, data peserta adalah data contoh.', { icon: 'ℹ️', duration: 5000 });
       } else {
         // Fallback realistic response
         setSearchResult({
@@ -282,9 +282,21 @@ function ReferensiVClaimTab() {
     { kode: 'J18.9', nama: 'Pneumonia, unspecified' }
   ]);
 
+  // Data referensi lokal (bridging VClaim belum terhubung ke server BPJS)
+  const [masterRefs] = useState<any[]>(() => results);
+
   const handleSearchRef = (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success(`Mengambil referensi ${refType} dari server BPJS...`);
+    const q = keyword.trim().toLowerCase();
+    const filtered = masterRefs.filter(
+      (r) => !q || String(r.kode).toLowerCase().includes(q) || String(r.nama).toLowerCase().includes(q)
+    );
+    setResults(filtered);
+    if (filtered.length > 0) {
+      toast.success(`${filtered.length} referensi ${refType} ditemukan (data lokal, belum terhubung server BPJS)`);
+    } else {
+      toast.error(`Referensi "${keyword}" tidak ditemukan di data lokal`);
+    }
   };
 
   return (

@@ -5,6 +5,7 @@ import {
   AlertCircle, ShieldCheck, Clock, Users, ArrowUpRight, Send
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { saveConfigFromButton, restoreConfigRef } from '../../utils/configStore';
 
 export function HFISBridging() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -43,7 +44,7 @@ export function HFISBridging() {
           </p>
         </div>
         <button
-          onClick={() => toast.success('Sinkronisasi HFIS & Ketersediaan Kamar Berhasil! (38ms)')}
+          onClick={() => toast('Mode simulasi: HFIS/SIRANAP belum terhubung, status tidak dapat dicek.', { icon: 'ℹ️', duration: 5000 })}
           className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-emerald-900/20 flex items-center gap-2"
         >
           <RefreshCw className="w-3.5 h-3.5" />
@@ -211,7 +212,7 @@ function KapasitasBedTab() {
   ]);
 
   const handleUpdate = () => {
-    toast.success('Kapasitas Bed Realtime berhasil dikirim ke SIRANAP & HFIS BPJS!');
+    toast('Mode simulasi: bridging SIRANAP/HFIS belum terhubung, data kapasitas bed tidak dikirim.', { icon: 'ℹ️' });
   };
 
   return (
@@ -272,7 +273,7 @@ function KapasitasBedTab() {
 
 function PengaturanHFISTab() {
   return (
-    <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm max-w-2xl mx-auto space-y-4 text-xs">
+    <div ref={restoreConfigRef('hfis')} className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm max-w-2xl mx-auto space-y-4 text-xs">
       <h3 className="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
         <Settings className="w-5 h-5 text-emerald-600" />
         Konfigurasi API HFIS BPJS
@@ -290,7 +291,7 @@ function PengaturanHFISTab() {
         <input type="password" defaultValue="secret_hfis_998811" className="w-full p-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-mono" />
       </div>
       <button
-        onClick={() => toast.success('Konfigurasi HFIS disimpan!')}
+        onClick={(e) => saveConfigFromButton(e.currentTarget, 'hfis') ? toast.success('Konfigurasi HFIS disimpan di perangkat ini') : toast.error('Gagal menyimpan: penyimpanan browser tidak tersedia')}
         className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold shadow-md shadow-emerald-900/20"
       >
         Simpan Pengaturan HFIS
