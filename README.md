@@ -43,35 +43,130 @@ rekam medis elektronik dan informatika kesehatan.
 
 ## Arsitektur
 
+MYITARU SIMK dibangun sebagai **satu aplikasi web progresif (PWA)** yang melayani tiga
+aplikasi terpisah: Web Publik, App Inti, dan Portal Karyawan. Semuanya berjalan di
+**edge Cloudflare**. Satu Worker (`myitaru-app`) menangani routing per domain, aset
+statis, dan API. Data tiap aplikasi disimpan di **database Cloudflare D1 terpisah**,
+sehingga data publik, klinis, dan kepegawaian tidak tercampur.
+
+### Gambaran Sistem
+
 ```mermaid
 flowchart LR
-    U[Browser / PWA] --> W[Cloudflare Worker<br/>myitaru-app]
-    W -->|/assets, halaman SPA| KV[(Workers KV<br/>build Vite)]
-    W -->|/api/*| E[Express API<br/>server.ts]
-    E --> AI[Google Gemini]
-    D1A[(D1 web-publik)] --- H1[db-publik.myitaru.my.id]
-    D1B[(D1 app-inti)] --- H2[db-inti.myitaru.my.id]
-    D1C[(D1 app-karyawan)] --- H3[db-karyawan.myitaru.my.id]
+    subgraph Klien
+        P[Pasien & Masyarakat]
+        S[Tenaga Medis & Staf]
+        K[Karyawan]
+    end
+
+    subgraph Edge["Cloudflare Edge · Worker myitaru-app"]
+        R{{Router Domain<br/>& Kontrol Akses}}
+        A[Penyaji Aset SPA]
+        X[API Express<br/>nodejs_compat]
+        PS[Lapisan Persistensi]
+    end
+
+    KV[(Workers KV<br/>build Vite)]
+    D1P[(D1<br/>myitaru-web-publik)]
+    D1I[(D1<br/>myitaru-app-inti)]
+    D1K[(D1<br/>myitaru-app-karyawan)]
+
+    subgraph Eksternal["Layanan Eksternal"]
+        G[Google Gemini]
+        B[BPJS VClaim]
+        SS[Kemenkes SatuSehat]
+        F[Firebase Cloud Messaging]
+    end
+
+    P -->|db-publik.myitaru.my.id| R
+    S -->|db-inti.myitaru.my.id| R
+    K -->|db-karyawan.myitaru.my.id| R
+    R -->|halaman & /assets| A --> KV
+    R -->|/api/*| X --> PS
+    PS --> D1P & D1I & D1K
+    X --> G & B & SS
+    F -.->|push notifikasi| Klien
 ```
 
-| Lapisan    | Teknologi                                                                   |
-| ---------- | --------------------------------------------------------------------------- |
-| Frontend   | React 19, React Router, Tailwind CSS 4, Vite 6, PWA (Workbox)               |
-| Backend    | Express 4 (Node.js ≥ 20) dijalankan di Cloudflare Workers (`nodejs_compat`) |
-| Database   | Cloudflare D1 (SQLite) — 3 database terpisah per aplikasi                   |
-| AI         | Google Gemini (`@google/genai`)                                             |
-| Notifikasi | Firebase Cloud Messaging                                                    |
+### Alur Request
 
-### Pemisahan Akses Domain
+Setiap request ke Worker diproses berurutan sebagai berikut:
 
-| Domain                   | Halaman                                          | API                                                                      |
-| ------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------ |
-| `myitaru.my.id`          | `/`, `/portal`, `/mobile`, `/verify`             | `/api/public`, `/api/patient`                                            |
-| `app.myitaru.my.id`      | `/staff`, `/dashboard`, `/modul`, `/verify`      | `/api/v1`, `/api/ai`, `/api/satusehat`, `/api/vclaim`, `/api/cloudflare` |
-| `karyawan.myitaru.my.id` | `/portal-karyawan`, `/app-karyawan`, `/karyawan` | `/api/gateway`                                                           |
+1. **Normalisasi domain:** `www.` dialihkan permanen (301) ke domain utama.
+2. **Halaman awal:** akses `/` di domain inti/karyawan dialihkan ke halaman awal
+   aplikasinya (`/staff/login` atau `/portal-karyawan`).
+3. **Kontrol akses:** path dicocokkan dengan daftar halaman & API yang diizinkan untuk
+   domain tersebut ([`cloudflare/app/access.ts`](cloudflare/app/access.ts)). Akses silang dijawab `404`.
+4. **API (`/api/*`):** state terbaru dimuat dari D1, request diproses Express, lalu
+   perubahan disimpan kembali di latar belakang (`ctx.waitUntil`) tanpa menahan respons.
+5. **Aset & halaman:** file statis diambil dari Workers KV. Rute SPA dijawab dengan
+   `index.html`, dan aset ber-hash di-cache `immutable` selama satu tahun.
 
-Akses silang antar domain dijawab 404 oleh Worker ([`cloudflare/app/access.ts`](cloudflare/app/access.ts)).
-Kode aplikasi inti & karyawan berada di chunk terpisah (`src/PrivateRoutes.tsx`) yang tidak dimuat di web publik.
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Browser / PWA
+    participant W as Worker myitaru-app
+    participant D as Cloudflare D1
+    participant K as Workers KV
+
+    C->>W: GET /api/v1/patients
+    W->>W: Validasi domain & path (access.ts)
+    W->>D: syncFromDb()
+    W->>W: Proses di Express (server.ts)
+    W-->>C: 200 JSON
+    W-)D: flushToDb() (waitUntil)
+
+    C->>W: GET /portal-karyawan
+    W->>K: Ambil index.html
+    W-->>C: 200 HTML (no-cache)
+```
+
+### Komponen Utama
+
+| Komponen        | Lokasi                                                       | Tanggung jawab                                                            |
+| --------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| Worker Edge     | [`cloudflare/app/worker.ts`](cloudflare/app/worker.ts)       | Routing domain, redirect, penyajian aset KV, header keamanan & SEO        |
+| Kontrol Akses   | [`cloudflare/app/access.ts`](cloudflare/app/access.ts)       | Daftar halaman & API yang diizinkan per domain                            |
+| API Server      | [`server.ts`](server.ts)                                     | Endpoint REST pasien, antrean, bed, inventori, BPJS, SatuSehat, AI, audit |
+| Persistensi     | [`src/server/persistence.ts`](src/server/persistence.ts)     | Sinkronisasi state API ke tabel `app_state` di tiga database D1           |
+| Frontend SPA    | [`src/App.tsx`](src/App.tsx)                                 | Rute publik dan pengalihan per subdomain                                  |
+| Rute Privat     | [`src/PrivateRoutes.tsx`](src/PrivateRoutes.tsx)             | Chunk terpisah untuk App Inti & Portal Karyawan (dimuat sesuai kebutuhan) |
+| Health-check D1 | [`cloudflare/d1-api/worker.js`](cloudflare/d1-api/worker.js) | API baca-saja untuk memantau status tiap database                         |
+
+### Teknologi
+
+| Lapisan     | Teknologi                                                                   |
+| ----------- | --------------------------------------------------------------------------- |
+| Frontend    | React 19, React Router, Tailwind CSS 4, Vite 6, PWA (Workbox)               |
+| Backend     | Express 4 di Cloudflare Workers (`nodejs_compat`); Node.js ≥ 20 untuk lokal |
+| Database    | Cloudflare D1 (SQLite), 3 database terpisah per aplikasi                    |
+| Penyimpanan | Workers KV untuk hasil build frontend                                       |
+| AI          | Google Gemini (`@google/genai`) dengan rantai fallback model & timeout      |
+| Integrasi   | BPJS VClaim, Kemenkes SatuSehat (FHIR), Orthanc/PACS                        |
+| Notifikasi  | Firebase Cloud Messaging                                                    |
+| Kualitas    | TypeScript, `node:test`, GitHub Actions CI (typecheck, test, build)         |
+
+### Isolasi Domain & Akses
+
+Tiap aplikasi punya domain sendiri dan hanya bisa membuka halaman & API miliknya.
+
+| Aplikasi        | Domain                                                | Halaman                                          | API                                                                      | Database D1            |
+| --------------- | ----------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------ | ---------------------- |
+| Web Publik      | `db-publik.myitaru.my.id`, `myitaru.my.id`            | `/`, `/portal`, `/mobile`, `/verify`             | `/api/public`, `/api/patient`                                            | `myitaru-web-publik`   |
+| App Inti        | `db-inti.myitaru.my.id`, `app.myitaru.my.id`          | `/staff`, `/dashboard`, `/modul`, `/verify`      | `/api/v1`, `/api/ai`, `/api/satusehat`, `/api/vclaim`, `/api/cloudflare` | `myitaru-app-inti`     |
+| Portal Karyawan | `db-karyawan.myitaru.my.id`, `karyawan.myitaru.my.id` | `/portal-karyawan`, `/app-karyawan`, `/karyawan` | `/api/gateway`                                                           | `myitaru-app-karyawan` |
+
+### Prinsip Keamanan
+
+- **Pertahanan berlapis:** pembatasan akses diterapkan di Worker (sisi server) dan di
+  router React (sisi klien), sehingga cache service worker tidak bisa melewatinya.
+- **Kode privat tidak dikirim ke publik:** chunk `PrivateRoutes-*.js` diblokir di domain
+  publik dan tidak ikut di-precache oleh service worker.
+- **Domain internal tidak diindeks:** domain inti & karyawan mengirim
+  `X-Robots-Tag: noindex, nofollow` dan `robots.txt` yang menolak semua crawler.
+- **Rahasia di luar repositori:** kunci API dipasang lewat `wrangler secret put`.
+  Health-check D1 hanya baca-saja dan tidak menerima SQL bebas.
 
 ## Struktur Direktori
 
@@ -128,8 +223,8 @@ npm run dev             # http://localhost:3000
 npm run cf:app:deploy
 ```
 
-Worker `myitaru-app` melayani `myitaru.my.id`, `app.myitaru.my.id`, dan
-`karyawan.myitaru.my.id`. Secret server (mis. `GEMINI_API_KEY`) dipasang dengan
+Worker `myitaru-app` melayani `db-publik`, `db-inti`, dan `db-karyawan.myitaru.my.id`
+(serta domain lama `myitaru.my.id`, `app.`, dan `karyawan.`). Secret server (mis. `GEMINI_API_KEY`) dipasang dengan
 `wrangler secret put` — jangan pernah disimpan di repositori.
 
 ### Database
