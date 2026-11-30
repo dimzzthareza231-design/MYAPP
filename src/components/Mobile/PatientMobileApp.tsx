@@ -254,6 +254,25 @@ export const PatientMobileApp: React.FC = () => {
     }
   }, [token]);
 
+  const [sendingBillingWa, setSendingBillingWa] = useState(false);
+  const sendBillingToWhatsApp = useCallback(async () => {
+    if (!token) return;
+    setSendingBillingWa(true);
+    try {
+      const res = await fetch('/api/patient/billing/whatsapp', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.success) toast.success(data.message || 'QR tagihan terkirim ke WhatsApp Anda.');
+      else toast.error(data?.message || 'QR tagihan gagal dikirim ke WhatsApp.');
+    } catch {
+      toast.error('Tidak bisa terhubung ke server. Periksa koneksi Anda.');
+    } finally {
+      setSendingBillingWa(false);
+    }
+  }, [token]);
+
   const refreshDossier = useCallback(async () => {
     if (!token) return;
     setIsRefreshing(true);
@@ -1758,6 +1777,14 @@ export const PatientMobileApp: React.FC = () => {
                     {formatRupiah(dossier.billing.sisaTagihan)}
                   </span>
                 </div>
+                <button
+                  type="button"
+                  onClick={sendBillingToWhatsApp}
+                  disabled={sendingBillingWa}
+                  className="mt-2 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-bold py-2.5 transition-colors cursor-pointer"
+                >
+                  {sendingBillingWa ? 'Mengirim…' : 'Kirim QR Tagihan ke WhatsApp'}
+                </button>
               </div>
             </div>
 
