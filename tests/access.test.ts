@@ -6,6 +6,9 @@ test('domain dipetakan ke aplikasi yang benar', () => {
   assert.equal(siteOf('myitaru.my.id'), 'publik');
   assert.equal(siteOf('app.myitaru.my.id'), 'inti');
   assert.equal(siteOf('karyawan.myitaru.my.id'), 'karyawan');
+  assert.equal(siteOf('db-publik.myitaru.my.id'), 'publik');
+  assert.equal(siteOf('db-inti.myitaru.my.id'), 'inti');
+  assert.equal(siteOf('db-karyawan.myitaru.my.id'), 'karyawan');
 });
 
 test('web publik tidak bisa membuka halaman & API aplikasi inti/karyawan', () => {

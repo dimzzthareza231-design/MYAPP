@@ -9,6 +9,9 @@ routes = [
   { pattern = "www.myitaru.my.id", custom_domain = true },
   { pattern = "app.myitaru.my.id", custom_domain = true },
   { pattern = "karyawan.myitaru.my.id", custom_domain = true },
+  { pattern = "db-publik.myitaru.my.id", custom_domain = true },
+  { pattern = "db-karyawan.myitaru.my.id", custom_domain = true },
+  { pattern = "db-inti.myitaru.my.id", custom_domain = true },
 ]
 
 [alias]

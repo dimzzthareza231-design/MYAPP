@@ -3,8 +3,8 @@
 export type Site = 'publik' | 'inti' | 'karyawan';
 
 export function siteOf(hostname: string): Site {
-  if (hostname.startsWith('app.')) return 'inti';
-  if (hostname.startsWith('karyawan.')) return 'karyawan';
+  if (hostname.startsWith('app.') || hostname.startsWith('db-inti.')) return 'inti';
+  if (hostname.startsWith('karyawan.') || hostname.startsWith('db-karyawan.')) return 'karyawan';
   return 'publik';
 }
 
