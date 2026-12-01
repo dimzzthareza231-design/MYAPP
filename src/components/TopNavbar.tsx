@@ -127,7 +127,8 @@ export default function TopNavbar({ currentTime }: TopNavbarProps) {
     { label: 'IGD', path: '/modul/igd', icon: Flame },
     { label: 'Rawat Inap', path: '/modul/rawat-inap', icon: HeartPulse },
     { label: 'RME Pasien', path: '/modul/rekam-medis', icon: Activity },
-    { label: 'Checkpoint', path: '/modul/checkpoint', icon: Activity }
+    { label: 'Checkpoint', path: '/modul/checkpoint', icon: Activity },
+    { label: 'Command Center', path: '/modul/command-center', icon: LayoutGrid }
   ];
 
   const handleOperatingModeChange = async (mode: OperatingMode) => {

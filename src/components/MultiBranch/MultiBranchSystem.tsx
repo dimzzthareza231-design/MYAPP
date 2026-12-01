@@ -1,63 +1,77 @@
-import React, { useState } from 'react';
-import { 
-  Building2, 
-  GitBranch, 
-  Users, 
-  Activity, 
-  FileBarChart2, 
-  ArrowRightLeft,
-  Settings,
-  MapPin,
-  Stethoscope,
-  Ambulance,
-  BedDouble,
-  CheckCircle2,
-  Clock,
-  Search,
-  Filter,
-  Download,
-  AlertTriangle,
-  FileText
-} from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Activity, ArrowRightLeft, Building2, FileBarChart2, MapPin, Plus } from 'lucide-react';
 import { GoogleMapsHealthLocator } from '../Common/GoogleMapsHealthLocator';
+import CommandCenter, { useCommandCenter } from '../CommandCenter/CommandCenter';
+import { useAuth } from '../../contexts/AuthContext';
+
+interface Branch {
+  id: string;
+  name: string;
+  city: string;
+  address: string;
+  emergencyPhone: string;
+  appointmentPhone: string;
+  whatsappPhone: string;
+  bedsCount: number;
+  accreditation: string;
+  hours: string;
+  aktif: boolean;
+}
+
+async function api<T = any>(path: string, method = 'GET', body?: unknown): Promise<{ ok: boolean; data: T & { message?: string } }> {
+  try {
+    const res = await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok && data?.success !== false, data };
+  } catch {
+    return { ok: false, data: { message: 'Tidak bisa terhubung ke server.' } as any };
+  }
+}
+
+function useBranches() {
+  const [branches, setBranches] = useState<Branch[]>([]);
+  const load = useCallback(async () => {
+    const { ok, data } = await api<{ branches: Branch[] }>('/api/v1/branches');
+    if (ok) setBranches(data.branches);
+  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
+  return { branches, reload: load };
+}
+
+const input = 'w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm';
 
 export default function MultiBranchSystem() {
   const [activeTab, setActiveTab] = useState('dashboard');
-
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Multi-Branch Management</h1>
-          <p className="text-gray-500 dark:text-gray-400 text-sm">Centralized operations, patient transfer, branch locator via Google Maps, and consolidated reporting</p>
-        </div>
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Multi-Cabang & Command Center</h1>
+        <p className="text-gray-500 dark:text-gray-400 text-sm">Operasional real-time seluruh cabang, kelola cabang, pindah pasien antar-cabang, dan laporan konsolidasi.</p>
       </div>
-
       <div className="bg-white dark:bg-slate-800 rounded-lg border border-gray-200 dark:border-slate-700 shadow-sm overflow-x-auto custom-scrollbar">
         <div className="flex p-1 min-w-max">
-          <TabButton active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')} icon={<Activity size={18} />} label="Overview" />
-          <TabButton active={activeTab === 'facilities'} onClick={() => setActiveTab('facilities')} icon={<Building2 size={18} />} label="Facilities" />
-          <TabButton active={activeTab === 'maps'} onClick={() => setActiveTab('maps')} icon={<MapPin size={18} />} label="Peta Jaringan & Cabang (Maps)" />
-          <TabButton active={activeTab === 'transfer'} onClick={() => setActiveTab('transfer')} icon={<ArrowRightLeft size={18} />} label="Patient Transfers" />
-          <TabButton active={activeTab === 'reports'} onClick={() => setActiveTab('reports')} icon={<FileBarChart2 size={18} />} label="Consolidated Reports" />
+          <TabButton active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')} icon={<Activity size={18} />} label="Command Center" />
+          <TabButton active={activeTab === 'facilities'} onClick={() => setActiveTab('facilities')} icon={<Building2 size={18} />} label="Cabang" />
+          <TabButton active={activeTab === 'maps'} onClick={() => setActiveTab('maps')} icon={<MapPin size={18} />} label="Peta Jaringan" />
+          <TabButton active={activeTab === 'transfer'} onClick={() => setActiveTab('transfer')} icon={<ArrowRightLeft size={18} />} label="Pindah Cabang" />
+          <TabButton active={activeTab === 'reports'} onClick={() => setActiveTab('reports')} icon={<FileBarChart2 size={18} />} label="Laporan Konsolidasi" />
         </div>
       </div>
-
-      <div className="mt-6">
-        {activeTab === 'dashboard' && <DashboardTab />}
-        {activeTab === 'facilities' && <FacilityManagementTab />}
+      <div>
+        {activeTab === 'dashboard' && <CommandCenter embedded />}
+        {activeTab === 'facilities' && <BranchManager />}
         {activeTab === 'maps' && (
-          <div className="space-y-4">
-            <GoogleMapsHealthLocator
-              initialQuery="Jaringan MYITARU dan Mitra Kesehatan Terdekat"
-              defaultCategory="hospital"
-              title="Peta Interaktif Jaringan MYITARU & Cabang"
-              subtitle="Pemetaan lokasi geografis seluruh cabang faskes, jarak antar-unit, dan rute transfer ambulans"
-            />
-          </div>
+          <GoogleMapsHealthLocator
+            initialQuery="Jaringan MYITARU dan Mitra Kesehatan Terdekat"
+            defaultCategory="hospital"
+            title="Peta Interaktif Jaringan MYITARU & Cabang"
+            subtitle="Lokasi cabang, jarak antar-unit, dan rute rujukan"
+          />
         )}
-        {activeTab === 'transfer' && <PatientTransferTab />}
-        {activeTab === 'reports' && <ConsolidatedReportsTab />}
+        {activeTab === 'transfer' && <TransferTab />}
+        {activeTab === 'reports' && <ReportsTab />}
       </div>
     </div>
   );
@@ -77,386 +91,204 @@ function TabButton({ active, onClick, icon, label }: { active: boolean; onClick:
   );
 }
 
-function DashboardTab() {
+/** Daftar & kelola cabang (admin bisa menambah, mengubah kapasitas, dan menonaktifkan). */
+function BranchManager() {
+  const { branches, reload } = useBranches();
+  const { isAdmin } = useAuth();
+  const [form, setForm] = useState({ id: '', name: '', city: '', address: '', bedsCount: '' });
+  const [msg, setMsg] = useState('');
+
+  const save = async (b: Branch, patch: Partial<Branch>) => {
+    const { ok, data } = await api(`/api/v1/branches/${b.id}`, 'PUT', patch);
+    setMsg(ok ? `Cabang ${b.name} diperbarui.` : data.message || 'Gagal menyimpan.');
+    reload();
+  };
+  const add = async () => {
+    const { ok, data } = await api('/api/v1/branches', 'POST', { ...form, bedsCount: Number(form.bedsCount) || 0 });
+    setMsg(ok ? 'Cabang baru ditambahkan.' : data.message || 'Gagal menambah cabang.');
+    if (ok) setForm({ id: '', name: '', city: '', address: '', bedsCount: '' });
+    reload();
+  };
+
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
-          <div className="flex justify-between items-start mb-2">
-            <p className="text-sm text-gray-500 font-medium">Total Branches</p>
-            <Building2 className="text-indigo-600" size={20} />
+    <div className="space-y-4">
+      {msg && <p className="text-sm text-indigo-700 dark:text-indigo-300">{msg}</p>}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+        {branches.map((b) => (
+          <div key={b.id} className={`rounded-xl border p-4 bg-white dark:bg-slate-800 space-y-2 ${b.aktif ? 'border-gray-200 dark:border-slate-700' : 'border-dashed border-gray-300 opacity-70'}`}>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-bold text-gray-900 dark:text-white">{b.name}</p>
+                <p className="text-xs text-gray-500 font-mono">
+                  {b.id} · {b.city}
+                </p>
+              </div>
+              <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${b.aktif ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'}`}>{b.aktif ? 'Aktif' : 'Nonaktif'}</span>
+            </div>
+            <p className="text-xs text-gray-600 dark:text-gray-300">{b.address}</p>
+            <p className="text-xs text-gray-500">{b.hours}</p>
+            <p className="text-xs text-gray-500">Kapasitas bed terdaftar: {b.bedsCount}</p>
+            {isAdmin && (
+              <div className="flex gap-2 pt-1">
+                <button type="button" onClick={() => save(b, { aktif: !b.aktif })} className="text-xs font-bold px-3 py-1.5 rounded-lg border border-gray-300 dark:border-slate-600">
+                  {b.aktif ? 'Nonaktifkan' : 'Aktifkan'}
+                </button>
+              </div>
+            )}
           </div>
-          <p className="text-2xl font-bold text-gray-900">3</p>
-          <p className="text-xs text-gray-500 mt-1">1 Pusat, 1 Cabang, 1 Klinik</p>
-        </div>
-        
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
-          <div className="flex justify-between items-start mb-2">
-            <p className="text-sm text-gray-500 font-medium">Active Patients</p>
-            <Users className="text-blue-600" size={20} />
-          </div>
-          <p className="text-2xl font-bold text-gray-900">12,450</p>
-          <p className="text-xs text-green-600 mt-1 flex items-center gap-1">Across all facilities</p>
-        </div>
-
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
-          <div className="flex justify-between items-start mb-2">
-            <p className="text-sm text-gray-500 font-medium">Ongoing Transfers</p>
-            <ArrowRightLeft className="text-orange-500" size={20} />
-          </div>
-          <p className="text-2xl font-bold text-orange-600">4</p>
-          <p className="text-xs text-gray-500 mt-1">In transit / Requested</p>
-        </div>
-        
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
-          <div className="flex justify-between items-start mb-2">
-            <p className="text-sm text-gray-500 font-medium">System Sync</p>
-            <Activity className="text-green-600" size={20} />
-          </div>
-          <p className="text-2xl font-bold text-gray-900">100%</p>
-          <p className="text-xs text-green-600 mt-1">All nodes online</p>
-        </div>
+        ))}
       </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-200 bg-gray-50 flex justify-between items-center">
-            <h3 className="font-semibold text-gray-800">Branch Performance</h3>
+      {isAdmin && (
+        <div className="rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-2">
+          <p className="font-bold text-gray-900 dark:text-white flex items-center gap-1.5">
+            <Plus className="w-4 h-4" /> Tambah cabang
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+            <input className={input} placeholder="Kode (mis. MYI-BDG)" value={form.id} onChange={(e) => setForm({ ...form, id: e.target.value })} />
+            <input className={input} placeholder="Nama cabang" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <input className={input} placeholder="Kota" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
+            <input className={input} placeholder="Alamat" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+            <input className={input} placeholder="Jumlah bed" inputMode="numeric" value={form.bedsCount} onChange={(e) => setForm({ ...form, bedsCount: e.target.value })} />
           </div>
-          <div className="p-4 space-y-4">
-            <div>
-              <div className="flex justify-between text-sm mb-1">
-                <span className="font-semibold text-gray-800">MYITARU Pusat Jakarta</span>
-                <span className="font-medium text-gray-600">8,000 pts/month</span>
-              </div>
-              <div className="w-full bg-gray-200 rounded-full h-2">
-                <div className="bg-indigo-600 h-2 rounded-full" style={{ width: '80%' }}></div>
-              </div>
-            </div>
-            <div>
-              <div className="flex justify-between text-sm mb-1">
-                <span className="font-semibold text-gray-800">MYITARU Cabang Bandung</span>
-                <span className="font-medium text-gray-600">3,500 pts/month</span>
-              </div>
-              <div className="w-full bg-gray-200 rounded-full h-2">
-                <div className="bg-blue-500 h-2 rounded-full" style={{ width: '45%' }}></div>
-              </div>
-            </div>
-            <div>
-              <div className="flex justify-between text-sm mb-1">
-                <span className="font-semibold text-gray-800">MYITARU Bekasi</span>
-                <span className="font-medium text-gray-600">950 pts/month</span>
-              </div>
-              <div className="w-full bg-gray-200 rounded-full h-2">
-                <div className="bg-teal-500 h-2 rounded-full" style={{ width: '15%' }}></div>
-              </div>
-            </div>
-          </div>
+          <button type="button" onClick={add} disabled={!form.id || !form.name} className="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-bold disabled:opacity-50">
+            Simpan Cabang
+          </button>
         </div>
-
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
-            <h3 className="font-semibold text-gray-800">Recent Inter-Branch Transfers</h3>
-          </div>
-          <div className="divide-y divide-gray-100">
-             <div className="p-4 hover:bg-gray-50 cursor-pointer">
-                <div className="flex justify-between items-center mb-1">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 bg-orange-100 text-orange-800 text-[10px] font-bold rounded uppercase">Requested</span>
-                    <span className="text-sm font-semibold text-gray-900">PAT-002 (John Doe)</span>
-                  </div>
-                  <span className="text-xs text-gray-500">2h ago</span>
-                </div>
-                <div className="flex items-center gap-3 mt-2 text-sm text-gray-600">
-                   <div className="flex items-center gap-1"><MapPin size={14}/> MYITARU Bekasi</div>
-                   <ArrowRightLeft size={14} className="text-gray-400"/>
-                   <div className="flex items-center gap-1 font-medium text-indigo-700"><MapPin size={14}/> MYITARU Pusat Jakarta</div>
-                </div>
-                <p className="text-xs text-gray-500 mt-2 italic">Fasilitas ICU penuh, rujukan darurat.</p>
-             </div>
-             
-             <div className="p-4 hover:bg-gray-50 cursor-pointer">
-                <div className="flex justify-between items-center mb-1">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 bg-green-100 text-green-800 text-[10px] font-bold rounded uppercase">Completed</span>
-                    <span className="text-sm font-semibold text-gray-900">PAT-001 (Jane Smith)</span>
-                  </div>
-                  <span className="text-xs text-gray-500">Aug 01</span>
-                </div>
-                <div className="flex items-center gap-3 mt-2 text-sm text-gray-600">
-                   <div className="flex items-center gap-1"><MapPin size={14}/> Cabang Bandung</div>
-                   <ArrowRightLeft size={14} className="text-gray-400"/>
-                   <div className="flex items-center gap-1 font-medium text-indigo-700"><MapPin size={14}/> MYITARU Pusat Jakarta</div>
-                </div>
-             </div>
-          </div>
-        </div>
-      </div>
+      )}
     </div>
   );
 }
 
-function FacilityManagementTab() {
-  return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-         <h2 className="text-lg font-semibold text-gray-900">Registered Facilities</h2>
-         <button className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 flex items-center gap-2">
-            <Building2 size={16} /> Add Branch
-         </button>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-         {/* Card Pusat */}
-         <div className="bg-white border border-indigo-200 rounded-xl shadow-sm overflow-hidden relative">
-            <div className="absolute top-0 right-0 bg-indigo-600 text-white text-[10px] font-bold px-3 py-1 rounded-bl-lg uppercase">HQ / Pusat</div>
-            <div className="p-5">
-               <h3 className="font-bold text-gray-900 text-lg mt-2">MYITARU Pusat Jakarta</h3>
-               <p className="text-sm text-gray-500 font-mono mt-1">HQ-JKT (FAC-001)</p>
-               
-               <div className="mt-4 space-y-2 text-sm">
-                  <div className="flex items-center gap-2 text-gray-600">
-                     <MapPin size={16} /> Jakarta Selatan, DKI Jakarta
-                  </div>
-                  <div className="flex items-center gap-2 text-gray-600">
-                     <BedDouble size={16} /> 500 Bed Capacity
-                  </div>
-                  <div className="flex items-center gap-2 text-gray-600">
-                     <Users size={16} /> 150 Active Staff
-                  </div>
-               </div>
-
-               <div className="mt-6 flex gap-2">
-                  <button className="flex-1 bg-gray-50 border border-gray-200 text-gray-700 py-1.5 rounded-lg text-sm font-medium hover:bg-gray-100 transition-colors">Config</button>
-                  <button className="flex-1 bg-indigo-50 border border-indigo-200 text-indigo-700 py-1.5 rounded-lg text-sm font-medium hover:bg-indigo-100 transition-colors">Manage</button>
-               </div>
-            </div>
-         </div>
-
-         {/* Card Cabang */}
-         <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden relative">
-            <div className="absolute top-0 right-0 bg-blue-500 text-white text-[10px] font-bold px-3 py-1 rounded-bl-lg uppercase">Cabang</div>
-            <div className="p-5">
-               <h3 className="font-bold text-gray-900 text-lg mt-2">Klinik Cabang Bandung</h3>
-               <p className="text-sm text-gray-500 font-mono mt-1">BR-BDG (FAC-002)</p>
-               
-               <div className="mt-4 space-y-2 text-sm">
-                  <div className="flex items-center gap-2 text-gray-600">
-                     <MapPin size={16} /> Kota Bandung, Jawa Barat
-                  </div>
-                  <div className="flex items-center gap-2 text-gray-600">
-                     <BedDouble size={16} /> 200 Bed Capacity
-                  </div>
-                  <div className="flex items-center gap-2 text-gray-600">
-                     <Users size={16} /> 85 Active Staff
-                  </div>
-               </div>
-
-               <div className="mt-6 flex gap-2">
-                  <button className="flex-1 bg-gray-50 border border-gray-200 text-gray-700 py-1.5 rounded-lg text-sm font-medium hover:bg-gray-100 transition-colors">Config</button>
-                  <button className="flex-1 bg-indigo-50 border border-indigo-200 text-indigo-700 py-1.5 rounded-lg text-sm font-medium hover:bg-indigo-100 transition-colors">Manage</button>
-               </div>
-            </div>
-         </div>
-
-         {/* Card Klinik */}
-         <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden relative">
-            <div className="absolute top-0 right-0 bg-teal-500 text-white text-[10px] font-bold px-3 py-1 rounded-bl-lg uppercase">Klinik</div>
-            <div className="p-5">
-               <h3 className="font-bold text-gray-900 text-lg mt-2">MYITARU Bekasi</h3>
-               <p className="text-sm text-gray-500 font-mono mt-1">CL-BKS (FAC-003)</p>
-               
-               <div className="mt-4 space-y-2 text-sm">
-                  <div className="flex items-center gap-2 text-gray-600">
-                     <MapPin size={16} /> Kota Bekasi, Jawa Barat
-                  </div>
-                  <div className="flex items-center gap-2 text-gray-600">
-                     <BedDouble size={16} /> 0 Bed (Outpatient only)
-                  </div>
-                  <div className="flex items-center gap-2 text-gray-600">
-                     <Users size={16} /> 12 Active Staff
-                  </div>
-               </div>
-
-               <div className="mt-6 flex gap-2">
-                  <button className="flex-1 bg-gray-50 border border-gray-200 text-gray-700 py-1.5 rounded-lg text-sm font-medium hover:bg-gray-100 transition-colors">Config</button>
-                  <button className="flex-1 bg-indigo-50 border border-indigo-200 text-indigo-700 py-1.5 rounded-lg text-sm font-medium hover:bg-indigo-100 transition-colors">Manage</button>
-               </div>
-            </div>
-         </div>
-      </div>
-    </div>
-  );
+interface AptRow {
+  id: string;
+  pasien_nama: string;
+  no_rm: string;
+  poli: string;
+  tanggal: string;
+  nomor_antrian: string;
+  status: string;
+  cabang_id?: string;
+  riwayat_cabang?: Array<{ dari: string; ke: string; alasan: string; oleh: string; pada: string }>;
 }
 
-function PatientTransferTab() {
+/** Pindahkan janji temu pasien ke cabang lain (mis. poli penuh, alat tidak tersedia). */
+function TransferTab() {
+  const { branches } = useBranches();
+  const [apts, setApts] = useState<AptRow[]>([]);
+  const [sel, setSel] = useState({ appointment_id: '', ke_cabang: '', alasan: '' });
+  const [msg, setMsg] = useState('');
+  const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+
+  const load = useCallback(async () => {
+    const { ok, data } = await api<{ data: AptRow[] }>(`/api/v1/appointments?tanggal=${today}`);
+    if (ok) setApts((data.data || []).filter((a) => a.status !== 'Selesai' && a.status !== 'Dibatalkan'));
+  }, [today]);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const name = (id?: string) => branches.find((b) => b.id === (id || 'MYI-JKT'))?.name || id || 'MYI-JKT';
+  const submit = async () => {
+    const { ok, data } = await api('/api/v1/branches/transfer', 'POST', sel);
+    setMsg(ok ? 'Pasien berhasil dipindahkan.' : data.message || 'Gagal memindahkan.');
+    if (ok) setSel({ appointment_id: '', ke_cabang: '', alasan: '' });
+    load();
+  };
+
   return (
-    <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-      <div className="p-4 border-b border-gray-200 flex flex-col sm:flex-row justify-between gap-4 bg-gray-50">
-        <div className="flex gap-2">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
-            <input type="text" placeholder="Search transfer ID, Patient..." className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm w-full sm:w-64" />
-          </div>
-          <select className="border border-gray-300 rounded-lg text-sm px-3">
-            <option>All Status</option>
-            <option>Requested</option>
-            <option>Accepted</option>
-            <option>In Transit</option>
-            <option>Completed</option>
+    <div className="space-y-4">
+      <div className="rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-2">
+        <p className="font-bold text-gray-900 dark:text-white">Pindahkan antrean hari ini ke cabang lain</p>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+          <select className={input} value={sel.appointment_id} onChange={(e) => setSel({ ...sel, appointment_id: e.target.value })}>
+            <option value="">Pilih pasien / antrean…</option>
+            {apts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.nomor_antrian} · {a.pasien_nama} · {a.poli} ({name(a.cabang_id)})
+              </option>
+            ))}
           </select>
+          <select className={input} value={sel.ke_cabang} onChange={(e) => setSel({ ...sel, ke_cabang: e.target.value })}>
+            <option value="">Cabang tujuan…</option>
+            {branches.filter((b) => b.aktif).map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+          <input className={input} placeholder="Alasan (mis. alat CT scan tersedia di cabang tujuan)" value={sel.alasan} onChange={(e) => setSel({ ...sel, alasan: e.target.value })} />
         </div>
-        <button className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 flex items-center gap-2">
-          <Ambulance size={16} /> New Transfer Request
+        <button type="button" onClick={submit} disabled={!sel.appointment_id || !sel.ke_cabang} className="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-bold disabled:opacity-50">
+          Pindahkan
         </button>
+        {msg && <p className="text-sm text-indigo-700 dark:text-indigo-300">{msg}</p>}
       </div>
-      
-      <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Transfer ID & Time</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Patient</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Route</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Reason</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Action</th>
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
-            <tr>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <div className="text-sm font-bold text-indigo-700">TRF-002</div>
-                <div className="text-xs text-gray-500 mt-1">2026-08-05 09:00</div>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <div className="text-sm font-medium text-gray-900">John Doe</div>
-                <div className="text-xs text-gray-500">RM-BKS-0012</div>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="text-gray-600">MYITARU Bekasi</span>
-                  <ArrowRightLeft size={14} className="text-gray-400" />
-                  <span className="font-semibold text-gray-900">Pusat Jakarta</span>
-                </div>
-              </td>
-              <td className="px-6 py-4">
-                <div className="text-sm text-gray-900 line-clamp-1 max-w-[200px]">Fasilitas ICU penuh</div>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <span className="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-orange-100 text-orange-800">Requested</span>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                <button className="text-indigo-600 hover:text-indigo-900 mr-3">Review</button>
-                <button className="text-green-600 hover:text-green-900">Accept</button>
-              </td>
-            </tr>
-            <tr>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <div className="text-sm font-bold text-gray-700">TRF-001</div>
-                <div className="text-xs text-gray-500 mt-1">2026-08-01 10:00</div>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <div className="text-sm font-medium text-gray-900">Jane Smith</div>
-                <div className="text-xs text-gray-500">RM-BDG-0045</div>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="text-gray-600">Cabang Bandung</span>
-                  <ArrowRightLeft size={14} className="text-gray-400" />
-                  <span className="font-semibold text-gray-900">Pusat Jakarta</span>
-                </div>
-              </td>
-              <td className="px-6 py-4">
-                <div className="text-sm text-gray-900 line-clamp-1 max-w-[200px]">Rujukan spesialis jantung</div>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <span className="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Completed</span>
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                <button className="text-gray-500 hover:text-gray-900">Handover Doc</button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+      <div className="rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
+        <p className="font-bold text-gray-900 dark:text-white mb-2">Riwayat pemindahan hari ini</p>
+        {apts.filter((a) => a.riwayat_cabang?.length).length === 0 ? (
+          <p className="text-sm text-gray-500">Belum ada pemindahan.</p>
+        ) : (
+          <ul className="space-y-1.5 text-sm">
+            {apts
+              .filter((a) => a.riwayat_cabang?.length)
+              .flatMap((a) => (a.riwayat_cabang || []).map((r, i) => ({ a, r, i })))
+              .map(({ a, r, i }) => (
+                <li key={`${a.id}-${i}`} className="text-gray-700 dark:text-gray-300">
+                  <strong>{a.nomor_antrian}</strong> {a.pasien_nama}: {name(r.dari)} → {name(r.ke)} · {r.alasan} · {r.oleh}
+                </li>
+              ))}
+          </ul>
+        )}
       </div>
     </div>
   );
 }
 
-function ConsolidatedReportsTab() {
+/** Laporan konsolidasi 7 hari per cabang (dari data kunjungan sistem). */
+function ReportsTab() {
+  const { data, error } = useCommandCenter('ALL', 60000);
+  if (error) return <p className="text-sm text-rose-600">{error}</p>;
+  if (!data) return <p className="text-sm text-gray-500">Memuat…</p>;
+  const days = data.per_cabang[0]?.tren_7_hari.map((t) => t.tanggal) || [];
+  const total = (idx: number) => data.per_cabang.reduce((s, b) => s + (b.tren_7_hari[idx]?.kunjungan || 0), 0);
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-       <div className="lg:col-span-1 bg-white border border-gray-200 rounded-xl p-4 shadow-sm h-fit">
-         <h3 className="font-bold text-gray-900 mb-4 px-2">Report Types</h3>
-         <div className="space-y-1">
-            <div className="px-4 py-2 text-sm bg-indigo-50 text-indigo-700 font-medium rounded-lg cursor-pointer flex items-center gap-2">
-               <Users size={16}/> Kunjungan (Visits)
-            </div>
-            <div className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-50 rounded-lg cursor-pointer flex items-center gap-2">
-               <FileBarChart2 size={16}/> Pendapatan (Revenue)
-            </div>
-            <div className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-50 rounded-lg cursor-pointer flex items-center gap-2">
-               <Activity size={16}/> Quality Metrics
-            </div>
-         </div>
-       </div>
-
-       <div className="lg:col-span-3 bg-white border border-gray-200 rounded-xl shadow-sm p-6">
-         <div className="flex justify-between items-start mb-6">
-            <div>
-               <h2 className="text-2xl font-bold text-gray-900">Laporan Konsolidasi Kunjungan</h2>
-               <p className="text-sm text-gray-500 mt-1">Periode: Juli 2026 • All Branches</p>
-            </div>
-            <button className="border border-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 hover:bg-gray-50">
-               <Download size={16}/> Export PDF
-            </button>
-         </div>
-
-         <div className="grid grid-cols-3 gap-4 mb-8">
-            <div className="bg-indigo-50 rounded-lg p-4">
-               <p className="text-indigo-900 text-sm font-medium">Total Kunjungan (Global)</p>
-               <p className="text-3xl font-bold text-indigo-700 mt-1">12,500</p>
-            </div>
-            <div className="bg-green-50 rounded-lg p-4">
-               <p className="text-green-900 text-sm font-medium">MYITARU Pusat Jakarta</p>
-               <p className="text-2xl font-bold text-green-700 mt-1">8,000</p>
-               <p className="text-xs text-green-600 mt-1">64% of total</p>
-            </div>
-            <div className="bg-blue-50 rounded-lg p-4">
-               <p className="text-blue-900 text-sm font-medium">Klinik Cabang & Klinik</p>
-               <p className="text-2xl font-bold text-blue-700 mt-1">4,500</p>
-               <p className="text-xs text-blue-600 mt-1">36% of total</p>
-            </div>
-         </div>
-
-         <div>
-            <h4 className="font-semibold text-gray-900 mb-4">Breakdown by Facility</h4>
-            <div className="space-y-4">
-               <div className="flex items-center gap-4">
-                  <div className="w-48 text-sm font-medium text-gray-700">Pusat Jakarta</div>
-                  <div className="flex-1 bg-gray-100 rounded-full h-4 relative">
-                     <div className="bg-indigo-500 h-4 rounded-full" style={{ width: '64%' }}></div>
-                  </div>
-                  <div className="w-16 text-right text-sm font-bold">8,000</div>
-               </div>
-               <div className="flex items-center gap-4">
-                  <div className="w-48 text-sm font-medium text-gray-700">Cabang Bandung</div>
-                  <div className="flex-1 bg-gray-100 rounded-full h-4 relative">
-                     <div className="bg-blue-500 h-4 rounded-full" style={{ width: '28%' }}></div>
-                  </div>
-                  <div className="w-16 text-right text-sm font-bold">3,500</div>
-               </div>
-               <div className="flex items-center gap-4">
-                  <div className="w-48 text-sm font-medium text-gray-700">MYITARU Bekasi</div>
-                  <div className="flex-1 bg-gray-100 rounded-full h-4 relative">
-                     <div className="bg-teal-500 h-4 rounded-full" style={{ width: '8%' }}></div>
-                  </div>
-                  <div className="w-16 text-right text-sm font-bold">1,000</div>
-               </div>
-            </div>
-         </div>
-       </div>
+    <div className="rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 overflow-x-auto">
+      <table className="w-full text-sm min-w-[720px]">
+        <thead className="text-xs text-gray-500 border-b border-gray-200 dark:border-slate-700">
+          <tr>
+            <th className="p-3 text-left">Cabang</th>
+            {days.map((d) => (
+              <th key={d} className="p-3 text-right font-mono">
+                {d.slice(5)}
+              </th>
+            ))}
+            <th className="p-3 text-right">Total 7 hari</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.per_cabang.map((b) => (
+            <tr key={b.id} className="border-b border-gray-100 dark:border-slate-700/60">
+              <td className="p-3 font-semibold text-gray-900 dark:text-white">{b.name}</td>
+              {b.tren_7_hari.map((t) => (
+                <td key={t.tanggal} className="p-3 text-right tabular-nums">
+                  {t.kunjungan}
+                </td>
+              ))}
+              <td className="p-3 text-right tabular-nums font-bold">{b.tren_7_hari.reduce((s, t) => s + t.kunjungan, 0)}</td>
+            </tr>
+          ))}
+          <tr className="font-bold">
+            <td className="p-3">Semua cabang</td>
+            {days.map((d, i) => (
+              <td key={d} className="p-3 text-right tabular-nums">
+                {total(i)}
+              </td>
+            ))}
+            <td className="p-3 text-right tabular-nums">{days.reduce((s, _d, i) => s + total(i), 0)}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="text-[11px] text-gray-500 p-3">Jumlah kunjungan (tanpa yang dibatalkan) per tanggal kunjungan, dari data antrean sistem.</p>
     </div>
   );
 }

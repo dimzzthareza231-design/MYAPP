@@ -46,6 +46,7 @@ export const PATIENT_SCHEMA: string[] = [
     sumber TEXT,
     checked_in_at TEXT,
     checked_in_by TEXT,
+    cabang_id TEXT,
     created_at TEXT,
     updated_at TEXT NOT NULL,
     row_hash TEXT NOT NULL
@@ -129,6 +130,7 @@ export const PATIENT_MIGRATIONS: string[] = [
   'ALTER TABLE janji_temu ADD COLUMN sumber TEXT',
   'ALTER TABLE janji_temu ADD COLUMN checked_in_at TEXT',
   'ALTER TABLE janji_temu ADD COLUMN checked_in_by TEXT',
+  'ALTER TABLE janji_temu ADD COLUMN cabang_id TEXT',
 ];
 
 type Row = Record<string, string | number | null>;

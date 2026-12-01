@@ -3,6 +3,7 @@ import type express from 'express';
 import { qrPng } from './qrPng';
 import { verifyTurnstile, clientIp } from './turnstile';
 import { registerPatientAccountRoutes } from './patientAccountRoutes';
+import { resolveBranchId } from './branchRoutes';
 import { persistMap } from './persistence';
 import { sendWhatsApp, bookingMessage, billingMessage, normalizeWhatsAppNumber, type WhatsAppResult } from './whatsapp';
 import { makeVerificationCode, verifyVerificationCode, buildVerifyUrl } from '../utils/qr';
@@ -54,6 +55,9 @@ export interface ServerAppointmentRecord {
   sumber?: 'online' | 'loket';
   checked_in_at?: string;
   checked_in_by?: string;
+  /** Kode cabang (kosong = cabang utama). */
+  cabang_id?: string;
+  riwayat_cabang?: Array<{ dari: string; ke: string; alasan: string; oleh: string; pada: string }>;
   created_at: string;
 }
 
@@ -657,6 +661,7 @@ export function registerPatientPortalRoutes(
   registerPatientAccountRoutes(app, {
     patientsStore,
     appointmentsStore,
+    bedsStore,
     billingSnapshots,
     resolveSession: resolveSessionFromReq,
     issueSession,
@@ -1077,8 +1082,14 @@ export function registerPatientPortalRoutes(
         penjamin,
         keluhan,
         google_email,
-        turnstileToken
+        turnstileToken,
+        cabang_id
       } = req.body || {};
+
+      const cabangId = resolveBranchId(cabang_id);
+      if (!cabangId) {
+        return res.status(400).json({ success: false, message: 'Cabang tujuan tidak valid atau sedang tidak aktif.' });
+      }
 
       // Pasien yang sudah login (sesi sah untuk No. RM yang sama) tidak perlu captcha lagi.
       const activeSession = resolveSessionFromReq(req);
@@ -1192,6 +1203,7 @@ export function registerPatientPortalRoutes(
         tipe: 'Rawat Jalan',
         keluhan: keluhan ? String(keluhan).slice(0, 500) : undefined,
         sumber: 'online',
+        cabang_id: cabangId,
         created_at: new Date().toISOString()
       };
       appointmentsStore.unshift(newApt);

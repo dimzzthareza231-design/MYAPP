@@ -30,6 +30,7 @@ function appointmentView(a: ServerAppointmentRecord) {
     keluhan: a.keluhan || '',
     checked_in_at: a.checked_in_at || null,
     checked_in_by: a.checked_in_by || null,
+    cabang_id: a.cabang_id || 'MYI-JKT',
   };
 }
 
