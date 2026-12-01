@@ -272,50 +272,41 @@ export const getRoleById = (roleId: string): Role | undefined => {
   return ROLES.find(r => r.id === roleId);
 };
 
-// Helper: dapatkan custom permission override dari localStorage jika ada
-export const getCustomPermissions = (): Record<string, string[]> => {
-  try {
-    const saved = localStorage.getItem('simrs_role_custom_permissions');
-    return saved ? JSON.parse(saved) : {};
-  } catch (e) {
-    console.warn('Error reading custom role permissions:', e);
-    return {};
-  }
+// Override izin per role. Sumber kebenaran ada di server (D1, `/api/staff/permissions`);
+// di browser ini hanya cache yang diisi setelah login, di server diisi oleh rolePermissions.
+let customPermissions: Record<string, string[]> = {};
+
+export const getCustomPermissions = (): Record<string, string[]> => customPermissions;
+
+export const setCustomPermissions = (permissions: Record<string, string[]> | null | undefined) => {
+  customPermissions = permissions && typeof permissions === 'object' ? { ...permissions } : {};
 };
 
-// Helper: simpan custom permission override ke localStorage
-export const saveCustomPermissions = (permissions: Record<string, string[]>) => {
-  try {
-    localStorage.setItem('simrs_role_custom_permissions', JSON.stringify(permissions));
-  } catch (e) {
-    console.warn('Error saving custom role permissions:', e);
-  }
-};
-
-// Helper: cek apakah role memiliki akses ke modul tertentu
-export const hasModuleAccess = (roleId: string, moduleId: string): boolean => {
-  if (roleId === 'super_admin') return true;
-  if (COMMON_MODULES.includes(moduleId)) return true;
-
-  const custom = getCustomPermissions();
-  if (custom[roleId] && Array.isArray(custom[roleId])) {
-    const list = custom[roleId];
-    if (list.includes(moduleId)) return true;
-    for (const [canonical, aliases] of Object.entries(MODULE_ALIASES)) {
-      if (canonical === moduleId && aliases.some(a => list.includes(a))) return true;
-      if (aliases.includes(moduleId) && (list.includes(canonical) || aliases.some(a => list.includes(a)))) return true;
-    }
-  }
-
-  const role = getRoleById(roleId);
-  if (!role) return false;
-  if (role.moduleAccess.includes(moduleId)) return true;
-
+/** Apakah daftar modul `list` mencakup `moduleId` (termasuk lewat alias). */
+export const moduleListAllows = (list: readonly string[], moduleId: string): boolean => {
+  if (list.includes(moduleId)) return true;
   for (const [canonical, aliases] of Object.entries(MODULE_ALIASES)) {
-    if (canonical === moduleId && aliases.some(a => role.moduleAccess.includes(a))) return true;
-    if (aliases.includes(moduleId) && (role.moduleAccess.includes(canonical) || aliases.some(a => role.moduleAccess.includes(a)))) return true;
+    if (canonical === moduleId && aliases.some(a => list.includes(a))) return true;
+    if (aliases.includes(moduleId) && (list.includes(canonical) || aliases.some(a => list.includes(a)))) return true;
   }
-
   return false;
 };
 
+/** Daftar modul efektif role: override (bila ada) menggantikan bawaan. */
+export const effectiveModules = (roleId: string, overrides: Record<string, string[]> = customPermissions): string[] => {
+  const custom = overrides[roleId];
+  if (Array.isArray(custom)) return custom;
+  return getRoleById(roleId)?.moduleAccess ?? [];
+};
+
+// Helper: cek apakah role memiliki akses ke modul tertentu
+export const hasModuleAccess = (
+  roleId: string,
+  moduleId: string,
+  overrides: Record<string, string[]> = customPermissions,
+): boolean => {
+  if (roleId === 'super_admin') return true;
+  if (COMMON_MODULES.includes(moduleId)) return true;
+  if (!getRoleById(roleId)) return false;
+  return moduleListAllows(effectiveModules(roleId, overrides), moduleId);
+};

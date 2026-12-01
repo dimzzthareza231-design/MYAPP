@@ -17,7 +17,7 @@ import { doc, getDoc, setDoc, onSnapshot, collection, deleteDoc } from 'firebase
 import { auth, db, googleProvider, isFirebaseConfigured } from '../lib/firebase';
 import { stopModuleSync } from '../lib/moduleSync';
 import { logAuthAttempt } from '../lib/activityLogger';
-import { hasModuleAccess, getRoleById } from '../data/roles';
+import { hasModuleAccess, getRoleById, setCustomPermissions } from '../data/roles';
 import { type FacilityMode, isModuleAllowedInFacilityMode } from '../data/moduleRegistry';
 import { saveAuthSession, getAuthSession, clearAuthSession } from '../utils/sessionStore';
 import { installStaffFetch, startStaffSession, clearStaffToken, getStaffToken } from '../lib/staffSession';
@@ -786,13 +786,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setFirebaseUser(null);
   };
 
+  // Matriks izin role dimuat dari server setelah login (bukan localStorage).
+  const [permissionsVersion, setPermissionsVersion] = useState(0);
+  useEffect(() => {
+    const bump = () => setPermissionsVersion((v) => v + 1);
+    window.addEventListener('staff-permissions-changed', bump);
+    return () => window.removeEventListener('staff-permissions-changed', bump);
+  }, []);
+  useEffect(() => {
+    if (!currentUser || !getStaffToken()) {
+      setCustomPermissions({});
+      return;
+    }
+    let cancelled = false;
+    staffApi('/api/staff/permissions', 'GET')
+      .then((d) => {
+        if (cancelled) return;
+        setCustomPermissions(d.overrides);
+        setPermissionsVersion((v) => v + 1);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser?.id, currentUser?.roleId]);
+
   const hasAccess = useCallback(
     (moduleId: string): boolean => {
       if (!currentUser) return false;
       if (!isModuleAllowedInFacilityMode(moduleId, facilityMode)) return false;
       return hasModuleAccess(currentUser.roleId, moduleId);
     },
-    [currentUser, facilityMode]
+    // permissionsVersion: hitung ulang saat matriks izin dari server berubah
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentUser, facilityMode, permissionsVersion]
   );
 
   const addUser = async (userData: Omit<User, 'id' | 'dibuatPada' | 'password'> & { password: string }) => {

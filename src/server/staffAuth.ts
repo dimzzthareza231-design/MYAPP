@@ -11,7 +11,8 @@ import { createHmac, timingSafeEqual } from 'crypto';
 import type express from 'express';
 import { persistMap } from './persistence';
 import { STAFF_SEED } from './staffSeed';
-import { getRoleById } from '../data/roles';
+import { effectiveModules, getRoleById } from '../data/roles';
+import { checkApiPermission, permissionOverrides, resetRoleModules, setRoleModules } from './rolePermissions';
 
 export interface StaffSeed {
   id: string;
@@ -228,6 +229,15 @@ export function registerStaffAuth(app: express.Express, opts: { audit?: AuditFn 
     if (staff.roleId === 'viewer' && req.method !== 'GET') {
       return res.status(403).json({ success: false, message: 'Akun viewer hanya bisa membaca data.' });
     }
+    const denied = checkApiPermission(staff.roleId, req.method, req.path);
+    if (denied) {
+      return res.status(403).json({
+        success: false,
+        code: 'MODULE_FORBIDDEN',
+        modules: denied.modules,
+        message: `Role Anda tidak punya akses ke modul ${denied.modules.join(' / ')}.`,
+      });
+    }
     req.staff = staff;
     if (req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS') {
       res.on('finish', () =>
@@ -262,6 +272,39 @@ export function registerStaffAuth(app: express.Express, opts: { audit?: AuditFn 
     const { token, expiresAt } = issueStaffToken(who);
     return res.json({ success: true, token, expires_at: expiresAt, user: who, ...extra });
   };
+
+  // 1b. Matriks izin role (disimpan di server, menggantikan localStorage)
+  app.get('/api/staff/permissions', (req, res) => {
+    const s = authed(req, res);
+    if (!s) return;
+    const overrides = permissionOverrides();
+    res.json({ success: true, overrides, roleId: s.roleId, modules: effectiveModules(s.roleId, overrides) });
+  });
+
+  app.put('/api/staff/permissions/:roleId', (req, res) => {
+    const s = admin(req, res);
+    if (!s) return;
+    const result = setRoleModules(req.params.roleId, req.body?.modules);
+    if (!Array.isArray(result)) return res.status(result.status).json({ success: false, message: result.message });
+    audit?.({
+      user: `${s.nama} (${s.username})`, role: getRoleById(s.roleId)?.nama || s.roleId,
+      action: `PUT /api/staff/permissions/${req.params.roleId}`, module: 'Roles & Permissions', ip: ip(req),
+      status: 'SUCCESS', details: `${result.length} modul`,
+    });
+    res.json({ success: true, roleId: req.params.roleId, modules: result });
+  });
+
+  app.delete('/api/staff/permissions/:roleId', (req, res) => {
+    const s = admin(req, res);
+    if (!s) return;
+    const reset = resetRoleModules(req.params.roleId);
+    audit?.({
+      user: `${s.nama} (${s.username})`, role: getRoleById(s.roleId)?.nama || s.roleId,
+      action: `DELETE /api/staff/permissions/${req.params.roleId}`, module: 'Roles & Permissions', ip: ip(req),
+      status: 'SUCCESS', details: reset ? 'kembali ke bawaan' : 'tidak ada override',
+    });
+    res.json({ success: true, roleId: req.params.roleId, modules: effectiveModules(req.params.roleId, permissionOverrides()) });
+  });
 
   // 2. Login akun lokal
   app.post('/api/staff/session/password', async (req, res) => {
