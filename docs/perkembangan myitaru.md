@@ -1,6 +1,6 @@
 # Perkembangan MYITARU SIMK
 
-> Status per 2026-12-01 · main @ `7ac0813` (#64) · test 65 lulus (15 file) · semua fitur di bawah sudah live.
+> Status per 2026-12-01 · main @ `7ac0813` (#64) + P1 di PR #65 · test 68 lulus (16 file) · semua fitur di bawah sudah live.
 > Kirim file ini lagi ke sesi baru lalu pakai prompt di bagian **Lanjutkan** di paling bawah.
 
 ## 1. URL live & peta domain
@@ -84,7 +84,7 @@ Auth ke api.cloudflare.com disuntik oleh proxy sesi, jadi token dummy sudah cuku
 ## 6. Masalah diketahui & risiko (WAJIB perhatikan)
 1. **Rotasi token** yang pernah ditempel di chat: Fonnte, Xendit, aksita. Buat token baru lalu `wrangler secret put`.
 2. **Password demo** (admin123, rmik123, dst. di `staffSeed.ts`) harus diganti sebelum produksi nyata.
-3. **RBAC modul masih di sisi klien.** Izin custom dibaca dari localStorage, jadi API belum mengecek izin per modul (→ P1).
+3. ~~RBAC modul di sisi klien~~ → **selesai (P1)**. Sisa: API lintas modul (pasien, janji temu, check-in, dossier, AI klinis umum) cukup sesi staf valid; webhook pihak ketiga (mis. callback QRIS) masih terhalang gerbang staf, perlu jalur webhook bertanda tangan saat QRIS.
 4. Akun lama yang dibuat dari UI hanya tersimpan di localStorage dan harus dibuat ulang.
 5. Data bed belum punya field cabang, jadi semua bed terhitung di cabang utama.
 6. Halaman Multi-Branch hanya tampil di mode rumah sakit.
@@ -94,7 +94,7 @@ Auth ke api.cloudflare.com disuntik oleh proxy sesi, jadi token dummy sudah cuku
 ## 7. Rencana lanjutan (prioritas)
 | Kode | Pekerjaan | Butuh dari user |
 |---|---|---|
-| **P1** | RBAC per modul di server: simpan izin custom di D1, middleware cek izin di tiap route `/api/*`, UI izin baca dari server | – (bisa langsung) |
+| ~~P1~~ ✅ | RBAC per modul di server: `src/server/rolePermissions.ts` (`API_MODULE_RULES`, override di `inti.rolePermissions`), cek di gerbang `staffAuth.ts` (403 `MODULE_FORBIDDEN`), endpoint `GET/PUT/DELETE /api/staff/permissions[/:roleId]`, layar Roles & Permissions menyimpan ke server, `tests/rolePermissions.test.ts` | – |
 | **P2** | Sambungkan `Bridging/WAGatewayBridging.tsx`, tombol WA di `GenericModuleContent.tsx` dan push APAM di `Bridging/ApiGatewayBridging.tsx` ke bot Fonnte live (`src/server/whatsapp.ts`) | – (token sudah ada di secret) |
 | **QRIS** | Xendit QRIS + tagihan kasir di server: buat QR, terima webhook bayar, update `tagihan` | Secret key `xnd_development_…` + token verifikasi webhook |
 | **P3** | SatuSehat sandbox: bundle FHIR, IHS pasien & praktisi (`Bridging/SatuSehatBridging.tsx`) | Client ID + client secret + org ID sandbox |
@@ -116,6 +116,6 @@ Prinsip setiap integrasi:
 
 ## 9. Lanjutkan (tempel ke sesi baru)
 ```
-Baca "docs/perkembangan myitaru.md" di repo MYAPP. Lanjutkan dari bagian 7 mulai P1
-(RBAC per modul di server), lalu P2. Ikuti aturan di bagian 8. Laporan pakai caveman.
+Baca "docs/perkembangan myitaru.md" di repo MYAPP. P1 selesai. Lanjutkan dari bagian 7 mulai P2
+(WA gateway/APAM ke bot Fonnte live). Ikuti aturan di bagian 8. Laporan pakai caveman.
 ```

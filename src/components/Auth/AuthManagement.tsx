@@ -8,7 +8,7 @@ import toast from 'react-hot-toast';
 import { ActivityLogsTab } from './ActivityLogsTab';
 import { UserManagement } from './UserManagement';
 import { useAuth } from '../../contexts/AuthContext';
-import { ROLES, getRoleById, COMMON_MODULES } from '../../data/roles';
+import { ROLES, getRoleById, COMMON_MODULES, getCustomPermissions, setCustomPermissions } from '../../data/roles';
 import { MODULE_REGISTRY, isModuleAllowedInFacilityMode } from '../../data/moduleRegistry';
 import { subscribeActivityLogs, ActivityLogEntry } from '../../lib/activityLogger';
 
@@ -151,13 +151,45 @@ function RolesTab() {
   const { facilityMode } = useAuth();
   const [selectedRoleId, setSelectedRoleId] = useState<string>('dokter');
   const [searchModule, setSearchModule] = useState('');
-  const [permissions, setPermissions] = useState<Record<string, string[]>>(() => {
+  const buildMatrix = (overrides: Record<string, string[]>) => {
     const initial: Record<string, string[]> = {};
     ROLES.forEach(r => {
-      initial[r.id] = [...r.moduleAccess];
+      initial[r.id] = [...(overrides[r.id] || r.moduleAccess)];
     });
     return initial;
-  });
+  };
+  const [permissions, setPermissions] = useState<Record<string, string[]>>(() => buildMatrix(getCustomPermissions()));
+  const [saving, setSaving] = useState(false);
+
+  // Muat matriks terbaru dari server (sumber kebenaran izin).
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/staff/permissions')
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        if (cancelled || !d?.overrides) return;
+        setCustomPermissions(d.overrides);
+        setPermissions(buildMatrix(d.overrides));
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  const applyServerResult = (roleId: string, modules: string[]) => {
+    setCustomPermissions({ ...getCustomPermissions(), [roleId]: modules });
+    window.dispatchEvent(new CustomEvent('staff-permissions-changed'));
+  };
+
+  const callPermissions = async (method: 'PUT' | 'DELETE', body?: unknown) => {
+    const res = await fetch(`/api/staff/permissions/${encodeURIComponent(selectedRoleId)}`, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data?.success === false) throw new Error(data?.message || `Gagal (HTTP ${res.status}).`);
+    return data as { modules: string[] };
+  };
 
   const selectedRole = ROLES.find(r => r.id === selectedRoleId) || ROLES[0];
   const activeRolePermissions = permissions[selectedRoleId] || [];
@@ -201,19 +233,40 @@ function RolesTab() {
     });
   };
 
-  const handleSave = () => {
-    // Hak akses ditegakkan server dari src/data/roles.ts; matriks ini hanya pratinjau.
-    toast.error(`Perubahan izin role [${selectedRole.nama}] belum bisa disimpan dari layar ini. Hak akses diatur di konfigurasi server (src/data/roles.ts).`);
+  const handleSave = async () => {
+    if (selectedRoleId === 'super_admin') {
+      toast.error('Super Admin selalu punya akses penuh.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const data = await callPermissions('PUT', { modules: activeRolePermissions });
+      applyServerResult(selectedRoleId, data.modules);
+      setPermissions(prev => ({ ...prev, [selectedRoleId]: data.modules }));
+      toast.success(`Izin role [${selectedRole.nama}] disimpan di server dan langsung berlaku.`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Gagal menyimpan izin.');
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleResetDefault = () => {
+  const handleResetDefault = async () => {
     const defaultRole = ROLES.find(r => r.id === selectedRoleId);
-    if (defaultRole) {
-      setPermissions(prev => ({
-        ...prev,
-        [selectedRoleId]: [...defaultRole.moduleAccess]
-      }));
+    if (!defaultRole) return;
+    setSaving(true);
+    try {
+      await callPermissions('DELETE');
+      const next = { ...getCustomPermissions() };
+      delete next[selectedRoleId];
+      setCustomPermissions(next);
+      window.dispatchEvent(new CustomEvent('staff-permissions-changed'));
+      setPermissions(prev => ({ ...prev, [selectedRoleId]: [...defaultRole.moduleAccess] }));
       toast.success(`Izin akses role [${defaultRole.nama}] dikembalikan ke standar bawaan.`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Gagal mengembalikan izin.');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -248,6 +301,7 @@ function RolesTab() {
           <div className="flex items-center gap-2">
             <button
               onClick={handleResetDefault}
+              disabled={saving}
               className="px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-xl transition-colors flex items-center gap-1.5"
             >
               <RefreshCw className="w-3.5 h-3.5" />
@@ -255,6 +309,7 @@ function RolesTab() {
             </button>
             <button
               onClick={handleSave}
+              disabled={saving}
               className="px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md shadow-indigo-600/20 transition-all flex items-center gap-1.5"
             >
               <Save className="w-3.5 h-3.5" />
@@ -416,6 +471,7 @@ function RolesTab() {
         <div className="mt-6 flex justify-end">
           <button
             onClick={handleSave}
+            disabled={saving}
             className="btn-primary flex items-center gap-2 px-6 py-2.5"
           >
             <Save className="w-4 h-4" />
