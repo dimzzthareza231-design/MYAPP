@@ -41,3 +41,17 @@ test('dengan secret asli, token kosong / ditolak / error jaringan = gagal', asyn
     delete process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY;
   }
 });
+
+test('domain db-* (web publik, inti, karyawan) diterima sebagai hostname sah', async () => {
+  process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY = '0x4AAAAAAA-real-secret';
+  const orig = globalThis.fetch;
+  try {
+    for (const hostname of ['db-publik.myitaru.my.id', 'db-inti.myitaru.my.id', 'db-karyawan.myitaru.my.id']) {
+      globalThis.fetch = (async () => new Response(JSON.stringify({ success: true, hostname, action: 'patient_booking' }))) as typeof fetch;
+      assert.equal((await verifyTurnstile('tok', undefined, 'patient_booking')).success, true, hostname);
+    }
+  } finally {
+    globalThis.fetch = orig;
+    delete process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY;
+  }
+});

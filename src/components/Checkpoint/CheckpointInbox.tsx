@@ -28,7 +28,9 @@ interface CheckpointItem {
   ai_generated: boolean;
   ai_model: string | null;
   edited_by_patient: boolean;
-  qa: Array<{ q: string; a: string }>;
+  qa?: Array<{ q: string; a: string }>;
+  resolution_action?: string | null;
+  report?: { kondisi: string; skala: number; efek_samping: string[]; catatan: string; ringkasan: string; alasan: string[]; tanggal_kunjungan: string; poli: string } | null;
 }
 
 const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '');
@@ -59,7 +61,7 @@ export default function CheckpointInbox() {
     return () => window.clearInterval(t);
   }, [load]);
 
-  const resolve = async (id: string, action: 'approve' | 'reject') => {
+  const resolve = async (id: string, action: 'approve' | 'reject' | 'kontrol' | 'edukasi' | 'selesai') => {
     setBusy(id);
     try {
       const res = await fetch(`/api/v1/checkpoints/${id}/resolve`, {
@@ -165,11 +167,28 @@ export default function CheckpointInbox() {
             </dl>
           )}
 
-          {c.qa.length > 0 && (
+          {c.report && (
+            <div className="space-y-1.5 text-sm">
+              <p className="text-slate-800 dark:text-slate-100">{c.report.ringkasan}</p>
+              <p className="text-xs text-slate-500">
+                Kondisi: <strong>{c.report.kondisi}</strong> · skala {c.report.skala}/10
+                {c.report.efek_samping.length ? ` · efek samping: ${c.report.efek_samping.join(', ')}` : ''}
+              </p>
+              {c.report.alasan.length > 0 && <p className="text-xs font-bold text-orange-700">Alasan eskalasi: {c.report.alasan.join('; ')}</p>}
+              {c.report.catatan && (
+                <details className="text-xs">
+                  <summary className="cursor-pointer text-sky-700 font-semibold">Catatan asli pasien</summary>
+                  <p className="mt-1 text-slate-700 dark:text-slate-300">{c.report.catatan}</p>
+                </details>
+              )}
+            </div>
+          )}
+
+          {(c.qa || []).length > 0 && (
             <details className="text-sm">
               <summary className="cursor-pointer text-sky-700 font-semibold">Jawaban asli pasien</summary>
               <ul className="mt-2 space-y-1 text-slate-700 dark:text-slate-300">
-                {c.qa.map((x, i) => (
+                {(c.qa || []).map((x, i) => (
                   <li key={i}>
                     <span className="text-slate-500">{x.q}</span> — {x.a || <em>tidak dijawab</em>}
                   </li>
@@ -183,9 +202,23 @@ export default function CheckpointInbox() {
               <input
                 value={notes[c.id] || ''}
                 onChange={(e) => setNotes((n) => ({ ...n, [c.id]: e.target.value }))}
-                placeholder="Catatan tinjauan (opsional)"
+                placeholder={c.type === 'post_visit_report' ? 'Catatan untuk pasien (wajib untuk kontrol/edukasi, dikirim via WhatsApp)' : 'Catatan tinjauan (opsional)'}
                 className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm"
               />
+{c.type === 'post_visit_report' ? (
+                <>
+                  <button type="button" disabled={busy === c.id} onClick={() => resolve(c.id, 'kontrol')} className="px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold disabled:opacity-60">
+                    Jadwalkan Kontrol
+                  </button>
+                  <button type="button" disabled={busy === c.id} onClick={() => resolve(c.id, 'edukasi')} className="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold disabled:opacity-60">
+                    Beri Catatan Edukasi
+                  </button>
+                  <button type="button" disabled={busy === c.id} onClick={() => resolve(c.id, 'selesai')} className="px-3 py-2 rounded-lg border border-emerald-400 text-emerald-700 text-sm font-bold disabled:opacity-60">
+                    Selesai Dipantau
+                  </button>
+                </>
+              ) : (
+                <>
               <button
                 type="button"
                 disabled={busy === c.id}
@@ -202,10 +235,12 @@ export default function CheckpointInbox() {
               >
                 <XCircle className="w-4 h-4" /> Tidak Relevan
               </button>
+                </>
+              )}
             </div>
           ) : (
             <p className="text-xs text-slate-500">
-              {c.status === 'ditinjau' ? '✓ Ditinjau' : '✕ Ditandai tidak relevan'} oleh {c.resolved_by} · {fmt(c.resolved_at)}
+              {c.status === 'ditolak' ? '✕ Ditandai tidak relevan' : c.resolution_action === 'kontrol' ? '📅 Dijadwalkan kontrol' : c.resolution_action === 'edukasi' ? '📘 Edukasi dikirim' : '✓ Ditinjau'} oleh {c.resolved_by} · {fmt(c.resolved_at)}
               {c.resolution_note ? ` — "${c.resolution_note}"` : ''}
             </p>
           )}

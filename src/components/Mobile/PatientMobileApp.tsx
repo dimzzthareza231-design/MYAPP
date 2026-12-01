@@ -54,6 +54,7 @@ import { PatientProfileCard } from './patient/PatientProfileCard';
 import { AppointmentHistory } from './patient/AppointmentHistory';
 import { BillingHistory } from './patient/BillingHistory';
 import { SendDocumentButton } from './patient/SendDocumentButton';
+import { RecoveryCenter } from './patient/RecoveryCenter';
 import { getPublicPoliklinik, getPublicDoctors } from '../../data/hospitalPublicCatalog';
 import { PWAInstallButton } from '../PWA/PWAInstallButton';
 import { BrandLogo } from '../Common/BrandLogo';
@@ -1501,6 +1502,7 @@ export const PatientMobileApp: React.FC = () => {
                 </div>
               </div>
             </div>
+            <RecoveryCenter token={token} />
           </motion.section>
         )}
 

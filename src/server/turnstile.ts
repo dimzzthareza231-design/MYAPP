@@ -27,6 +27,9 @@ const DEFAULT_HOSTNAMES = [
   'www.myitaru.my.id',
   'app.myitaru.my.id',
   'karyawan.myitaru.my.id',
+  'db-publik.myitaru.my.id',
+  'db-inti.myitaru.my.id',
+  'db-karyawan.myitaru.my.id',
 ];
 
 export function turnstileHostnames(): Set<string> {

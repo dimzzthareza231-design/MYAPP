@@ -5,6 +5,7 @@ import '../../server';
 import { isAllowed, siteOf } from './access';
 import { configurePersistence, syncFromDb, flushToDb, persistenceEnabled } from '../../src/server/persistence';
 import { configurePatientRegistry, flushPatientRegistry } from '../../src/server/patientRegistry';
+import { runDueReminders } from '../../src/server/recoveryRoutes';
 
 const api = httpServerHandler({ port: 3000 });
 
@@ -85,6 +86,17 @@ async function handleApi(req: Request, env: Env, ctx: ExecutionContext): Promise
 }
 
 export default {
+  // Cron tiap 10 menit: kirim pengingat minum obat yang jatuh tempo (WhatsApp)
+  async scheduled(_event: unknown, env: Env, ctx: ExecutionContext) {
+    configurePersistence({ inti: env.DB_INTI, publik: env.DB_PUBLIK, karyawan: env.DB_KARYAWAN });
+    configurePatientRegistry(env.DB_PASIEN);
+    if (!persistenceEnabled()) return;
+    await syncFromDb();
+    const result = await runDueReminders();
+    if (result.sent || result.skipped) console.log('[pengingat-obat]', result);
+    ctx.waitUntil(flushToDb().then(() => flushPatientRegistry()).catch((err) => console.error('[pengingat-obat] simpan gagal:', err)));
+  },
+
   async fetch(req: Request, env: Env, ctx: ExecutionContext) {
     const url = new URL(req.url);
     if (url.hostname === 'www.myitaru.my.id') {
