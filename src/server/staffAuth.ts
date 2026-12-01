@@ -201,14 +201,6 @@ export function staffFromRequest(req: express.Request): StaffIdentity | null {
   return verifyStaffToken(Array.isArray(raw) ? raw[0] : raw);
 }
 
-/** Tolak permintaan tanpa peran yang diizinkan (dipakai di rute tertentu). */
-export function requireRole(...roles: string[]) {
-  return (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    if (req.staff && (roles.includes(req.staff.roleId) || ADMIN_ROLES.includes(req.staff.roleId))) return next();
-    return res.status(403).json({ success: false, message: 'Peran Anda tidak diizinkan untuk tindakan ini.' });
-  };
-}
-
 type AuditFn = (entry: {
   user: string;
   role: string;

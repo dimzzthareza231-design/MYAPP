@@ -36,15 +36,6 @@ export function saveConfigFromButton(button: Element, key: string): number {
   }
 }
 
-/** Waktu simpan terakhir (ISO) atau null. */
-export function configSavedAt(key: string): string | null {
-  try {
-    return JSON.parse(localStorage.getItem(PREFIX + key) || 'null')?.savedAt ?? null;
-  } catch {
-    return null;
-  }
-}
-
 const restored = new WeakSet<Element>();
 
 /**

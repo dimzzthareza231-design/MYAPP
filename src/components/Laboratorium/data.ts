@@ -1,7 +1,7 @@
 import { makeVerificationCode } from '../../utils/qr';
 import { 
   LabCatalogTest, AnalyzerMachine, LeveyJenningsPoint, 
-  BloodBankStock, CrossmatchOrder, LabOrder, LabParameterResult
+  BloodBankStock, CrossmatchOrder, LabOrder
 } from './types';
 
 // ==========================================
@@ -593,54 +593,6 @@ export const CROSSMATCH_ORDERS_INITIAL: CrossmatchOrder[] = [
 ];
 
 export const CROSSMATCH_ORDERS_MOCK = CROSSMATCH_ORDERS_INITIAL;
-
-// ==========================================
-// 5. TEMPLATE EKSPERTISE DOKTER SP.PK
-// ==========================================
-export const TEMPLATE_EKSPERTISE_SP_PK = [
-  {
-    id: 'TPL-HEM-NORMAL',
-    nama: 'Hematologi Rutin Dalam Batas Normal',
-    kategori: 'Hematologi',
-    interpretasi: 'Hasil pemeriksaan hematologi rutin menunjukkan kadar Hemoglobin, Leukosit, Hematokrit, Indeks Eritrosit, dan Trombosit dalam batas nilai rujukan normal.',
-    saran: 'Korelasikan dengan gambaran klinis pasien. Kontrol berkala sesuai indikasi.'
-  },
-  {
-    id: 'TPL-HEM-DHF',
-    nama: 'Kecurigaan Infeksi Dengue (DHF Stage)',
-    kategori: 'Hematologi & Imunologi',
-    interpretasi: 'Ditemukan Trombositopenia progresif disertai peningkatan Hematokrit (hemokonsentrasi) dan Leukopenia relatif. Hasil NS1 Ag Positif mengonfirmasi infeksi virus Dengue fase akut.',
-    saran: 'Saran: Monitor tanda vital, cairan parenteral, dan evaluasi ulang Hematologi Rutin serial setiap 12-24 jam untuk memantau risiko kebocoran plasma.'
-  },
-  {
-    id: 'TPL-HEM-ANEMIA',
-    nama: 'Anemia Mikrositik Hipokromik',
-    kategori: 'Hematologi',
-    interpretasi: 'Kadar Hemoglobin dan Hematokrit menurun bermakna dengan penurunan MCV (< 80 fL) dan MCH (< 27 pg), sesuai dengan gambaran Anemia Mikrositik Hipokromik.',
-    saran: 'Saran: Pemeriksaan Profil Besi (Serum Iron, TIBC, Ferritin Serum) untuk membedakan Anemia Defisiensi Besi atau Thalassemia Trait.'
-  },
-  {
-    id: 'TPL-KIM-CKD',
-    nama: 'Gangguan Fungsi Ginjal (Azotemia / CKD)',
-    kategori: 'Kimia Klinik',
-    interpretasi: 'Peningkatan kadar Ureum dan Kreatinin serum dengan penurunan eGFR (< 60 mL/min/1.73m²), menunjukkan adanya penurunan fungsi filtrasi glomerulus.',
-    saran: 'Saran: Evaluasi elektrolit, urinalisis proteinuria kuantitatif, dan USG Ginjal untuk melihat diferensiasi kortikomedular.'
-  },
-  {
-    id: 'TPL-KIM-HEPATITIS',
-    nama: 'Kerusakan Hepatoseluler Akut (Transaminitis)',
-    kategori: 'Kimia Klinik',
-    interpretasi: 'Peningkatan enzim transaminase hati (SGOT dan SGPT > 3x batas atas normal) disertai hiperbilirubinemia direk, menunjukkan adanya cedera sel hepar aktif.',
-    saran: 'Saran: Evaluasi serologi viral hepatitis (Anti-HAV IgM, HBsAg, Anti-HCV) dan USG Abdomen Hepatobilier.'
-  },
-  {
-    id: 'TPL-ACS-CARDIAC',
-    nama: 'Sindrom Koroner Akut (Peningkatan Cardiac Troponin)',
-    kategori: 'Imunoserologi & Kardiak',
-    interpretasi: 'Kadar High-Sensitivity Troponin I meningkat signifikan melampaui batas persentil ke-99 (Positif), mengindikasikan adanya cedera/nekrosis miokard akut.',
-    saran: 'NILAI KRITIS: Segera laporkan ke DPJP Jantung / IGD untuk evaluasi EKG serial dan penatalaksanaan ACS/NSTEMI sesuai protokol.'
-  }
-];
 
 // ==========================================
 // 6. INITIAL LAB ORDERS DATA GENERATION

@@ -5,7 +5,6 @@ import {
   DrugReconciliation, 
   DrugReturn, 
   PurchaseOrderDefecta, 
-  SipnapLogItem,
   DefectaItem
 } from './types';
 
@@ -1070,56 +1069,6 @@ export const INITIAL_PO_MOCK: PurchaseOrderDefecta[] = [
     petugas_pembuat: 'Apt. Budi Santoso, S.Farm',
     apoteker_penanggung_jawab: 'Apt. Dimas Alifia, S.Farm., M.Clin.Pharm',
     sipa_apoteker: 'SIPA.19940826/SIPA-Klinik/2023'
-  }
-];
-
-// =========================================================================
-// 7. INITIAL SIPNAP REGISTER LOG (NARKOTIKA & PSIKOTROPIKA KEMENKES)
-// =========================================================================
-export const INITIAL_SIPNAP_LOGS: SipnapLogItem[] = [
-  {
-    id: 'SIP-2026-001',
-    tanggal: '2026-08-24',
-    kode_obat: 'MED-008',
-    nama_obat: 'Morphine HCl 10 mg/mL Injeksi Ampul',
-    golongan: 'Narkotika',
-    bentuk_sediaan: 'Ampul Injeksi 1 mL',
-    kekuatan: '10 mg/mL',
-    satuan: 'Ampul',
-    no_batch: 'MOR-KF-2601',
-    jenis_transaksi: 'Pengeluaran Resep Pasien',
-    no_dokumen: 'RSP-OK-0792',
-    nama_pihak_terkait: 'Tn. Ridwan Fauzi',
-    no_rm_atau_sipa: 'RM-260800-0112',
-    dokter_penulis: 'dr. Indra Gunawan, Sp.An-TI',
-    alamat_pasien: 'Jl. Merak No. 14, Jakarta',
-    stok_awal: 102,
-    jumlah_masuk: 0,
-    jumlah_keluar: 2,
-    stok_akhir: 100,
-    petugas_apoteker: 'Apt. Sarah Larasati, S.Farm'
-  },
-  {
-    id: 'SIP-2026-002',
-    tanggal: '2026-08-25',
-    kode_obat: 'MED-010',
-    nama_obat: 'Diazepam 5 mg Tablet',
-    golongan: 'Psikotropika',
-    bentuk_sediaan: 'Tablet',
-    kekuatan: '5 mg',
-    satuan: 'Tablet',
-    no_batch: 'DIA-2603',
-    jenis_transaksi: 'Pengeluaran Resep Pasien',
-    no_dokumen: 'RSP-JIWA-0412',
-    nama_pihak_terkait: 'Ny. Maya Salsabila',
-    no_rm_atau_sipa: 'RM-260801-0442',
-    dokter_penulis: 'dr. Hendra Kusuma, Sp.KJ',
-    alamat_pasien: 'Jl. Melati IV No. 9, Jakarta',
-    stok_awal: 470,
-    jumlah_masuk: 0,
-    jumlah_keluar: 10,
-    stok_akhir: 460,
-    petugas_apoteker: 'Apt. Budi Santoso, S.Farm'
   }
 ];
 

@@ -191,17 +191,3 @@ export function withAuthorization<P extends object>(
   return WithAuthWrapper;
 }
 
-/**
- * Inline Component Guard for hiding/showing UI widgets, action buttons, or tabs based on roles.
- */
-export function ProtectedComponent({
-  children,
-  moduleId,
-  allowedRoles,
-  requireAdmin,
-  fallback = null,
-}: AuthorizationOptions & { children: React.ReactNode; fallback?: React.ReactNode }) {
-  const { isAuthorized } = useAuthorization({ moduleId, allowedRoles, requireAdmin });
-  if (!isAuthorized) return <>{fallback}</>;
-  return <>{children}</>;
-}
