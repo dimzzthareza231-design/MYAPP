@@ -1226,6 +1226,11 @@ export const PatientMobileApp: React.FC = () => {
         )}
         <AnimatePresence mode="wait" custom={tabDirection} initial={false}>
         {/* TAB 1: BERANDA (LIVE QUEUE + ALLERGIES + VITALS + INPATIENT) */}
+        {dossier?.demo && (
+          <div role="note" className="mb-3 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+            <strong>Akun uji coba.</strong> Tanda vital, hasil lab, dan tagihan di akun ini adalah data contoh, bukan rekam medis asli.
+          </div>
+        )}
         {activeTab === 'beranda' && (
           <motion.section
             key="beranda"
@@ -1823,6 +1828,7 @@ export const PatientMobileApp: React.FC = () => {
                     {formatRupiah(dossier.billing.sisaTagihan)}
                   </span>
                 </div>
+                {dossier.billing.items.length > 0 && (
                 <button
                   type="button"
                   onClick={sendBillingToWhatsApp}
@@ -1831,6 +1837,7 @@ export const PatientMobileApp: React.FC = () => {
                 >
                   {sendingBillingWa ? 'Mengirim…' : 'Kirim QR Tagihan ke WhatsApp'}
                 </button>
+                )}
               </div>
             </div>
 
