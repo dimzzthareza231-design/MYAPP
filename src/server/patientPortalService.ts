@@ -134,12 +134,14 @@ export interface PatientDossierPayload {
   billing: {
     invoiceNumber: string;
     penjamin: string;
-    status: 'Ditanggung BPJS' | 'Lunas' | 'Menunggu Pembayaran';
+    status: 'Ditanggung BPJS' | 'Lunas' | 'Menunggu Pembayaran' | 'Belum Ada Tagihan';
     totalBiaya: number;
     ditanggungPenjamin: number;
     sisaTagihan: number;
     items: Array<{ nama: string; kategori: string; nominal: number }>;
   };
+  /** true = berisi data contoh untuk uji coba, bukan rekam medis asli. */
+  demo: boolean;
   inpatientStay: {
     bangsal: string;
     ruangan: string;
@@ -208,6 +210,9 @@ function publicOrigin(req: express.Request): string {
   const host = String(req.headers.host || '').toLowerCase();
   return PUBLIC_HOSTS.has(host) ? `https://${host}` : DEFAULT_PUBLIC_ORIGIN;
 }
+
+/** Akun pasien uji coba resmi (ditampilkan di layar login). Hanya akun ini + rekam demo bawaan yang memakai data contoh. */
+const DEMO_RMS = new Set(['RM-260101-0001', 'RM-260102-0002']);
 
 export function registerPatientPortalRoutes(
   app: express.Express,
@@ -468,6 +473,8 @@ export function registerPatientPortalRoutes(
             severity: 'Moderate'
           }));
 
+    const isDemo = !!rich || DEMO_RMS.has(targetRm);
+
     // Vitals
     const vitalsLatest =
       rich?.vitals && rich.vitals.length > 0
@@ -481,18 +488,9 @@ export function registerPatientPortalRoutes(
             bb: rich.vitals[0].bb,
             tb: rich.vitals[0].tb
           }
-        : core
-        ? {
-            date: 'Kunjungan Terakhir',
-            bp: '120/80',
-            hr: '78',
-            temp: '36.6',
-            rr: '18',
-            spo2: '98',
-            bb: '64',
-            tb: '165'
-          }
-        : null;
+        : isDemo
+        ? { date: 'Data contoh', bp: '120/80', hr: '78', temp: '36.6', rr: '18', spo2: '98', bb: '64', tb: '165' }
+        : null; // pasien sungguhan tanpa tanda vital tercatat: tidak ditampilkan
 
     // Problem list
     const problemList =
@@ -503,11 +501,11 @@ export function registerPatientPortalRoutes(
             severity: pr.severity,
             status: pr.status
           }))
-        : (core?.riwayat_penyakit || []).map((dx, i) => ({
+        : (core?.riwayat_penyakit || []).map((dx) => ({
             nama: dx,
-            kode_icd10: i === 0 ? 'I10' : 'K30',
-            severity: 'Moderate',
-            status: 'Active'
+            kode_icd10: '', // belum dikode tenaga kesehatan
+            severity: '-',
+            status: 'Dilaporkan pasien'
           }));
 
     // Medications
@@ -524,9 +522,7 @@ export function registerPatientPortalRoutes(
             { name: 'Amlodipine 10 mg Tablet', dose: '10 mg', frequency: '1x1 Malam', status: 'Active' },
             { name: 'Omeprazole 20 mg Kapsul', dose: '20 mg', frequency: '2x1 Sebelum Makan', status: 'Active' }
           ]
-        : [
-            { name: 'Paracetamol 500 mg', dose: '500 mg', frequency: '3x1 Bila Demam/Nyeri', status: 'Active' }
-          ];
+        : [];
 
     // Lab & Radiology results matching RM or sample linked results
     let labRadResults: PatientDossierPayload['labRadResults'] = labRadDataset
@@ -542,27 +538,18 @@ export function registerPatientPortalRoutes(
         loinc: item.loinc
       }));
 
-    if (labRadResults.length === 0) {
+    // Pasien sungguhan tanpa hasil tercatat: daftar kosong. Akun uji coba: satu hasil contoh berlabel.
+    if (labRadResults.length === 0 && isDemo) {
       labRadResults = [
         {
           id: `LAB-${targetRm.slice(-4)}`,
           jenis: 'Lab',
-          pemeriksaan: 'Darah Lengkap 5-Diff & Kimia Darah',
+          pemeriksaan: 'Darah Lengkap (DATA CONTOH)',
           tanggal: today,
           dokter: activeQueues[0]?.dokter || 'dr. Hendra Wijaya, Sp.PD',
-          status: 'Tervalidasi',
-          hasil: 'Hb: 13.6 g/dL, Leukosit: 7.400 /uL, Trombosit: 258.000 /uL, Glukosa Puasa: 96 mg/dL. Kesan: Dalam batas normal.',
+          status: 'Contoh uji coba',
+          hasil: 'Data contoh untuk uji coba aplikasi, bukan hasil pemeriksaan asli.',
           loinc: '58410-2'
-        },
-        {
-          id: `RAD-${targetRm.slice(-4)}`,
-          jenis: 'Radiologi',
-          pemeriksaan: 'Foto Thorax PA Digital',
-          tanggal: today,
-          dokter: 'dr. Lukman Hakim, Sp.P',
-          status: 'Tervalidasi',
-          hasil: 'Cor dan Pulmo dalam batas normal, tidak tampak infiltrat maupun efusi pleura.',
-          loinc: '24627-2'
         }
       ];
     }
@@ -579,7 +566,8 @@ export function registerPatientPortalRoutes(
       basePenjamin.toLowerCase().includes('asuransi') ||
       basePenjamin.toLowerCase().includes('pertamina');
 
-    const billItems = [
+    // Rincian contoh hanya untuk rekam demo bawaan; pasien sungguhan belum punya data tagihan di server.
+    const billItems = !isDemo ? [] : [
       { nama: 'Administrasi & Pendaftaran Rekam Medis', kategori: 'Administrasi', nominal: 35000 },
       { nama: `Konsultasi ${activeQueues[0]?.dokter || 'Dokter Spesialis'}`, kategori: 'Jasa Medis', nominal: 250000 },
       { nama: 'Pemeriksaan Laboratorium & Penunjang', kategori: 'Penunjang', nominal: 325000 },
@@ -592,9 +580,9 @@ export function registerPatientPortalRoutes(
       ? Math.round(totalBiaya * 0.85)
       : 0;
     const sisaTagihan = Math.max(0, totalBiaya - ditanggungPenjamin);
-    const billingStatus: 'Ditanggung BPJS' | 'Lunas' | 'Menunggu Pembayaran' = basePenjamin
-      .toLowerCase()
-      .includes('bpjs')
+    const billingStatus: PatientDossierPayload['billing']['status'] = billItems.length === 0
+      ? 'Belum Ada Tagihan'
+      : basePenjamin.toLowerCase().includes('bpjs')
       ? 'Ditanggung BPJS'
       : sisaTagihan === 0
       ? 'Lunas'
@@ -636,6 +624,7 @@ export function registerPatientPortalRoutes(
         sisaTagihan,
         items: billItems
       },
+      demo: isDemo,
       inpatientStay: activeBed
         ? {
             bangsal: activeBed.bangsal,
@@ -646,7 +635,9 @@ export function registerPatientPortalRoutes(
           }
         : null
     };
-    billingSnapshots.set(payload.billing.invoiceNumber, { no_rm: targetRm, created_at: today, ...payload.billing });
+    if (payload.billing.items.length > 0) {
+      billingSnapshots.set(payload.billing.invoiceNumber, { no_rm: targetRm, created_at: today, ...payload.billing });
+    }
     return payload;
   }
 
@@ -1029,6 +1020,9 @@ export function registerPatientPortalRoutes(
     const dossier = buildDossier(session.no_rm, session.authMethod, session.email);
     if (!dossier) {
       return res.status(404).json({ success: false, message: 'Data rekam medis pasien tidak ditemukan.' });
+    }
+    if (dossier.billing.items.length === 0) {
+      return res.status(404).json({ success: false, message: 'Belum ada tagihan untuk dikirim.' });
     }
     const { core, rich } = findRichPatientByRm(session.no_rm);
     const phone = core?.no_hp || (rich as any)?.no_hp;

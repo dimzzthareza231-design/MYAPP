@@ -136,18 +136,19 @@ test('alur pasien: daftar akun, ubah profil, janji temu, batal & ubah jadwal, ta
     // Tagihan
     const bills = await t.call('GET', '/api/patient/billings', undefined, token);
     assert.equal(bills.status, 200);
-    assert.ok(bills.data.billings.length >= 1);
+    // Pasien baru belum punya tagihan: tidak ada tagihan contoh
+    assert.equal(bills.data.billings.length, 0);
 
     // Semua masuk ke D1 pasien
     const written = await flushPatientRegistry();
     assert.equal(written.pasien, 2);
     assert.equal(written.janji_temu, 1);
-    assert.ok(written.tagihan >= 1);
+    assert.equal(written.tagihan, undefined);
     const row = db.sqlite.prepare('SELECT nama, email, kontak_darurat_nama, alergi FROM pasien WHERE no_rm = ?').get(rm) as any;
     assert.deepEqual([row.nama, row.email, row.kontak_darurat_nama, JSON.parse(row.alergi)], ['Sari Dewi', 'sari@example.com', 'Budi', ['Penisilin', 'Udang']]);
     const j = db.sqlite.prepare('SELECT status, tanggal, keluhan FROM janji_temu').get() as any;
     assert.deepEqual([j.status, j.tanggal, j.keluhan], ['Dibatalkan', lusa, 'Demam']);
-    assert.ok((await listBillingRows(rm)).length >= 1);
+    assert.equal((await listBillingRows(rm)).length, 0);
   } finally {
     t.close();
   }
@@ -170,6 +171,34 @@ test('booking: captcha wajib untuk tamu, sesi pasien sah cukup untuk No. RM send
       globalThis.fetch = orig;
       delete process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY;
     }
+  } finally {
+    t.close();
+  }
+});
+
+test('pasien baru tidak mendapat data klinis contoh (tanda vital, lab, obat, tagihan)', async () => {
+  const t = await startApp();
+  try {
+    const reg = await t.call('POST', '/api/patient/register', { nama: 'Baru', tanggal_lahir: '1999-09-09', no_hp: '081299990000' });
+    const d = reg.data.dossier;
+    assert.equal(d.vitalsLatest, null);
+    assert.deepEqual(d.labRadResults, []);
+    assert.deepEqual(d.medications, []);
+    assert.deepEqual([d.billing.items.length, d.billing.totalBiaya, d.billing.status], [0, 0, 'Belum Ada Tagihan']);
+    assert.equal((await t.call('POST', '/api/patient/billing/whatsapp', {}, reg.data.token)).status, 404);
+  } finally {
+    t.close();
+  }
+});
+
+test('akun uji coba resmi tetap punya data contoh berlabel demo', async () => {
+  const t = await startApp();
+  try {
+    t.patientsStore.push({ id: 'p-demo', no_rm: 'RM-260101-0001', nik: '', nama: 'Demo', tanggal_lahir: '1985-04-23', jenis_kelamin: 'P', alamat: '-', no_hp: '081200000001', golongan_darah: 'O', penjamin: 'Umum', status: 'Rawat Jalan', created_at: '2026-01-01' });
+    const v = await t.call('POST', '/api/patient/verify', { no_rm: 'RM-260101-0001', tanggal_lahir: '1985-04-23' });
+    assert.equal(v.status, 200);
+    assert.equal(v.data.dossier.demo, true);
+    assert.equal(v.data.dossier.vitalsLatest.date, 'Data contoh');
   } finally {
     t.close();
   }
