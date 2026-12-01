@@ -40,10 +40,3 @@ export const DATA_DOKTER: Dokter[] = DATA_DOKTER_JAGA_LENGKAP.map((d: DoctorDuty
   status: 'Aktif'
 }));
 
-export function getDokterById(id: string): Dokter | undefined {
-  return DATA_DOKTER.find(d => d.id === id);
-}
-
-export function getDokterByPoli(poliId: string): Dokter[] {
-  return DATA_DOKTER.filter(d => d.poliId === poliId);
-}

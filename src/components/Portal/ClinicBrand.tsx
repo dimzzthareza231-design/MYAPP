@@ -4,7 +4,6 @@ import { BrandLogo } from '../Common/BrandLogo';
 
 const APP_ORIGIN = typeof window !== 'undefined' ? window.location.origin : '';
 export const EMPLOYEE_PORTAL_URL = `${APP_ORIGIN}/portal-karyawan`;
-export const STAFF_SIMK_URL = `${APP_ORIGIN}/staff/login`;
 
 interface ClinicLogoMarkProps {
   subtitle?: string;

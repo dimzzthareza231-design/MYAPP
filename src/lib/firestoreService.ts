@@ -1,12 +1,7 @@
 import { 
-  collection, 
   doc, 
-  getDoc, 
-  getDocs, 
   setDoc, 
   updateDoc, 
-  deleteDoc, 
-  onSnapshot, 
   getDocFromServer,
   writeBatch
 } from 'firebase/firestore';
@@ -203,49 +198,6 @@ export async function saveSystemDataCloud(key: string, data: any): Promise<void>
 
     writeDebounceTimers.set(key, timer);
   });
-}
-
-export async function getSystemDataCloud(key: string): Promise<any | null> {
-  if (!key || !isFirebaseConfigured || !db || !auth?.currentUser) return null;
-  const path = `system_data/${key}`;
-  try {
-    const snap = await getDoc(doc(db, 'system_data', key));
-    if (snap.exists()) {
-      const val = snap.data()?.data;
-      if (!val) return null;
-      try {
-        return JSON.parse(val);
-      } catch {
-        return val;
-      }
-    }
-    return null;
-  } catch (err) {
-    handleFirestoreError(err, OperationType.GET, path);
-  }
-}
-
-export function subscribeSystemData(key: string, onData: (data: any) => void): () => void {
-  if (!key || !isFirebaseConfigured || !db || !auth?.currentUser) return () => {};
-  const path = `system_data/${key}`;
-  try {
-    return onSnapshot(doc(db, 'system_data', key), (snap) => {
-      if (snap.exists()) {
-        const val = snap.data()?.data;
-        if (val !== undefined && val !== null) {
-          try {
-            onData(JSON.parse(val));
-          } catch {
-            onData(val);
-          }
-        }
-      }
-    }, (err) => {
-      handleFirestoreError(err, OperationType.GET, path);
-    });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.GET, path);
-  }
 }
 
 // 4. Clinical Collections (Pasien, Kunjungan, Dokter, Perawat, Settings)

@@ -165,10 +165,6 @@ export function configurePatientRegistry(binding: D1Like | undefined) {
   }
 }
 
-export function patientRegistryEnabled(): boolean {
-  return !!db;
-}
-
 async function ensureSchema() {
   if (schemaReady || !db) return;
   for (const sql of PATIENT_SCHEMA) await db.prepare(sql).bind().run();
