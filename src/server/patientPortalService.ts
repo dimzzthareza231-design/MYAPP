@@ -1517,6 +1517,37 @@ export function registerPatientPortalRoutes(
     });
   });
 
+  // 12b. Broadcast notifikasi APAM dari aplikasi inti (in-app; opsional salinan WA untuk 1 pasien)
+  app.post('/api/v1/patient-notifications/broadcast', async (req, res) => {
+    const { title, body, target, no_rm, whatsapp } = req.body || {};
+    const t = typeof title === 'string' ? title.trim() : '';
+    const b = typeof body === 'string' ? body.trim() : '';
+    if (!t || !b) return res.status(400).json({ success: false, message: 'Judul dan isi notifikasi wajib diisi.' });
+    if (target !== 'rm' && target !== 'all') {
+      return res.status(400).json({ success: false, message: "target harus 'rm' atau 'all'." });
+    }
+
+    if (target === 'rm') {
+      const rm = normalizeRm(String(no_rm || ''));
+      const { core, rich } = findRichPatientByRm(rm);
+      if (!rm || (!core && !rich)) return res.status(404).json({ success: false, message: 'Pasien dengan No. RM tersebut tidak ditemukan.' });
+      const result = await dispatchPatientNotification({ no_rm: rm, type: 'system', title: t, body: b, force: true });
+      let wa: WhatsAppResult | undefined;
+      if (whatsapp === true) {
+        wa = await sendWhatsApp({ to: core?.no_hp || (rich as any)?.no_hp, message: `*${t}*\n\n${b}\n\n_MYITARU_` });
+      }
+      return res.json({ success: true, recipients: 1, delivered_realtime: result.deliveredSse, whatsapp: wa });
+    }
+
+    const rms = Array.from(new Set(patientsStore.map((p) => normalizeRm(p.no_rm)).filter(Boolean))).slice(0, 2000);
+    let realtime = 0;
+    for (const rm of rms) {
+      const r = await dispatchPatientNotification({ no_rm: rm, type: 'system', title: t, body: b, force: true });
+      realtime += r.deliveredSse;
+    }
+    res.json({ success: true, recipients: rms.length, delivered_realtime: realtime });
+  });
+
   // 12. SIMK Staff Dispatch Endpoint (Called from Outpatient Queue Call & Lab Sp.PK Validation)
   app.post('/api/v1/patient-notifications/dispatch', async (req, res) => {
     try {

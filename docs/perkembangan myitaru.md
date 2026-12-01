@@ -1,6 +1,6 @@
 # Perkembangan MYITARU SIMK
 
-> Status per 2026-12-01 · main @ `7ac0813` (#64) + P1 di PR #65 · test 68 lulus (16 file) · semua fitur di bawah sudah live.
+> Status per 2026-12-01 · main @ `7ac0813` (#64) + P1 (#65) + P2 · test 74 lulus (17 file) · semua fitur di bawah sudah live.
 > Kirim file ini lagi ke sesi baru lalu pakai prompt di bagian **Lanjutkan** di paling bawah.
 
 ## 1. URL live & peta domain
@@ -89,13 +89,13 @@ Auth ke api.cloudflare.com disuntik oleh proxy sesi, jadi token dummy sudah cuku
 5. Data bed belum punya field cabang, jadi semua bed terhitung di cabang utama.
 6. Halaman Multi-Branch hanya tampil di mode rumah sakit.
 7. Key Xendit "MUYS…" ditolak (INVALID_API_KEY), kemungkinan itu token webhook, bukan secret key.
-8. Banyak layar bridging masih "Mode simulasi" (lihat P2–P4).
+8. Banyak layar bridging masih "Mode simulasi" (lihat P3–P4). Kirim gambar/dokumen WA butuh link https publik (belum ada upload berkas ke storage).
 
 ## 7. Rencana lanjutan (prioritas)
 | Kode | Pekerjaan | Butuh dari user |
 |---|---|---|
 | ~~P1~~ ✅ | RBAC per modul di server: `src/server/rolePermissions.ts` (`API_MODULE_RULES`, override di `inti.rolePermissions`), cek di gerbang `staffAuth.ts` (403 `MODULE_FORBIDDEN`), endpoint `GET/PUT/DELETE /api/staff/permissions[/:roleId]`, layar Roles & Permissions menyimpan ke server, `tests/rolePermissions.test.ts` | – |
-| **P2** | Sambungkan `Bridging/WAGatewayBridging.tsx`, tombol WA di `GenericModuleContent.tsx` dan push APAM di `Bridging/ApiGatewayBridging.tsx` ke bot Fonnte live (`src/server/whatsapp.ts`) | – (token sudah ada di secret) |
+| ~~P2~~ ✅ | WA Gateway live: `src/server/whatsAppGatewayRoutes.ts` (`/api/v1/whatsapp/status|messages|send`, log `inti.waOutbox`, batas 30 pesan/10 menit/staf), layar `WAGatewayBridging.tsx` tanpa data palsu, tombol cepat `GenericModuleContent.tsx`, APAM `POST /api/v1/patient-notifications/broadcast` (in-app; salinan WA hanya 1 pasien), `tests/whatsAppGateway.test.ts` | – |
 | **QRIS** | Xendit QRIS + tagihan kasir di server: buat QR, terima webhook bayar, update `tagihan` | Secret key `xnd_development_…` + token verifikasi webhook |
 | **P3** | SatuSehat sandbox: bundle FHIR, IHS pasien & praktisi (`Bridging/SatuSehatBridging.tsx`) | Client ID + client secret + org ID sandbox |
 | **P3** | VClaim BPJS: peserta, SEP, rujukan (`VClaimBridging.tsx`, `BPJS/Tabs/*`, `Registration/Tabs/RujukanTab.tsx`, `PenjaminTab.tsx`) | cons-id, secret, user key |
@@ -116,6 +116,6 @@ Prinsip setiap integrasi:
 
 ## 9. Lanjutkan (tempel ke sesi baru)
 ```
-Baca "docs/perkembangan myitaru.md" di repo MYAPP. P1 selesai. Lanjutkan dari bagian 7 mulai P2
-(WA gateway/APAM ke bot Fonnte live). Ikuti aturan di bagian 8. Laporan pakai caveman.
+Baca "docs/perkembangan myitaru.md" di repo MYAPP. P1 & P2 selesai. Lanjutkan bagian 7: QRIS (butuh secret key Xendit)
+atau P3 SatuSehat/VClaim (butuh kredensial), atau tugas "Kecil". Ikuti aturan di bagian 8. Laporan pakai caveman.
 ```

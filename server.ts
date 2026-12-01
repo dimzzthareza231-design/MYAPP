@@ -27,6 +27,7 @@ import { registerEmployeePortalGateway } from './src/server/employeePortalGatewa
 import { verifyTurnstile, clientIp } from './src/server/turnstile';
 import { registerStaffAuth } from './src/server/staffAuth';
 import { registerClinicalAgentRoutes } from './src/server/clinicalAgentRoutes';
+import { registerWhatsAppGatewayRoutes } from './src/server/whatsAppGatewayRoutes';
 
 dotenv.config();
 
@@ -362,6 +363,9 @@ async function startServer() {
       });
     }
   });
+
+  // WhatsApp Gateway staf → bot Fonnte live
+  registerWhatsAppGatewayRoutes(app);
 
   // Clinical Scribe & Safety (Checkpoint Inti 1: dokter)
   registerClinicalAgentRoutes(app, {

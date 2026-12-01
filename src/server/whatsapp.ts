@@ -27,7 +27,10 @@ export function normalizeWhatsAppNumber(raw: unknown): string | null {
 export async function sendWhatsApp(opts: {
   to: unknown;
   message: string;
+  /** URL publik (https) gambar atau dokumen yang dilampirkan. */
   imageUrl?: string;
+  /** Nama berkas untuk lampiran dokumen. */
+  filename?: string;
 }): Promise<WhatsAppResult> {
   const target = normalizeWhatsAppNumber(opts.to);
   if (!target) return { sent: false, status: 'invalid_number', detail: 'Nomor WhatsApp tidak valid.' };
@@ -42,6 +45,7 @@ export async function sendWhatsApp(opts: {
   body.set('message', opts.message);
   body.set('countryCode', '62');
   if (opts.imageUrl) body.set('url', opts.imageUrl);
+  if (opts.imageUrl && opts.filename) body.set('filename', opts.filename);
 
   try {
     const res = await fetch(FONNTE_URL, {
@@ -55,6 +59,42 @@ export async function sendWhatsApp(opts: {
     return { sent: false, status: 'failed', detail: String(data?.reason || `HTTP ${res.status}`) };
   } catch (err: any) {
     return { sent: false, status: 'failed', detail: err?.name === 'TimeoutError' ? 'Timeout ke Fonnte.' : String(err?.message || err) };
+  }
+}
+
+export interface WhatsAppDeviceStatus {
+  configured: boolean;
+  connected: boolean;
+  device?: string;
+  name?: string;
+  quota?: string;
+  detail?: string;
+}
+
+/** Status device Fonnte (nomor bot, tersambung atau tidak, sisa kuota). */
+export async function whatsAppDeviceStatus(): Promise<WhatsAppDeviceStatus> {
+  const token = process.env.FONNTE_TOKEN;
+  if (!token) return { configured: false, connected: false, detail: 'FONNTE_TOKEN belum diset.' };
+  try {
+    const res = await fetch('https://api.fonnte.com/device', {
+      method: 'POST',
+      headers: { Authorization: token },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    const d: any = await res.json().catch(() => ({}));
+    if (!res.ok || d?.status !== true) {
+      return { configured: true, connected: false, detail: String(d?.reason || `HTTP ${res.status}`) };
+    }
+    return {
+      configured: true,
+      connected: d.device_status === 'connect',
+      device: d.device ? String(d.device) : undefined,
+      name: d.name ? String(d.name) : undefined,
+      quota: d.quota !== undefined ? String(d.quota) : undefined,
+      detail: d.device_status ? String(d.device_status) : undefined,
+    };
+  } catch (err: any) {
+    return { configured: true, connected: false, detail: err?.name === 'TimeoutError' ? 'Timeout ke Fonnte.' : String(err?.message || err) };
   }
 }
 
