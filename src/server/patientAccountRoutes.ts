@@ -12,6 +12,7 @@ import type {
 import { listBillingRows, mirrorTable } from './patientRegistry';
 import { registerCheckinRoutes } from './checkinRoutes';
 import { registerIntakeRoutes } from './intakeRoutes';
+import { registerRecoveryRoutes } from './recoveryRoutes';
 import { verifyTurnstile, clientIp } from './turnstile';
 import { normalizeWhatsAppNumber, sendWhatsApp, type WhatsAppResult } from './whatsapp';
 import { makeVerificationCode, buildVerifyUrl, type QrDocType } from '../utils/qr';
@@ -132,6 +133,7 @@ export function registerPatientAccountRoutes(app: express.Express, ctx: PatientA
 
   const intake = registerIntakeRoutes(app, ctx);
   registerCheckinRoutes(app, ctx, intake.briefForAppointment);
+  registerRecoveryRoutes(app, ctx, intake);
 
   // --- Helper ------------------------------------------------------------------------
   const findPatient = (no_rm: string) => patientsStore.find((p) => normalizeRm(p.no_rm) === normalizeRm(no_rm));

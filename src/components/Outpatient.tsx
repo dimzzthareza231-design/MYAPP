@@ -329,17 +329,20 @@ export function Outpatient() {
     if (!activeVisit) return null;
     const found = pasien.find(p => String(p.id) === String(activeVisit.pasien_id));
     if (found) return found;
+    // Data master pasien tidak ditemukan: jangan mengarang identitas. Tampilkan apa adanya
+    // dan tandai agar petugas melengkapi data di Pendaftaran.
     return {
       id: activeVisit.pasien_id,
-      no_rm: `RM-${activeVisit.nomor_antrian || '001'}`,
-      nama: 'Pasien Poliklinik',
-      nik: '3171012345670001',
-      jenis_kelamin: 'L',
-      tanggal_lahir: '1988-05-14',
-      telepon: '0812-3456-7890',
-      penjamin: 'BPJS Kesehatan',
-      alamat: 'Jl. Sehat No. 12, Jakarta',
-      keluhan_utama: activeVisit.keluhan_utama
+      no_rm: (activeVisit as any).no_rm || '',
+      nama: (activeVisit as any).pasien_nama || (activeVisit as any).nama_pasien || 'Data pasien belum ditemukan',
+      nik: '',
+      jenis_kelamin: '',
+      tanggal_lahir: '',
+      telepon: '',
+      penjamin: '',
+      alamat: '',
+      keluhan_utama: activeVisit.keluhan_utama,
+      _dataTidakLengkap: true
     } as any;
   }, [activeVisit, pasien]);
 
@@ -530,6 +533,10 @@ export function Outpatient() {
       toast.error('Isi minimal Subjective atau Assessment diagnosis');
       return;
     }
+    if ((activePatient as any)?._dataTidakLengkap || !activePatient?.no_rm) {
+      toast.error('Data master pasien (No. RM) tidak ditemukan. Lengkapi di Pendaftaran sebelum menyimpan rekam medis.');
+      return;
+    }
     // Checkpoint Inti 1: peringatan resep berat wajib dikonfirmasi dengan alasan
     if (prescriptions.length > 0 && !safety.checked) {
       toast.error('Tunggu pemeriksaan keselamatan resep selesai.');
@@ -556,8 +563,8 @@ export function Outpatient() {
       id: encounterId,
       visitId: activeVisit.id,
       patientId: String(activePatient?.id || activeVisit.pasien_id),
-      no_rm: activePatient?.no_rm || 'RM-000000',
-      nama: activePatient?.nama || 'Pasien',
+      no_rm: activePatient.no_rm,
+      nama: activePatient.nama,
       tanggal: new Date().toISOString(),
       unit: currentPoli ? currentPoli.nama : 'Poliklinik Terpadu',
       dokter: activeDoctor ? activeDoctor.nama : 'dr. Spesialis DPJP',

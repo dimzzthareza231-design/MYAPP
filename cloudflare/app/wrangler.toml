@@ -14,6 +14,10 @@ routes = [
   { pattern = "db-inti.myitaru.my.id", custom_domain = true },
 ]
 
+[triggers]
+# Pengingat minum obat (WhatsApp) tiap 10 menit
+crons = ["*/10 * * * *"]
+
 [alias]
 vite = "./vite-stub.mjs"
 

@@ -50,7 +50,7 @@ export interface PreVisitIntake {
 
 export interface Checkpoint {
   id: string;
-  type: 'pre_visit_brief';
+  type: 'pre_visit_brief' | 'post_visit_report';
   status: 'open' | 'ditinjau' | 'ditolak';
   urgency: 'normal' | 'darurat';
   roles: string[];
@@ -64,7 +64,17 @@ export interface Checkpoint {
   resolved_at: string | null;
   resolved_by: string | null;
   resolution_note: string | null;
+  resolution_action?: string | null;
 }
+
+export interface CheckpointTypeHandler {
+  /** Data tambahan untuk ditampilkan di Kotak Checkpoint. */
+  detail: (c: Checkpoint) => Record<string, unknown>;
+  /** Dipanggil setelah staf menyelesaikan checkpoint (mis. kabari pasien). */
+  onResolve?: (c: Checkpoint) => Promise<void> | void;
+}
+
+const RESOLVE_ACTIONS = ['approve', 'reject', 'kontrol', 'edukasi', 'selesai'];
 
 const CLINICAL_ROLES = ['dokter', 'perawat', 'pendaftaran', 'rekam_medis'];
 const ADMIN_ROLES = ['super_admin', 'admin'];
@@ -76,6 +86,7 @@ export function registerIntakeRoutes(app: express.Express, ctx: PatientAccountCo
   const { appointmentsStore, normalizeRm } = ctx;
   const intakes = persistMap('publik.preVisitIntakes', 'publik', new Map<string, PreVisitIntake>());
   const checkpoints = persistArray<Checkpoint>('inti.checkpoints', 'inti', [], 2000);
+  const typeHandlers = new Map<string, CheckpointTypeHandler>();
 
   mirrorTable('pre_visit_brief', 'id', () =>
     Array.from(intakes.values()).map((i) => ({
@@ -275,23 +286,32 @@ export function registerIntakeRoutes(app: express.Express, ctx: PatientAccountCo
       .sort((a, b) => (a.urgency === b.urgency ? b.created_at.localeCompare(a.created_at) : a.urgency === 'darurat' ? -1 : 1))
       .slice(0, 200)
       .map((c) => {
+        const h = typeHandlers.get(c.type);
+        if (h) return { ...c, ...h.detail(c) };
         const i = intakes.get(c.ref_id);
         return { ...c, brief: i?.brief || null, red_flags: i?.red_flags || [], ai_generated: !!i?.ai.brief?.generated, ai_model: i?.ai.brief?.model || null, edited_by_patient: !!i?.edited_by_patient, qa: i?.qa || [] };
       });
     return res.json({ success: true, total_open: checkpoints.filter((c) => c.status === 'open' && canSee(c, role)).length, checkpoints: list });
   });
 
-  app.post('/api/v1/checkpoints/:id/resolve', (req, res) => {
+  app.post('/api/v1/checkpoints/:id/resolve', async (req, res) => {
     const c = checkpoints.find((x) => x.id === req.params.id);
     const role = req.staff?.roleId || 'super_admin';
     if (!c || !canSee(c, role)) return res.status(404).json({ success: false, message: 'Checkpoint tidak ditemukan.' });
     if (c.status !== 'open') return res.status(409).json({ success: false, message: 'Checkpoint sudah diselesaikan.' });
-    const action = req.body?.action === 'reject' ? 'ditolak' : 'ditinjau';
+    const requested = String(req.body?.action || 'approve');
+    if (!RESOLVE_ACTIONS.includes(requested)) return res.status(400).json({ success: false, message: 'Aksi tidak dikenal.' });
+    if ((requested === 'kontrol' || requested === 'edukasi') && text(req.body?.note, 500).length < 3) {
+      return res.status(400).json({ success: false, message: 'Tuliskan catatan untuk pasien.' });
+    }
+    const action = requested === 'reject' ? 'ditolak' : 'ditinjau';
     const who = req.staff ? `${req.staff.nama} (${req.staff.username})` : 'Petugas';
     c.status = action;
+    c.resolution_action = requested;
     c.resolved_at = nowIso();
     c.resolved_by = who;
     c.resolution_note = text(req.body?.note, 500) || null;
+    await typeHandlers.get(c.type)?.onResolve?.(c);
     const i = intakes.get(c.ref_id);
     if (i && action === 'ditinjau') {
       i.reviewed_by = who;
@@ -306,5 +326,22 @@ export function registerIntakeRoutes(app: express.Express, ctx: PatientAccountCo
     return i ? { id: i.id, brief: i.brief, red_flags: i.red_flags, ai_generated: !!i.ai.brief?.generated, edited_by_patient: i.edited_by_patient, sent_at: i.sent_at, reviewed_by: i.reviewed_by } : null;
   }
 
-  return { briefForAppointment };
+  function addCheckpoint(cp: Omit<Checkpoint, 'id' | 'status' | 'created_at' | 'resolved_at' | 'resolved_by' | 'resolution_note'>): Checkpoint {
+    const full: Checkpoint = {
+      ...cp,
+      id: `cp-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+      status: 'open',
+      created_at: nowIso(),
+      resolved_at: null,
+      resolved_by: null,
+      resolution_note: null,
+    };
+    checkpoints.unshift(full);
+    return full;
+  }
+
+  const registerCheckpointType = (type: Checkpoint['type'], h: CheckpointTypeHandler) => typeHandlers.set(type, h);
+  const findCheckpoint = (id: string) => checkpoints.find((c) => c.id === id);
+
+  return { briefForAppointment, addCheckpoint, registerCheckpointType, findCheckpoint };
 }
