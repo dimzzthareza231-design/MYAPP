@@ -1091,7 +1091,7 @@ export function registerPatientPortalRoutes(
       const sessionOwnsRm = !!activeSession && !!no_rm && normalizeRm(no_rm) === activeSession.no_rm;
       const captcha = sessionOwnsRm
         ? { success: true }
-        : await verifyTurnstile(turnstileToken, clientIp(req.headers as any));
+        : await verifyTurnstile(turnstileToken, clientIp(req.headers as any), 'patient_booking');
       if (!captcha.success) {
         return res.status(403).json({
           success: false,

@@ -21,21 +21,47 @@ export function turnstileSecret(): string | null {
   return s && !/^[123]x0{10}/.test(s) ? s : null;
 }
 
-export async function verifyTurnstile(token: unknown, remoteIp?: string): Promise<TurnstileResult> {
+/** Hostname frontend produksi (route Worker `myitaru-app`). Override via env `TURNSTILE_HOSTNAMES` (dipisah koma). */
+const DEFAULT_HOSTNAMES = [
+  'myitaru.my.id',
+  'www.myitaru.my.id',
+  'app.myitaru.my.id',
+  'karyawan.myitaru.my.id',
+];
+
+export function turnstileHostnames(): Set<string> {
+  const raw = process.env.TURNSTILE_HOSTNAMES;
+  const list = raw ? raw.split(',') : DEFAULT_HOSTNAMES;
+  return new Set(list.map((h) => h.trim().toLowerCase()).filter(Boolean));
+}
+
+export async function verifyTurnstile(
+  token: unknown,
+  remoteIp?: string,
+  expectedAction?: string,
+): Promise<TurnstileResult> {
   const secret = turnstileSecret();
   if (!secret) return { success: true, enforced: false };
-  if (typeof token !== 'string' || !token) {
+  if (typeof token !== 'string' || !token || token.length > 2048) {
     return { success: false, enforced: true, errorCodes: ['missing-input-response'] };
   }
+  const hostnames = turnstileHostnames();
+  if (hostnames.size === 0) return { success: false, enforced: true, errorCodes: ['hostname-not-configured'] };
   const body = new URLSearchParams({ secret, response: token });
   if (remoteIp) body.set('remoteip', remoteIp);
   try {
-    const res = await fetch(SITEVERIFY_URL, { method: 'POST', body, signal: AbortSignal.timeout(8000) });
+    const res = await fetch(SITEVERIFY_URL, { method: 'POST', body, signal: AbortSignal.timeout(10_000) });
+    if (!res.ok) throw new Error(`siteverify ${res.status}`);
     const data: any = await res.json();
+    const actionOk = !expectedAction || data?.action === expectedAction;
+    const hostOk = typeof data?.hostname === 'string' && hostnames.has(data.hostname.toLowerCase());
+    const errorCodes: string[] = [...(data?.['error-codes'] || [])];
+    if (data?.success === true && !actionOk) errorCodes.push('action-mismatch');
+    if (data?.success === true && !hostOk) errorCodes.push('hostname-mismatch');
     return {
-      success: data?.success === true,
+      success: data?.success === true && actionOk && hostOk,
       enforced: true,
-      errorCodes: data?.['error-codes'],
+      errorCodes,
       hostname: data?.hostname,
       action: data?.action,
       challenge_ts: data?.challenge_ts,

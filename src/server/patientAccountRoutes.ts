@@ -158,7 +158,7 @@ export function registerPatientAccountRoutes(app: express.Express, ctx: PatientA
   // Daftar akun pasien baru tanpa harus langsung membuat janji temu.
   app.post('/api/patient/register', async (req, res) => {
     const b = req.body || {};
-    const captcha = await verifyTurnstile(b.turnstileToken, clientIp(req.headers as any));
+    const captcha = await verifyTurnstile(b.turnstileToken, clientIp(req.headers as any), 'patient_register');
     if (!captcha.success) {
       return res.status(403).json({ success: false, message: 'Verifikasi keamanan (Cloudflare Turnstile) gagal.' });
     }
