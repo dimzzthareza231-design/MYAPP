@@ -28,6 +28,7 @@ import { verifyTurnstile, clientIp } from './src/server/turnstile';
 import { registerStaffAuth } from './src/server/staffAuth';
 import { registerClinicalAgentRoutes } from './src/server/clinicalAgentRoutes';
 import { registerWhatsAppGatewayRoutes } from './src/server/whatsAppGatewayRoutes';
+import { registerSatuSehatRoutes } from './src/server/satuSehat';
 
 dotenv.config();
 
@@ -366,6 +367,7 @@ async function startServer() {
 
   // WhatsApp Gateway staf → bot Fonnte live
   registerWhatsAppGatewayRoutes(app);
+  registerSatuSehatRoutes(app);
 
   // Clinical Scribe & Safety (Checkpoint Inti 1: dokter)
   registerClinicalAgentRoutes(app, {
@@ -901,50 +903,7 @@ async function startServer() {
     });
   });
 
-  // 10. Kemenkes SatuSehat FHIR API Bridge
-  app.post('/api/v1/satusehat/encounter/sync', (req, res) => {
-    const { patientId, encounterType, practitionerNpi, periodStart } = req.body;
-
-    const fhirEncounterId = `urn:uuid:${Math.random().toString(36).substring(2, 10)}-${Math.random().toString(36).substring(2, 6)}-49e2-8ef1-satusehat${Date.now()}`;
-
-    res.json({
-      resourceType: 'Encounter',
-      id: fhirEncounterId,
-      status: 'finished',
-      class: {
-        system: 'http://terminology.hl7.org/CodeSystem/v3-ActCode',
-        code: encounterType === 'inpatient' ? 'IMP' : encounterType === 'emergency' ? 'EMER' : 'AMB',
-        display: encounterType === 'inpatient' ? 'inpatient encounter' : encounterType === 'emergency' ? 'emergency' : 'ambulatory'
-      },
-      subject: {
-        reference: `Patient/${patientId || 'P-3171012304850001'}`,
-        display: 'Pasien Terdaftar SatuSehat'
-      },
-      participant: [
-        {
-          individual: {
-            reference: `Practitioner/${practitionerNpi || 'N20261109'}`,
-            display: 'DPJP Terakreditasi Kemenkes'
-          }
-        }
-      ],
-      period: {
-        start: periodStart || new Date().toISOString(),
-        end: new Date().toISOString()
-      },
-      serviceProvider: {
-        reference: 'Organization/10000004',
-        display: 'MYITARU KLINIK SIMK'
-      },
-      syncMetadata: {
-        syncedAt: new Date().toISOString(),
-        kemenkesEndpoint: 'https://api-satusehat-stg.kemkes.go.id/fhir-r4/v1/Encounter',
-        status: 'SYNCED_SUCCESSFULLY'
-      }
-    });
-  });
-
-  // 11. Payment Gateway & QRIS Callback Webhook
+  // 10. Payment Gateway & QRIS Callback Webhook
   app.post('/api/v1/billing/qris/callback', (req, res) => {
     const { invoiceNo, amount, paymentStatus, transactionId, signature } = req.body;
 
