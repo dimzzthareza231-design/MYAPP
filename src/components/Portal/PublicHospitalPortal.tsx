@@ -267,6 +267,7 @@ export const PublicHospitalPortal: React.FC = () => {
     no_hp: '',
     tanggal: jakartaDate(),
     penjamin: 'Umum / Mandiri',
+    cabang_id: HOSPITAL_BRANCHES[0]?.id || 'MYI-JKT',
     keluhan: ''
   });
   const [bookingTurnstileToken, setBookingTurnstileToken] = useState('');
@@ -465,6 +466,7 @@ export const PublicHospitalPortal: React.FC = () => {
           tanggal: bookingForm.tanggal,
           jam_praktek: selectedDoctor.jam || '08:00 - 13:00 WIB',
           penjamin: bookingForm.penjamin,
+          cabang_id: bookingForm.cabang_id,
           keluhan: bookingForm.keluhan
         })
       });
@@ -1435,6 +1437,21 @@ export const PublicHospitalPortal: React.FC = () => {
                                   <option value="Asuransi Swasta / Perusahaan">Asuransi Swasta / Perusahaan</option>
                                 </select>
                               </div>
+                            </div>
+
+                            <div>
+                              <label className="block text-xs font-bold text-slate-700 mb-1">Cabang Tujuan</label>
+                              <select
+                                value={bookingForm.cabang_id}
+                                onChange={(e) => setBookingForm((p) => ({ ...p, cabang_id: e.target.value }))}
+                                className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:border-[#0B3D91] outline-none"
+                              >
+                                {HOSPITAL_BRANCHES.map((b) => (
+                                  <option key={b.id} value={b.id}>
+                                    {b.name} · {b.city}
+                                  </option>
+                                ))}
+                              </select>
                             </div>
 
                             <div>

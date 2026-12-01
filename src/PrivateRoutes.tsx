@@ -13,6 +13,7 @@ import { UserManagement } from './components/Auth/UserManagement';
 import { ProtectedRoute, withAuthorization } from './components/Auth/ProtectedRoute';
 import Dashboard from './components/Dashboard';
 import CheckpointInbox from './components/Checkpoint/CheckpointInbox';
+import CommandCenter from './components/CommandCenter/CommandCenter';
 import ModuleLayout from './layouts/ModuleLayout';
 import { GenericModuleContent } from './components/GenericModuleContent';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -142,6 +143,7 @@ export default function PrivateRoutes() {
               <Route path="/modul" element={currentUser ? <ModuleLayout /> : <Navigate to="/staff/login" replace />}>
                 <Route path="pendaftaran" element={<ErrorBoundary><ProtectedRoute moduleId="pendaftaran"><Registration /></ProtectedRoute></ErrorBoundary>} />
                 <Route path="checkpoint" element={<ErrorBoundary><CheckpointInbox /></ErrorBoundary>} />
+                <Route path="command-center" element={<ErrorBoundary><CommandCenter /></ErrorBoundary>} />
                 <Route path="rekam-medis" element={<ErrorBoundary><ProtectedRoute moduleId="rekam-medis"><MedicalRecords /></ProtectedRoute></ErrorBoundary>} />
                 <Route path="igd" element={<ErrorBoundary><ProtectedRoute moduleId="igd"><Emergency /></ProtectedRoute></ErrorBoundary>} />
                 <Route path="rawat-jalan" element={<ErrorBoundary><ProtectedRoute moduleId="rawat-jalan"><Outpatient /></ProtectedRoute></ErrorBoundary>} />

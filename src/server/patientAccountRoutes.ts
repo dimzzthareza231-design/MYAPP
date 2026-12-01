@@ -7,12 +7,14 @@ import type {
   BillingSnapshot,
   PatientDossierPayload,
   ServerAppointmentRecord,
+  ServerBedRecord,
   ServerPatientRecord,
 } from './patientPortalService';
 import { listBillingRows, mirrorTable } from './patientRegistry';
 import { registerCheckinRoutes } from './checkinRoutes';
 import { registerIntakeRoutes } from './intakeRoutes';
 import { registerRecoveryRoutes } from './recoveryRoutes';
+import { registerBranchRoutes } from './branchRoutes';
 import { verifyTurnstile, clientIp } from './turnstile';
 import { normalizeWhatsAppNumber, sendWhatsApp, type WhatsAppResult } from './whatsapp';
 import { makeVerificationCode, buildVerifyUrl, type QrDocType } from '../utils/qr';
@@ -27,6 +29,7 @@ interface Session {
 export interface PatientAccountContext {
   patientsStore: ServerPatientRecord[];
   appointmentsStore: ServerAppointmentRecord[];
+  bedsStore: ServerBedRecord[];
   billingSnapshots: Map<string, BillingSnapshot>;
   resolveSession: (req: express.Request) => Session | undefined;
   issueSession: (no_rm: string, authMethod: 'rm_dob' | 'google', email?: string) => Session;
@@ -114,6 +117,7 @@ export function registerPatientAccountRoutes(app: express.Express, ctx: PatientA
       sumber: a.sumber ?? null,
       checked_in_at: a.checked_in_at ?? null,
       checked_in_by: a.checked_in_by ?? null,
+      cabang_id: a.cabang_id ?? null,
       created_at: a.created_at ?? null,
     })),
   );
@@ -134,6 +138,7 @@ export function registerPatientAccountRoutes(app: express.Express, ctx: PatientA
   const intake = registerIntakeRoutes(app, ctx);
   registerCheckinRoutes(app, ctx, intake.briefForAppointment);
   registerRecoveryRoutes(app, ctx, intake);
+  registerBranchRoutes(app, ctx, { listCheckpoints: intake.listCheckpoints });
 
   // --- Helper ------------------------------------------------------------------------
   const findPatient = (no_rm: string) => patientsStore.find((p) => normalizeRm(p.no_rm) === normalizeRm(no_rm));

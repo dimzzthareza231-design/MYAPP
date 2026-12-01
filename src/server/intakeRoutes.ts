@@ -343,5 +343,7 @@ export function registerIntakeRoutes(app: express.Express, ctx: PatientAccountCo
   const registerCheckpointType = (type: Checkpoint['type'], h: CheckpointTypeHandler) => typeHandlers.set(type, h);
   const findCheckpoint = (id: string) => checkpoints.find((c) => c.id === id);
 
-  return { briefForAppointment, addCheckpoint, registerCheckpointType, findCheckpoint };
+  const listCheckpoints = () => checkpoints;
+
+  return { briefForAppointment, addCheckpoint, registerCheckpointType, findCheckpoint, listCheckpoints };
 }
