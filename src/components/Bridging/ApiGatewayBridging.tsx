@@ -5,6 +5,7 @@ import {
   RefreshCw, Smartphone, Code, ShieldCheck, DollarSign, Send, Copy
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { broadcastApam } from '../../lib/whatsappApi';
 import { saveConfigFromButton, restoreConfigRef } from '../../utils/configStore';
 
 export function ApiGatewayBridging() {
@@ -167,62 +168,92 @@ function KelolaApiHub({ onNavigate }: { onNavigate: (tab: string) => void }) {
 function NotifikasiAPAMTab() {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
+  const [target, setTarget] = useState<'rm' | 'all'>('rm');
+  const [noRm, setNoRm] = useState('');
+  const [viaWa, setViaWa] = useState(false);
+  const [confirmAll, setConfirmAll] = useState(false);
   const [isSending, setIsSending] = useState(false);
 
-  const handlePush = (e: React.FormEvent) => {
+  const handlePush = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !body.trim()) return;
+    if (target === 'rm' && !noRm.trim()) {
+      toast.error('Isi No. RM pasien tujuan.');
+      return;
+    }
+    if (target === 'all' && !confirmAll) {
+      setConfirmAll(true);
+      return;
+    }
     setIsSending(true);
-    setTimeout(() => {
-      setIsSending(false);
-      toast('Mode simulasi: push notifikasi APAM belum dikirim ke pasien (gateway belum terhubung).', { icon: 'ℹ️', duration: 5000 });
+    try {
+      const r = await broadcastApam({ title, body, target, no_rm: target === 'rm' ? noRm.trim() : undefined, whatsapp: target === 'rm' && viaWa });
+      let msg = `Notifikasi masuk ke ${r.recipients} pasien di aplikasi (${r.delivered_realtime} sedang online).`;
+      if (r.whatsapp) msg += r.whatsapp.sent ? ' Salinan WA terkirim.' : ` WA gagal: ${r.whatsapp.detail || r.whatsapp.status}.`;
+      toast.success(msg, { duration: 6000 });
       setTitle('');
       setBody('');
-    }, 800);
+      setConfirmAll(false);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Gagal mengirim notifikasi.');
+    } finally {
+      setIsSending(false);
+    }
   };
+
+  const field = 'w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm';
 
   return (
     <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm max-w-2xl mx-auto space-y-5 text-xs">
       <div>
         <h3 className="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
           <Bell className="w-5 h-5 text-blue-600" />
-          Broadcast Push Notification ke Aplikasi APAM Pasien
+          Kirim Notifikasi ke Aplikasi Pasien (APAM)
         </h3>
-        <p className="text-slate-500">Kirim pengumuman jadwal dokter libur, layanan baru, atau edukasi kesehatan langsung ke smartphone pasien.</p>
+        <p className="text-slate-500 mt-1">
+          Notifikasi masuk ke kotak notifikasi aplikasi pasien (real-time bila sedang dibuka). Untuk satu pasien bisa sekalian dikirim lewat WhatsApp.
+        </p>
       </div>
-
       <form onSubmit={handlePush} className="space-y-4">
-        <div>
-          <label className="block font-semibold mb-1">Judul Notifikasi</label>
-          <input
-            type="text"
-            value={title}
-            onChange={e => setTitle(e.target.value)}
-            placeholder="Contoh: Jadwal Praktik Poliklinik Hari Libur Nasional..."
-            className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-semibold"
-            required
-          />
+        <div className="flex gap-2">
+          {(['rm', 'all'] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => { setTarget(t); setConfirmAll(false); }}
+              className={`flex-1 py-2 rounded-xl font-bold border ${target === t ? 'bg-blue-600 text-white border-blue-600' : 'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300'}`}
+            >
+              {t === 'rm' ? 'Satu pasien (No. RM)' : 'Semua pasien terdaftar'}
+            </button>
+          ))}
         </div>
-
+        {target === 'rm' && (
+          <>
+            <div>
+              <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">No. RM</label>
+              <input value={noRm} onChange={(e) => setNoRm(e.target.value)} placeholder="RM-260101-0001" className={`${field} font-mono`} />
+            </div>
+            <label className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+              <input type="checkbox" checked={viaWa} onChange={(e) => setViaWa(e.target.checked)} />
+              Kirim juga lewat WhatsApp ke nomor pasien
+            </label>
+          </>
+        )}
         <div>
-          <label className="block font-semibold mb-1">Pesan Lengkap Notifikasi</label>
-          <textarea
-            rows={4}
-            value={body}
-            onChange={e => setBody(e.target.value)}
-            placeholder="Tuliskan isi pesan notifikasi di sini..."
-            className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"
-            required
-          ></textarea>
+          <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Judul</label>
+          <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} className={field} required />
         </div>
-
-        <button
-          type="submit"
-          disabled={isSending}
-          className="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold shadow-md shadow-blue-900/20 flex items-center justify-center gap-2"
-        >
-          {isSending ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-          Broadcast Notifikasi ke Semua Pasien
+        <div>
+          <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Isi notifikasi</label>
+          <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={500} className={field} required />
+        </div>
+        {target === 'all' && confirmAll && (
+          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200">
+            Notifikasi akan masuk ke semua pasien terdaftar dan tidak bisa ditarik. Tekan tombol sekali lagi untuk konfirmasi.
+          </div>
+        )}
+        <button type="submit" disabled={isSending} className="w-full py-2.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-white rounded-xl text-sm font-bold">
+          {isSending ? 'Mengirim…' : target === 'all' && confirmAll ? 'Ya, kirim ke semua pasien' : 'Kirim Notifikasi'}
         </button>
       </form>
     </div>

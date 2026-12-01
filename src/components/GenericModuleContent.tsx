@@ -5,10 +5,13 @@ import SmartTable from './SmartTable';
 import { useToast } from '../contexts/ToastContext';
 import { useAuth } from '../contexts/AuthContext';
 import { ProtectedRoute } from './Auth/ProtectedRoute';
+import { sendWa } from '../lib/whatsappApi';
 
 function SpecialAction({ moduleId, activeTab }: { moduleId?: string, activeTab: string }) {
   const [result, setResult] = useState<any>(null);
   const [input, setInput] = useState('');
+  const [waText, setWaText] = useState('');
+  const [waSending, setWaSending] = useState(false);
   const toast = useToast();
   
   if (moduleId === 'wa-gateway' && activeTab === 'Send Message') {
@@ -18,8 +21,18 @@ function SpecialAction({ moduleId, activeTab }: { moduleId?: string, activeTab: 
           <input type="tel" placeholder="No. WhatsApp (08xxx)" value={input}
             onChange={(e) => setInput(e.target.value)}
             className="p-2.5 rounded-lg bg-white dark:bg-slate-900/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-emerald-500 focus:outline-none" />
-          <input type="text" placeholder="Isi pesan..." className="p-2.5 rounded-lg bg-white dark:bg-slate-900/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-emerald-500 focus:outline-none" />
-          <button onClick={() => toast.info(`Mode simulasi: pesan WA ke ${input || '08xxx'} belum dikirim (gateway belum terhubung).`)}
+          <input type="text" placeholder="Isi pesan..." value={waText} onChange={(e) => setWaText(e.target.value)} className="p-2.5 rounded-lg bg-white dark:bg-slate-900/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-emerald-500 focus:outline-none" />
+          <button disabled={waSending} onClick={async () => {
+              if (!input.trim() || !waText.trim()) { toast.error('Isi nomor dan pesan.'); return; }
+              setWaSending(true);
+              try {
+                await sendWa({ to: input, message: waText, kategori: 'Pesan Cepat' });
+                toast.success(`Pesan WA terkirim ke ${input}.`);
+                setInput(''); setWaText('');
+              } catch (e) {
+                toast.error(e instanceof Error ? e.message : 'Pesan gagal dikirim.');
+              } finally { setWaSending(false); }
+            }}
             className="bg-emerald-600 text-white px-4 py-2.5 rounded-lg text-sm hover:bg-emerald-500 font-semibold shadow-lg shadow-emerald-900/20 transition-colors">
             📤 Kirim Sekarang
           </button>

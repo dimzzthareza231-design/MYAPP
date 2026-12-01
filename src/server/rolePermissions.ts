@@ -37,6 +37,15 @@ export const API_MODULE_RULES: ApiModuleRule[] = [
   { prefix: '/api/v1/inventory', modules: ['inventory', ...PHARMACY], writeOnly: true },
   { prefix: '/api/v1/bed-management', modules: ['rawat-inap', 'icu', 'igd', 'pendaftaran', 'hfis'], writeOnly: true },
   { prefix: '/api/v1/branches', modules: ['multi-branch', 'manajemen'], writeOnly: true },
+  {
+    prefix: '/api/v1/whatsapp',
+    modules: ['wa-gateway', 'bridging-hub', 'api', 'anjungan', 'pendaftaran', 'rekam-medis', 'kasir', 'laboratorium', 'radiologi', ...CLINICAL, ...PHARMACY],
+    writeOnly: true,
+  },
+  {
+    prefix: '/api/v1/patient-notifications/broadcast',
+    modules: ['api', 'bridging-hub', 'wa-gateway', 'patient-portal', 'crm', 'manajemen'],
+  },
   { prefix: '/api/v1/scribe', modules: CLINICAL },
   { prefix: '/api/v1/safety', modules: [...CLINICAL, ...PHARMACY] },
   { prefix: '/api/ai/radiology-analyze', modules: ['radiologi', 'orthanc'] },
