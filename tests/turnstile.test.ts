@@ -21,10 +21,21 @@ test('dengan secret asli, token kosong / ditolak / error jaringan = gagal', asyn
     globalThis.fetch = (async () => { throw new Error('offline'); }) as typeof fetch;
     assert.equal((await verifyTurnstile('tok')).success, false);
     let sent: URLSearchParams | undefined;
-    globalThis.fetch = (async (_u: string, init: any) => { sent = init.body; return new Response(JSON.stringify({ success: true })); }) as typeof fetch;
+    globalThis.fetch = (async (_u: string, init: any) => { sent = init.body; return new Response(JSON.stringify({ success: true, hostname: 'myitaru.my.id', action: 'patient_booking' })); }) as typeof fetch;
     assert.equal((await verifyTurnstile('tok', '1.2.3.4')).success, true);
     assert.equal(sent?.get('secret'), '0x4AAAAAAA-real-secret');
     assert.equal(sent?.get('remoteip'), '1.2.3.4');
+    assert.equal((await verifyTurnstile('tok', undefined, 'patient_booking')).success, true);
+    const wrongAction = await verifyTurnstile('tok', undefined, 'patient_register');
+    assert.deepEqual([wrongAction.success, wrongAction.errorCodes], [false, ['action-mismatch']]);
+    assert.equal((await verifyTurnstile('x'.repeat(2049))).success, false);
+    globalThis.fetch = (async () => new Response(JSON.stringify({ success: true, hostname: 'evil.example' }))) as typeof fetch;
+    assert.deepEqual((await verifyTurnstile('tok')).errorCodes, ['hostname-mismatch']);
+    process.env.TURNSTILE_HOSTNAMES = 'evil.example';
+    assert.equal((await verifyTurnstile('tok')).success, true);
+    delete process.env.TURNSTILE_HOSTNAMES;
+    globalThis.fetch = (async () => new Response('err', { status: 500 })) as typeof fetch;
+    assert.equal((await verifyTurnstile('tok')).success, false);
   } finally {
     globalThis.fetch = orig;
     delete process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY;
