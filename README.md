@@ -141,7 +141,7 @@ sequenceDiagram
 | Lapisan     | Teknologi                                                                   |
 | ----------- | --------------------------------------------------------------------------- |
 | Frontend    | React 19, React Router, Tailwind CSS 4, Vite 6, PWA (Workbox)               |
-| Backend     | Express 4 (runtime saat ini); FastAPI untuk fondasi migrasi bertahap          |
+| Backend     | Express 4 (runtime saat ini); FastAPI + SQLAlchemy/Alembic untuk migrasi bertahap |
 | Database    | Cloudflare D1 (SQLite), 3 database terpisah per aplikasi                    |
 | Penyimpanan | Workers KV untuk hasil build frontend                                       |
 | AI          | Google Gemini (`@google/genai`) dengan rantai fallback model & timeout      |
@@ -214,12 +214,18 @@ health check dan belum menyimpan atau memproses data klinis.
 
 ```bash
 python -m pip install -r backend/requirements.txt
+python -m alembic -c backend/alembic.ini upgrade head
 python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8001
 ```
 
-Health check: `http://127.0.0.1:8001/healthz`. Jangan arahkan trafik klinis ke
-layanan baru sampai autentikasi, database persisten, dan endpoint modul terkait
-sudah dimigrasikan dan diuji.
+Tanpa `DATABASE_URL`, layanan memakai SQLite lokal di `backend/data/myitaru.sqlite3`.
+Untuk deployment PostgreSQL multi-user, arahkan `DATABASE_URL` ke URL
+`postgresql+psycopg://...`. Migrasi pertama membuat tabel `pasien` dan `janji_temu`
+yang mengikuti kolom registry pasien saat ini; migrasi ini tidak memindahkan data.
+Health/liveness:
+`http://127.0.0.1:8001/healthz`; readiness database:
+`http://127.0.0.1:8001/readyz`. Jangan arahkan trafik klinis ke layanan baru sampai
+autentikasi, migrasi data, dan endpoint modul terkait sudah diuji.
 
 ### Skrip yang Tersedia
 
