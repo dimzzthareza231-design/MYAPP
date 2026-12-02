@@ -130,7 +130,7 @@ sequenceDiagram
 | Worker Edge     | [`cloudflare/app/worker.ts`](cloudflare/app/worker.ts)       | Routing domain, redirect, penyajian aset KV, header keamanan & SEO        |
 | Kontrol Akses   | [`cloudflare/app/access.ts`](cloudflare/app/access.ts)       | Daftar halaman & API yang diizinkan per domain                            |
 | API Server      | [`server.ts`](server.ts)                                     | Endpoint REST pasien, antrean, bed, inventori, BPJS, SatuSehat, AI, audit |
-| Python API      | [`backend/app/main.py`](backend/app/main.py)                 | Layanan migrasi terpisah; saat ini hanya health check `/healthz`          |
+| Python API      | [`backend/app/main.py`](backend/app/main.py)                 | Layanan migrasi terpisah; health checks + utilitas auth/RBAC tanpa routes  |
 | Persistensi     | [`src/server/persistence.ts`](src/server/persistence.ts)     | Sinkronisasi state API ke tabel `app_state` di tiga database D1           |
 | Frontend SPA    | [`src/App.tsx`](src/App.tsx)                                 | Rute publik dan pengalihan per subdomain                                  |
 | Rute Privat     | [`src/PrivateRoutes.tsx`](src/PrivateRoutes.tsx)             | Chunk terpisah untuk App Inti & Portal Karyawan (dimuat sesuai kebutuhan) |
@@ -207,10 +207,15 @@ npm run dev             # http://localhost:3000
 
 ### Backend Python (fondasi migrasi)
 
-Backend Express tetap melayani semua API yang ada. Layanan FastAPI awal berjalan
+Backend Express tetap melayani semua API yang ada, termasuk login staf, validasi
+sesi, integrasi Firebase/Firestore, dan penegakan RBAC. Layanan FastAPI awal berjalan
 terpisah agar kontrak dan deployment dapat dimigrasikan per irisan tanpa memutus
-aplikasi yang sedang berjalan; untuk saat ini layanan tersebut hanya menyediakan
-health check dan belum menyimpan atau memproses data klinis.
+aplikasi yang sedang berjalan. Modul `backend/app/auth.py` menyediakan verifikasi
+hash PBKDF2, token HMAC `stf` kompatibel dengan format Express, dan evaluator RBAC
+sebagai fondasi reusable; modul ini belum memasang endpoint login/middleware maupun
+mengakses sumber akun, Firebase, Firestore, atau override izin yang tersimpan di D1.
+Jangan arahkan auth atau trafik klinis ke Python API sampai batas identitas dan
+persistensi tersebut dimigrasikan serta diuji.
 
 ```bash
 python -m pip install -r backend/requirements.txt
