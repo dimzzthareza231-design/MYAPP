@@ -50,7 +50,11 @@ class PythonAuthTests(unittest.TestCase):
         self.assertEqual(expires_at, "1970-01-01T12:16:40.000Z")
         self.assertEqual(verify_staff_token(token, self.secret, now_ms=2_000), self.identity)
         self.assertIsNone(verify_staff_token(token, secrets.token_urlsafe(32), now_ms=2_000))
-        self.assertIsNone(verify_staff_token(token[:-1] + "A", self.secret, now_ms=2_000))
+        tampered_signature = (
+            ("B" if encoded_signature[0] == "A" else "A") + encoded_signature[1:]
+        )
+        tampered_token = f"{prefix}.{encoded_payload}.{tampered_signature}"
+        self.assertIsNone(verify_staff_token(tampered_token, self.secret, now_ms=2_000))
         self.assertIsNone(verify_staff_token(token, self.secret, now_ms=44_200_001))
         self.assertIsNone(verify_staff_token(token, "short", now_ms=2_000))
 

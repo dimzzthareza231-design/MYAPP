@@ -211,8 +211,8 @@ Backend Express tetap melayani login staf, Firebase/Firestore, penegakan RBAC, d
 semua API klinis. FastAPI menyediakan `GET /api/staff/session` untuk memvalidasi sesi
 HMAC `stf` yang diterbitkan Express; set `STAFF_SESSION_SECRET` yang sama (minimal 16
 karakter) pada kedua layanan. Login, sumber akun, dan override izin masih dikelola
-Express. Endpoint Python berdiri sendiri dan belum menerima trafik dari frontend,
-Worker, atau Express.
+Express. Endpoint Python berdiri sendiri secara default; hanya proxy dev opt-in
+yang dapat mengarahkan trafik AI dari Express ke FastAPI.
 
 Modul `backend/app/auth.py` juga menyediakan verifikasi hash PBKDF2 dan evaluator
 RBAC reusable. Jangan arahkan login atau trafik klinis ke Python API sampai sumber
@@ -221,10 +221,86 @@ identitas, persistensi, dan jalur routing dimigrasikan serta diuji.
 ```bash
 python -m pip install -r backend/requirements.txt
 python -m alembic -c backend/alembic.ini upgrade head
-python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8001
+python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8001 --no-access-log
 ```
 
 Tanpa `DATABASE_URL`, layanan memakai SQLite lokal di `backend/data/myitaru.sqlite3`.
+Konfigurasi opsional dibaca dari environment: `LOG_LEVEL` (default `INFO`) dan
+`CORS_ORIGINS` sebagai JSON array origin yang diizinkan, misalnya
+`["http://localhost:3000"]`. Secara default tidak ada origin lintas domain yang
+diizinkan. Request log hanya memuat method, pola route, status, dan durasi; payload,
+identifier pada URL, dan query string tidak dicatat.
+
+### AI Engine Python (uji berdampingan, belum cutover)
+
+FastAPI kini menyediakan 12 route `POST /api/ai/*`: `health-updates-sync`,
+`analyze`, `clinical-decision-support`, `grounded-search`, `maps-grounding`,
+`transcribe`, `copilot`, `bpjs-audit`, `radiology-analyze`, `drug-interaction`,
+`document-completeness`, dan `clinical-summary`. Route memerlukan token staf
+Express yang valid (`X-Staff-Token`) dan membatasi akses viewer. Pembatasan
+modul BPJS/radiologi memakai role bawaan aplikasi dan membaca
+`app_state.name = inti.rolePermissions` bila tabel itu tersedia di database yang
+sama dengan `DATABASE_URL`; format Map D1 (`[[roleId, [modules...]]]`) didukung.
+Worker D1 jarak jauh tidak dibaca langsung, dan Express lokal tanpa binding D1
+tidak menyimpan override, jadi jangan anggap penyimpanan itu otomatis dibagi
+antara proses.
+
+Atur `GEMINI_API_KEY` di environment atau `.env` untuk mengaktifkan Google GenAI.
+Urutan model, batas waktu tiap model, dan anggaran keseluruhan dapat diatur dengan
+`GEMINI_MODELS` (daftar dipisahkan koma), `GEMINI_TIMEOUT_MS` (default 15000),
+dan `GEMINI_TOTAL_BUDGET_MS` (default 30000); cooldown model sementara adalah
+60 detik. Urutan default adalah `gemini-3.1-flash-lite`,
+`gemini-3.5-flash-lite`, lalu `gemini-4-hydrogen`. Tanpa key atau jika model
+gagal, endpoint AI mengembalikan error 503 alih-alih mengarang transkrip/temuan
+klinis. `document-completeness` memiliki fallback deterministik yang ditandai
+`fallback: true`; `health-updates-sync`
+tetap data simulasi dan mengembalikan `syncedViaAI: false`.
+
+`radiology-analyze` mempertahankan field metadata Express dan menerima tambahan
+`imageBase64` (base64 mentah tanpa prefix data URL) serta MIME `image/jpeg`,
+`image/png`, atau `image/webp`; ukuran citra maksimum 32 MiB (JSON maksimum
+50 MiB di Express). UI hanya mengirim data URL citra jika ada pada
+`sample_image_url`. Data PACS demo saat ini tidak memuat citra, sehingga backend
+menolak analisis tanpa citra dan UI menampilkan error, bukan temuan palsu. Semua
+route Python tetap berdampingan dengan Express dan tidak mengubah routing tanpa
+flag proxy dev eksplisit.
+
+Untuk uji UI lokal saja, jalankan FastAPI pada `127.0.0.1:8000`, lalu set flag
+proxy pada terminal Express:
+
+```powershell
+# Terminal 1
+python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --no-access-log
+
+# Terminal 2
+$env:AI_PYTHON_PROXY = "true"
+$env:AI_PYTHON_BASE_URL = "http://127.0.0.1:8000"
+npm run dev
+```
+
+Proxy hanya meneruskan `POST /api/ai/*`, setelah middleware sesi/RBAC Express,
+ke loopback lokal; proxy menolak target non-lokal dan tidak dapat diaktifkan di
+mode production. Hapus `AI_PYTHON_PROXY` atau set selain `true` untuk kembali
+ke Express.
+
+Express tetap dijalankan pada port 3000 dan Python API pada port 8001 selama migrasi.
+Untuk menjalankan Python API dalam container secara terpisah dari Express:
+
+```bash
+docker build -f backend/Dockerfile -t myitaru-python-api .
+docker run --rm -v myitaru-python-data:/data \
+  -e DATABASE_URL=sqlite:////data/myitaru.sqlite3 \
+  myitaru-python-api python -m alembic -c backend/alembic.ini upgrade head
+docker run --rm -p 8001:8000 -v myitaru-python-data:/data \
+  -e DATABASE_URL=sqlite:////data/myitaru.sqlite3 \
+  -e STAFF_SESSION_SECRET="$STAFF_SESSION_SECRET" \
+  -e 'CORS_ORIGINS=["http://localhost:3000"]' \
+  myitaru-python-api
+```
+
+`Dockerfile` di root tetap membangun Express. Container Python menggunakan volume
+database terpisah; jangan menganggap database ini tersinkron atau mengalihkan trafik
+klinis sebelum strategi satu-writer dan migrasi data diselesaikan.
 Untuk deployment PostgreSQL multi-user, arahkan `DATABASE_URL` ke URL
 `postgresql+psycopg://...`. Migrasi pertama membuat tabel `pasien` dan `janji_temu`
 yang mengikuti kolom registry pasien saat ini; migrasi ini tidak memindahkan data.
@@ -242,7 +318,7 @@ terkait sudah diuji.
 | `npm run build`         | Build produksi frontend & server Node                   |
 | `npm run typecheck`     | Pemeriksaan tipe TypeScript                             |
 | `npm test`              | Unit test TypeScript (node:test)                        |
-| `npm run test:py`       | Unit test konverter skema (Python)                      |
+| `npm run test:py`       | Unit test Python (unittest discovery)                   |
 | `npm run format`        | Merapikan kode dengan Prettier                          |
 | `npm run db:convert`    | Konversi `database/schemas` (MySQL) → `database/sqlite` |
 | `npm run cf:app:dev`    | Menjalankan Worker secara lokal                         |

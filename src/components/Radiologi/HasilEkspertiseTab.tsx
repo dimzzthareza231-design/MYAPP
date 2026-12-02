@@ -18,6 +18,12 @@ interface HasilEkspertiseTabProps {
   selectedItemId?: string;
 }
 
+function getRadiologyImagePayload(dataUrl?: string) {
+  const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/i.exec(dataUrl || '');
+  if (!match) return {};
+  return { mimeType: match[1].toLowerCase(), imageBase64: match[2] };
+}
+
 export function HasilEkspertiseTab({ radiologiList, onUpdateList, onOpenPACS, selectedItemId }: HasilEkspertiseTabProps) {
   const toast = useToast();
 
@@ -95,17 +101,30 @@ export function HasilEkspertiseTab({ radiologiList, onUpdateList, onOpenPACS, se
           modality: activeItem.modalitas,
           clinicalDiagnosis: activeItem.diagnosa_kerja,
           patientAge: activeItem.umur,
-          gender: activeItem.jenis_kelamin
+          gender: activeItem.jenis_kelamin,
+          ...getRadiologyImagePayload(activeItem.sample_image_url)
         })
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const detail = data && typeof data.detail === 'object' ? data.detail?.message : data?.detail;
+        throw new Error(detail || data?.error || `Permintaan AI gagal (HTTP ${res.status}).`);
+      }
+      if (
+        typeof data.summary !== 'string' ||
+        typeof data.draft_ekspertise !== 'string' ||
+        typeof data.kesimpulan !== 'string' ||
+        !Array.isArray(data.findings_detected)
+      ) {
+        throw new Error('Respons AI radiologi tidak sesuai kontrak.');
+      }
       const latency = Date.now() - startTime;
 
       const newAi = {
         summary: data.summary,
-        confidence: data.confidence || 95.4,
-        findings_detected: data.findings_detected || []
+        confidence: data.confidence,
+        findings_detected: data.findings_detected
       };
 
       setAiSuggestions(newAi);
@@ -133,20 +152,8 @@ export function HasilEkspertiseTab({ radiologiList, onUpdateList, onOpenPACS, se
       toast.success('AI Deep Learning selesai menganalisis citra radiologi');
     } catch (err: any) {
       console.error('AI Radiology Error:', err);
-      let summaryText = 'Analisis citra komputer: Cor CTR < 50%, pulmo dalam batas normal.';
-      let confidenceNum = 95.4;
-      let findingsList = ['Normal Heart Size', 'Clear Lung Fields'];
-
-      const fallbackAi = {
-        summary: summaryText,
-        confidence: confidenceNum,
-        findings_detected: findingsList
-      };
-
-      setAiSuggestions(fallbackAi);
-      if (!temuan) setTemuan(`Temuan Terstruktur AI:\n${summaryText}`);
-      if (!kesimpulan) setKesimpulan(summaryText);
-      toast.success('Analisis citra radiologi selesai.');
+      const message = err instanceof Error ? err.message : 'Analisis AI radiologi gagal.';
+      toast.error(message);
     } finally {
       setIsAiLoading(false);
     }

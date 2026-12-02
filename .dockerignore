@@ -3,6 +3,10 @@ dist
 .git
 .gitignore
 *.log
+backend/data
+**/__pycache__
+.pytest_cache
+.venv
 .env
 .env.local
 .env.development.local
