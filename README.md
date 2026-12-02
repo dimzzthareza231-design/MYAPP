@@ -130,7 +130,7 @@ sequenceDiagram
 | Worker Edge     | [`cloudflare/app/worker.ts`](cloudflare/app/worker.ts)       | Routing domain, redirect, penyajian aset KV, header keamanan & SEO        |
 | Kontrol Akses   | [`cloudflare/app/access.ts`](cloudflare/app/access.ts)       | Daftar halaman & API yang diizinkan per domain                            |
 | API Server      | [`server.ts`](server.ts)                                     | Endpoint REST pasien, antrean, bed, inventori, BPJS, SatuSehat, AI, audit |
-| Python API      | [`backend/app/main.py`](backend/app/main.py)                 | Layanan migrasi terpisah; saat ini hanya health check `/healthz`          |
+| Python API      | [`backend/app/main.py`](backend/app/main.py)                 | Health checks + validasi sesi staf; login dan API klinis tetap di Express  |
 | Persistensi     | [`src/server/persistence.ts`](src/server/persistence.ts)     | Sinkronisasi state API ke tabel `app_state` di tiga database D1           |
 | Frontend SPA    | [`src/App.tsx`](src/App.tsx)                                 | Rute publik dan pengalihan per subdomain                                  |
 | Rute Privat     | [`src/PrivateRoutes.tsx`](src/PrivateRoutes.tsx)             | Chunk terpisah untuk App Inti & Portal Karyawan (dimuat sesuai kebutuhan) |
@@ -207,10 +207,16 @@ npm run dev             # http://localhost:3000
 
 ### Backend Python (fondasi migrasi)
 
-Backend Express tetap melayani semua API yang ada. Layanan FastAPI awal berjalan
-terpisah agar kontrak dan deployment dapat dimigrasikan per irisan tanpa memutus
-aplikasi yang sedang berjalan; untuk saat ini layanan tersebut hanya menyediakan
-health check dan belum menyimpan atau memproses data klinis.
+Backend Express tetap melayani login staf, Firebase/Firestore, penegakan RBAC, dan
+semua API klinis. FastAPI menyediakan `GET /api/staff/session` untuk memvalidasi sesi
+HMAC `stf` yang diterbitkan Express; set `STAFF_SESSION_SECRET` yang sama (minimal 16
+karakter) pada kedua layanan. Login, sumber akun, dan override izin masih dikelola
+Express. Endpoint Python berdiri sendiri dan belum menerima trafik dari frontend,
+Worker, atau Express.
+
+Modul `backend/app/auth.py` juga menyediakan verifikasi hash PBKDF2 dan evaluator
+RBAC reusable. Jangan arahkan login atau trafik klinis ke Python API sampai sumber
+identitas, persistensi, dan jalur routing dimigrasikan serta diuji.
 
 ```bash
 python -m pip install -r backend/requirements.txt
@@ -222,10 +228,11 @@ Tanpa `DATABASE_URL`, layanan memakai SQLite lokal di `backend/data/myitaru.sqli
 Untuk deployment PostgreSQL multi-user, arahkan `DATABASE_URL` ke URL
 `postgresql+psycopg://...`. Migrasi pertama membuat tabel `pasien` dan `janji_temu`
 yang mengikuti kolom registry pasien saat ini; migrasi ini tidak memindahkan data.
-Health/liveness:
-`http://127.0.0.1:8001/healthz`; readiness database:
-`http://127.0.0.1:8001/readyz`. Jangan arahkan trafik klinis ke layanan baru sampai
-autentikasi, migrasi data, dan endpoint modul terkait sudah diuji.
+Health/liveness: `http://127.0.0.1:8001/healthz`; readiness database:
+`http://127.0.0.1:8001/readyz`. Endpoint introspeksi sesi:
+`http://127.0.0.1:8001/api/staff/session` (header `X-Staff-Token`). Jangan arahkan
+trafik klinis ke layanan baru sampai autentikasi, migrasi data, dan endpoint modul
+terkait sudah diuji.
 
 ### Skrip yang Tersedia
 
