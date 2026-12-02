@@ -43,12 +43,11 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const text = (v: unknown, max = 200) => String(v ?? '').trim().slice(0, max);
 const json = (v: unknown) => (v === undefined || v === null ? null : JSON.stringify(v));
-const todayJakarta = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+const todayJakarta = (date = new Date()) => new Date(date.getTime() + 7 * 3600_000).toISOString().slice(0, 10);
 
 export function nextRm(store: ServerPatientRecord[], now = new Date()): string {
-  const yy = String(now.getFullYear()).slice(-2);
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const dd = String(now.getDate()).padStart(2, '0');
+  const [year, mm, dd] = todayJakarta(now).split('-');
+  const yy = year.slice(-2);
   const prefix = `RM-${yy}${mm}${dd}-`;
   const used = new Set(store.map((p) => p.no_rm));
   let seq = store.length + 101;

@@ -41,7 +41,7 @@
     "cf:app:deploy": "vite build && python3 cloudflare/app/upload_assets.py && cd cloudflare/app && wrangler deploy",
     "cf:app:dev": "vite build && cd cloudflare/app && wrangler dev --local",
     "db:convert": "python3 scripts/mysql_to_sqlite.py",
-    "test:py": "python3 -m unittest discover tests",
+    "test:py": "python -m unittest discover tests",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
