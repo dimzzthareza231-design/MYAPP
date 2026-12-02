@@ -1,97 +1,128 @@
 import logging
-import os
-from time import monotonic
+import time
 
-from fastapi import FastAPI, HTTPException, Request
-from pydantic import BaseModel
-from sqlalchemy import inspect, text
-from sqlalchemy.exc import SQLAlchemyError
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse
 
-from backend.app.auth import verify_staff_token
+from backend.app.config import Settings
 from backend.app.database import create_database_engine, create_session_factory
+from backend.app.ai_engine import GeminiExecutor
+from backend.app.routers.ai import create_ai_router
+from backend.app.routers.operations import create_operations_router
+from backend.app.routers.staff_auth import create_staff_auth_router
 
 logger = logging.getLogger(__name__)
 
 
-class HealthResponse(BaseModel):
-    status: str
-    service: str
-    version: str
-    uptime_seconds: int
+def _route_template(request: Request) -> str:
+    route = request.scope.get("route")
+    return getattr(route, "path", "<unmatched>")
 
 
 def create_app(
     database_url: str | None = None,
     staff_session_secret: str | None = None,
+    *,
+    settings: Settings | None = None,
 ) -> FastAPI:
-    service = FastAPI(title="MYITARU Python API", version="0.2.0")
-    engine = create_database_engine(database_url)
-    started_at = monotonic()
-    session_secret = (
-        staff_session_secret
-        if staff_session_secret is not None
-        else os.getenv("STAFF_SESSION_SECRET", "")
+    app_settings = settings or Settings()
+    overrides: dict[str, str] = {}
+    if database_url is not None:
+        overrides["database_url"] = database_url
+    if staff_session_secret is not None:
+        overrides["staff_session_secret"] = staff_session_secret
+    if overrides:
+        app_settings = app_settings.model_copy(update=overrides)
+
+    logging.basicConfig(
+        level=logging.WARNING,
+        format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
+    logging.getLogger("backend").setLevel(app_settings.log_level)
+    service = FastAPI(
+        title=app_settings.service_name,
+        version=app_settings.service_version,
+    )
+    engine = create_database_engine(app_settings.database_url)
+    started_at = time.monotonic()
     service.state.database_engine = engine
     service.state.session_factory = create_session_factory(engine)
+    service.state.settings = app_settings
+    service.state.gemini_executor = GeminiExecutor(app_settings)
 
-    @service.get("/healthz", response_model=HealthResponse, tags=["operations"])
-    def healthz() -> HealthResponse:
-        return HealthResponse(
-            status="ok",
-            service="myitaru-python-api",
-            version=service.version,
-            uptime_seconds=max(0, int(monotonic() - started_at)),
+    service.add_middleware(
+        CORSMiddleware,
+        allow_origins=app_settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    @service.middleware("http")
+    async def log_request(request: Request, call_next):
+        started = time.monotonic()
+        response = await call_next(request)
+        logger.info(
+            "HTTP %s %s %s %.2fms",
+            request.method,
+            _route_template(request),
+            response.status_code,
+            (time.monotonic() - started) * 1000,
+        )
+        return response
+
+    @service.exception_handler(RequestValidationError)
+    async def validation_exception_handler(
+        request: Request,
+        exc: RequestValidationError,
+    ) -> JSONResponse:
+        logger.info(
+            "Request validation failed for %s %s",
+            request.method,
+            _route_template(request),
+        )
+        return JSONResponse(
+            status_code=422,
+            content={
+                "success": False,
+                "code": "VALIDATION_ERROR",
+                "message": "Permintaan tidak valid.",
+            },
         )
 
-    @service.get("/readyz", tags=["operations"])
-    def readyz() -> dict[str, str]:
-        try:
-            with engine.connect() as connection:
-                connection.execute(text("SELECT 1"))
-                tables = set(inspect(connection).get_table_names())
-        except SQLAlchemyError as exc:
-            logger.exception("Database readiness check failed")
-            raise HTTPException(
-                status_code=503,
-                detail={"code": "DATABASE_UNAVAILABLE"},
-            ) from exc
-
-        if not {"pasien", "janji_temu"}.issubset(tables):
-            raise HTTPException(
-                status_code=503,
-                detail={"code": "DATABASE_SCHEMA_NOT_READY"},
-            )
-        return {"status": "ready", "database": "connected"}
-
-    @service.get("/api/staff/session", tags=["auth"], response_model=None)
-    def staff_session(request: Request) -> dict[str, object] | JSONResponse:
-        if len(session_secret) < 16:
-            return JSONResponse(
-                status_code=503,
-                content={
-                    "success": False,
-                    "code": "STAFF_AUTH_NOT_CONFIGURED",
-                    "message": "Sesi staf belum dikonfigurasi.",
-                },
-            )
-
-        raw_token = request.headers.get("x-staff-token") or request.query_params.get(
-            "staff_token", ""
+    @service.exception_handler(Exception)
+    async def unhandled_exception_handler(
+        request: Request,
+        exc: Exception,
+    ) -> JSONResponse:
+        logger.error(
+            "Unhandled API error %s %s (%s)",
+            request.method,
+            _route_template(request),
+            type(exc).__name__,
         )
-        identity = verify_staff_token(raw_token, session_secret)
-        if identity is None:
-            return JSONResponse(
-                status_code=401,
-                content={
-                    "success": False,
-                    "code": "STAFF_AUTH_REQUIRED",
-                    "message": "Sesi staf tidak valid. Silakan masuk ulang.",
-                },
-            )
-        return {"success": True, "user": identity}
+        return JSONResponse(
+            status_code=500,
+            content={
+                "success": False,
+                "code": "INTERNAL_SERVER_ERROR",
+                "message": "Terjadi kesalahan internal.",
+            },
+        )
 
+    service.include_router(
+        create_operations_router(
+            engine,
+            app_settings.service_version,
+            started_at,
+        )
+    )
+    service.include_router(
+        create_staff_auth_router(app_settings.staff_session_secret)
+    )
+    service.include_router(create_ai_router())
     return service
 
 

@@ -26,6 +26,7 @@ import { persistArray, persistValue } from './src/server/persistence';
 import { registerEmployeePortalGateway } from './src/server/employeePortalGateway';
 import { verifyTurnstile, clientIp } from './src/server/turnstile';
 import { registerStaffAuth } from './src/server/staffAuth';
+import { registerAiPythonProxy } from './src/server/aiPythonProxy';
 import { registerClinicalAgentRoutes } from './src/server/clinicalAgentRoutes';
 import { registerWhatsAppGatewayRoutes } from './src/server/whatsAppGatewayRoutes';
 import { registerSatuSehatRoutes } from './src/server/satuSehat';
@@ -363,6 +364,11 @@ async function startServer() {
         ...entry
       });
     }
+  });
+  registerAiPythonProxy(app, {
+    enabled: process.env.AI_PYTHON_PROXY === 'true',
+    baseUrl: process.env.AI_PYTHON_BASE_URL || 'http://127.0.0.1:8000',
+    isProduction: process.env.NODE_ENV === 'production'
   });
 
   // WhatsApp Gateway staf → bot Fonnte live
