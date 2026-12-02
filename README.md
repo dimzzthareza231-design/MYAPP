@@ -283,7 +283,47 @@ ke loopback lokal; proxy menolak target non-lokal dan tidak dapat diaktifkan di
 mode production. Hapus `AI_PYTHON_PROXY` atau set selain `true` untuk kembali
 ke Express.
 
-Express tetap dijalankan pada port 3000 dan Python API pada port 8001 selama migrasi.
+### Patient registry Python (pilot terisolasi)
+
+Pilot registry Python memakai schema `pasien` dan `janji_temu` yang sudah ada,
+ditambah ID pasien serta constraint unik NIK dan nomor antrean. Jalur ini hanya
+tersedia di namespace baru `/api/python/registry/*`; tidak mengganti atau
+meneruskan trafik UI lama pada `/api/v1/patients` dan `/api/v1/appointments`.
+Pendaftaran pasien dan pembuatan janji membutuhkan sesi staf valid serta izin
+modul `pendaftaran`; role viewer tetap read-only. Check-in, portal pasien, data
+klinis, dan routing Express tetap tidak berubah.
+
+Jalankan pilot hanya dengan database baru khusus pengembangan dan data sintetis.
+Tidak ada import/backfill dari store Express atau Cloudflare D1 dan tidak ada
+dual-write; jangan arahkan `DATABASE_URL` ke database produksi atau menganggap
+data pilot sebagai data operasional. Bila database target memiliki NIK atau
+nomor antrean duplikat, migrasi constraint berhenti dan harus ditinjau sebelum
+dipakai.
+
+```powershell
+# Gunakan file DB terpisah untuk pilot
+$env:APP_ENV = "development"
+$env:REGISTRY_PYTHON_PILOT = "true"
+$env:DATABASE_URL = "sqlite:///backend/data/registry-pilot.sqlite3"
+python -m alembic -c backend/alembic.ini upgrade head
+python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --no-access-log
+
+# Di terminal kedua, aktifkan proxy dev untuk namespace pilot saja
+$env:REGISTRY_PYTHON_PROXY = "true"
+$env:REGISTRY_PYTHON_BASE_URL = "http://127.0.0.1:8000"
+npm run dev
+```
+
+Proxy opt-in hanya meneruskan `GET`/`POST` di `/api/python/registry/*` ke
+loopback, meneruskan `X-Staff-Token`, dan menolak mode production/target nonlokal.
+FastAPI juga menyembunyikan route kecuali `REGISTRY_PYTHON_PILOT=true` dan menolak
+startup bila `APP_ENV` atau `NODE_ENV` bernilai `production`.
+Tanpa flag, semua endpoint lama tetap dilayani Express. Untuk rollback, hentikan
+FastAPI atau hapus `REGISTRY_PYTHON_PROXY`; pilot DB tidak disentuh Express dan
+bisa dipertahankan atau dihapus setelah ditinjau manual.
+
+Express tetap dijalankan pada port 3000 dan Python API pada port 8001 secara default;
+contoh proxy lokal di atas memakai port 8000.
 Untuk menjalankan Python API dalam container secara terpisah dari Express:
 
 ```bash

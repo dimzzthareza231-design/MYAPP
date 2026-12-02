@@ -1,3 +1,5 @@
+import os
+
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -12,6 +14,13 @@ class Settings(BaseSettings):
 
     service_name: str = "MYITARU Python API"
     service_version: str = "0.3.0"
+    app_env: str = Field(
+        default_factory=lambda: os.getenv(
+            "APP_ENV",
+            os.getenv("NODE_ENV", "development"),
+        )
+    )
+    registry_python_pilot: bool = False
     database_url: str | None = None
     staff_session_secret: str = ""
     cors_origins: list[str] = Field(default_factory=list)
@@ -20,6 +29,14 @@ class Settings(BaseSettings):
     gemini_models: str = ""
     gemini_timeout_ms: int = 15_000
     gemini_total_budget_ms: int = 30_000
+
+    @field_validator("app_env", mode="before")
+    @classmethod
+    def normalize_app_env(cls, value: object) -> str:
+        normalized = str(value).lower()
+        if normalized not in {"development", "test", "production"}:
+            raise ValueError("APP_ENV must be development, test, or production")
+        return normalized
 
     @field_validator("log_level", mode="before")
     @classmethod

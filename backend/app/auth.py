@@ -17,6 +17,7 @@ SESSION_TTL_SECONDS = 12 * 60 * 60
 MAX_PBKDF2_ITERATIONS = 1_000_000
 STAFF_API_PREFIXES = (
     "/api/v1/",
+    "/api/python/registry/",
     "/api/ai/",
     "/api/satusehat/",
     "/api/vclaim/",
@@ -47,6 +48,7 @@ class ApiModuleRule:
 CLINICAL = ("pelayanan", "rawat-jalan", "igd", "rawat-inap", "icu", "operasi", "telemedicine")
 PHARMACY = ("farmasi", "apotek-ralan", "apotek-ranap", "stok-obat")
 API_MODULE_RULES = (
+    ApiModuleRule("/api/python/registry", ("pendaftaran",), True),
     ApiModuleRule("/api/v1/audit", ("audit", "security")),
     ApiModuleRule("/api/v1/backup", ("backup",)),
     ApiModuleRule("/api/v1/system", ("sistem", "monitoring", "pengaturan-klinik")),

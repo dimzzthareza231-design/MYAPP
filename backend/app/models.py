@@ -1,4 +1,4 @@
-from sqlalchemy import Index, Text
+from sqlalchemy import Index, Text, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -10,6 +10,7 @@ class Patient(Base):
     __tablename__ = "pasien"
 
     no_rm: Mapped[str] = mapped_column(Text, primary_key=True)
+    id: Mapped[str | None] = mapped_column(Text)
     nik: Mapped[str | None] = mapped_column(Text)
     nama: Mapped[str] = mapped_column(Text, nullable=False)
     tanggal_lahir: Mapped[str | None] = mapped_column(Text)
@@ -29,7 +30,17 @@ class Patient(Base):
     updated_at: Mapped[str] = mapped_column(Text, nullable=False)
     row_hash: Mapped[str] = mapped_column(Text, nullable=False)
 
-    __table_args__ = (Index("idx_pasien_hp", "no_hp"),)
+    __table_args__ = (
+        Index("idx_pasien_hp", "no_hp"),
+        Index("uq_pasien_id", "id", unique=True),
+        Index(
+            "uq_pasien_nik",
+            "nik",
+            unique=True,
+            sqlite_where=text("nik IS NOT NULL AND nik != ''"),
+            postgresql_where=text("nik IS NOT NULL AND nik != ''"),
+        ),
+    )
 
 
 class Appointment(Base):
@@ -54,4 +65,19 @@ class Appointment(Base):
     updated_at: Mapped[str] = mapped_column(Text, nullable=False)
     row_hash: Mapped[str] = mapped_column(Text, nullable=False)
 
-    __table_args__ = (Index("idx_janji_temu_rm", "no_rm", "tanggal"),)
+    __table_args__ = (
+        Index("idx_janji_temu_rm", "no_rm", "tanggal"),
+        Index(
+            "uq_janji_temu_queue",
+            "tanggal",
+            "poli",
+            "nomor_antrian",
+            unique=True,
+            sqlite_where=text(
+                "tanggal IS NOT NULL AND poli IS NOT NULL AND nomor_antrian IS NOT NULL"
+            ),
+            postgresql_where=text(
+                "tanggal IS NOT NULL AND poli IS NOT NULL AND nomor_antrian IS NOT NULL"
+            ),
+        ),
+    )
