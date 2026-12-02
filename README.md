@@ -130,6 +130,7 @@ sequenceDiagram
 | Worker Edge     | [`cloudflare/app/worker.ts`](cloudflare/app/worker.ts)       | Routing domain, redirect, penyajian aset KV, header keamanan & SEO        |
 | Kontrol Akses   | [`cloudflare/app/access.ts`](cloudflare/app/access.ts)       | Daftar halaman & API yang diizinkan per domain                            |
 | API Server      | [`server.ts`](server.ts)                                     | Endpoint REST pasien, antrean, bed, inventori, BPJS, SatuSehat, AI, audit |
+| Python API      | [`backend/app/main.py`](backend/app/main.py)                 | Layanan migrasi terpisah; saat ini hanya health check `/healthz`          |
 | Persistensi     | [`src/server/persistence.ts`](src/server/persistence.ts)     | Sinkronisasi state API ke tabel `app_state` di tiga database D1           |
 | Frontend SPA    | [`src/App.tsx`](src/App.tsx)                                 | Rute publik dan pengalihan per subdomain                                  |
 | Rute Privat     | [`src/PrivateRoutes.tsx`](src/PrivateRoutes.tsx)             | Chunk terpisah untuk App Inti & Portal Karyawan (dimuat sesuai kebutuhan) |
@@ -140,7 +141,7 @@ sequenceDiagram
 | Lapisan     | Teknologi                                                                   |
 | ----------- | --------------------------------------------------------------------------- |
 | Frontend    | React 19, React Router, Tailwind CSS 4, Vite 6, PWA (Workbox)               |
-| Backend     | Express 4 di Cloudflare Workers (`nodejs_compat`); Node.js ≥ 20 untuk lokal |
+| Backend     | Express 4 (runtime saat ini); FastAPI untuk fondasi migrasi bertahap          |
 | Database    | Cloudflare D1 (SQLite), 3 database terpisah per aplikasi                    |
 | Penyimpanan | Workers KV untuk hasil build frontend                                       |
 | AI          | Google Gemini (`@google/genai`) dengan rantai fallback model & timeout      |
@@ -203,6 +204,22 @@ npm install --legacy-peer-deps
 cp .env.example .env    # isi GEMINI_API_KEY dsb.
 npm run dev             # http://localhost:3000
 ```
+
+### Backend Python (fondasi migrasi)
+
+Backend Express tetap melayani semua API yang ada. Layanan FastAPI awal berjalan
+terpisah agar kontrak dan deployment dapat dimigrasikan per irisan tanpa memutus
+aplikasi yang sedang berjalan; untuk saat ini layanan tersebut hanya menyediakan
+health check dan belum menyimpan atau memproses data klinis.
+
+```bash
+python -m pip install -r backend/requirements.txt
+python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8001
+```
+
+Health check: `http://127.0.0.1:8001/healthz`. Jangan arahkan trafik klinis ke
+layanan baru sampai autentikasi, database persisten, dan endpoint modul terkait
+sudah dimigrasikan dan diuji.
 
 ### Skrip yang Tersedia
 

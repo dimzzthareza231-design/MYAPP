@@ -61,6 +61,11 @@ test('nextRm tidak bentrok dengan No. RM yang sudah ada', () => {
   assert.equal(nextRm(store, now), 'RM-261201-0103');
 });
 
+test('nextRm memakai tanggal Jakarta, bukan zona waktu mesin', () => {
+  const now = new Date('2026-11-30T17:00:00Z');
+  assert.equal(nextRm([], now), 'RM-261201-0101');
+});
+
 async function startApp() {
   const patientsStore: ServerPatientRecord[] = [];
   const appointmentsStore: ServerAppointmentRecord[] = [];
