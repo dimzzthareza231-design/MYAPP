@@ -91,6 +91,28 @@ test('API inti wajib login staf; viewer hanya baca; permintaan ubah data diaudit
   }
 });
 
+test('API staf membatasi 180 permintaan per menit per IP', async () => {
+  const t = await startApp();
+  const token = issueStaffToken({
+    id: 'rate-limit-user',
+    username: 'rmik',
+    nama: 'RMIK',
+    roleId: 'rekam_medis',
+    email: 'rmik@myitaru.id',
+    provider: 'firebase',
+  }).token;
+  try {
+    for (let i = 0; i < 180; i++) {
+      assert.equal((await t.call('GET', '/api/v1/patients', undefined, token)).status, 200);
+    }
+    const limited = await t.call('GET', '/api/v1/patients', undefined, token);
+    assert.equal(limited.status, 429);
+    assert.equal(limited.data.code, 'STAFF_RATE_LIMITED');
+  } finally {
+    t.close();
+  }
+});
+
 test('assertion gateway Python terikat pada method dan path serta menggantikan pemeriksaan RBAC D1', async () => {
   const t = await startApp();
   try {
