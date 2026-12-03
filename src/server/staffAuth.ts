@@ -9,6 +9,7 @@
  */
 import { createHmac, timingSafeEqual } from 'crypto';
 import type express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { persistMap } from './persistence';
 import { STAFF_SEED } from './staffSeed';
 import { effectiveModules, getRoleById } from '../data/roles';
@@ -247,66 +248,27 @@ type AuditFn = (entry: {
 }) => void;
 
 const failedLogins = new Map<string, { count: number; until: number }>();
-const staffRequestHistory = new Map<string, number[]>();
-const STAFF_RATE_LIMIT_WINDOW_MS = 60_000;
-const STAFF_RATE_LIMIT_MAX_REQUESTS = 180;
-const STAFF_RATE_LIMIT_MAX_CLIENTS = 10_000;
-
-function consumeStaffApiRateLimit(clientIp: string, now = Date.now()) {
-  const history = (staffRequestHistory.get(clientIp) || []).filter(
-    (timestamp) => now - timestamp < STAFF_RATE_LIMIT_WINDOW_MS,
-  );
-  staffRequestHistory.delete(clientIp);
-
-  const limited = history.length >= STAFF_RATE_LIMIT_MAX_REQUESTS;
-  if (!limited) history.push(now);
-  staffRequestHistory.set(clientIp, history);
-
-  if (staffRequestHistory.size > STAFF_RATE_LIMIT_MAX_CLIENTS) {
-    for (const [key, timestamps] of staffRequestHistory) {
-      if (timestamps.length === 0 || now - timestamps[timestamps.length - 1] >= STAFF_RATE_LIMIT_WINDOW_MS) {
-        staffRequestHistory.delete(key);
-      }
-      if (staffRequestHistory.size <= STAFF_RATE_LIMIT_MAX_CLIENTS) break;
-    }
-    while (staffRequestHistory.size > STAFF_RATE_LIMIT_MAX_CLIENTS) {
-      const oldestClient = staffRequestHistory.keys().next().value;
-      if (!oldestClient) break;
-      staffRequestHistory.delete(oldestClient);
-    }
-  }
-
-  return {
-    limited,
-    remaining: Math.max(0, STAFF_RATE_LIMIT_MAX_REQUESTS - history.length),
-    retryAfter: limited
-      ? Math.max(
-          1,
-          Math.ceil((history[0] + STAFF_RATE_LIMIT_WINDOW_MS - now) / 1000),
-        )
-      : 0,
-  };
-}
 
 export function registerStaffAuth(app: express.Express, opts: { audit?: AuditFn } = {}) {
   ensurePersisted();
   const audit = opts.audit;
   const ip = (req: express.Request) => String(req.headers['cf-connecting-ip'] || req.ip || '-');
+  const staffApiRateLimit = rateLimit({
+    windowMs: 60_000,
+    limit: 180,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip: (req) => !isStaffApi(req.path),
+    handler: (_req, res) => res.status(429).json({
+      success: false,
+      code: 'STAFF_RATE_LIMITED',
+      message: 'Terlalu banyak permintaan API staf. Coba lagi sebentar.',
+    }),
+  });
 
   // 1. Gerbang API staf + audit otomatis untuk permintaan yang mengubah data
-  app.use((req, res, next) => {
+  app.use(staffApiRateLimit, (req, res, next) => {
     if (!isStaffApi(req.path)) return next();
-    const rateLimit = consumeStaffApiRateLimit(ip(req));
-    res.setHeader('X-RateLimit-Limit', String(STAFF_RATE_LIMIT_MAX_REQUESTS));
-    res.setHeader('X-RateLimit-Remaining', String(rateLimit.remaining));
-    if (rateLimit.limited) {
-      res.setHeader('Retry-After', String(rateLimit.retryAfter));
-      return res.status(429).json({
-        success: false,
-        code: 'STAFF_RATE_LIMITED',
-        message: 'Terlalu banyak permintaan API staf. Coba lagi sebentar.',
-      });
-    }
     const assertion = req.headers['x-python-staff-assertion'];
     const assertedStaff = assertion === undefined
       ? null
@@ -536,7 +498,6 @@ export function registerStaffAuth(app: express.Express, opts: { audit?: AuditFn 
 export function _resetStaffAuthForTests() {
   overrides.clear();
   failedLogins.clear();
-  staffRequestHistory.clear();
   persisted = false;
   jwksCache = null;
 }
