@@ -193,6 +193,40 @@ async function firestoreProfile(uid: string, idToken: string): Promise<{ roleId:
 
 // --- Middleware & rute ------------------------------------------------------------------
 
+function verifyGatewayAssertion(raw: unknown, req: express.Request): StaffIdentity | null {
+  if (typeof raw !== 'string' || raw.length > 16_384) return null;
+  const [prefix, payload, signature, ...rest] = raw.split('.');
+  if (prefix !== 'gwy' || !payload || !signature || rest.length) return null;
+  const expected = Buffer.from(hmac(payload));
+  const given = Buffer.from(signature);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (
+      data.method !== req.method.toUpperCase() ||
+      data.path !== req.path ||
+      typeof data.exp !== 'number' ||
+      data.exp * 1000 < Date.now()
+    ) return null;
+    const user = data.user;
+    if (
+      !user ||
+      !['id', 'username', 'nama', 'roleId', 'email'].every((key) => typeof user[key] === 'string') ||
+      !['password', 'firebase'].includes(user.provider)
+    ) return null;
+    return {
+      id: user.id,
+      username: user.username,
+      nama: user.nama,
+      roleId: user.roleId,
+      email: user.email,
+      provider: user.provider,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function isStaffApi(path: string): boolean {
   return STAFF_API_PREFIXES.some((p) => path.startsWith(p)) && !PUBLIC_STAFF_PATHS.has(path);
 }
@@ -222,14 +256,21 @@ export function registerStaffAuth(app: express.Express, opts: { audit?: AuditFn 
   // 1. Gerbang API staf + audit otomatis untuk permintaan yang mengubah data
   app.use((req, res, next) => {
     if (!isStaffApi(req.path)) return next();
-    const staff = staffFromRequest(req);
+    const assertion = req.headers['x-python-staff-assertion'];
+    const assertedStaff = assertion === undefined
+      ? null
+      : verifyGatewayAssertion(assertion, req);
+    if (assertion !== undefined && !assertedStaff) {
+      return res.status(401).json({ success: false, code: 'STAFF_AUTH_REQUIRED', message: 'Sesi staf tidak valid atau kedaluwarsa. Silakan masuk ulang.' });
+    }
+    const staff = assertedStaff || staffFromRequest(req);
     if (!staff) {
       return res.status(401).json({ success: false, code: 'STAFF_AUTH_REQUIRED', message: 'Sesi staf tidak valid atau kedaluwarsa. Silakan masuk ulang.' });
     }
-    if (staff.roleId === 'viewer' && req.method !== 'GET') {
+    if (!assertedStaff && staff.roleId === 'viewer' && req.method !== 'GET') {
       return res.status(403).json({ success: false, message: 'Akun viewer hanya bisa membaca data.' });
     }
-    const denied = checkApiPermission(staff.roleId, req.method, req.path);
+    const denied = assertedStaff ? null : checkApiPermission(staff.roleId, req.method, req.path);
     if (denied) {
       return res.status(403).json({
         success: false,

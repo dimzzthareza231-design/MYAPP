@@ -4,12 +4,13 @@ import unittest
 from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
-from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from backend.app.ai_engine import GeminiResult
 from backend.app.auth import StaffIdentity, issue_staff_token
 from backend.app.config import Settings
 from backend.app.main import create_app
+from backend.app.models import Base, RolePermission, StaffAccount
 
 
 SESSION_SECRET = "test-staff-session-secret"
@@ -64,11 +65,29 @@ class BackendAiRouteTests(unittest.TestCase):
             staff_session_secret=SESSION_SECRET,
             settings=Settings(
                 staff_session_secret=SESSION_SECRET,
+                staff_state_import_required=False,
                 gemini_api_key="not-used-by-stub",
             ),
         )
         self.executor = StubGeminiExecutor()
         self.app.state.gemini_executor = self.executor
+        Base.metadata.create_all(self.app.state.database_engine)
+        with Session(self.app.state.database_engine) as db:
+            db.add(
+                StaffAccount(
+                    id=STAFF["id"],
+                    username=STAFF["username"],
+                    nama=STAFF["nama"],
+                    role_id=STAFF["roleId"],
+                    email=STAFF["email"],
+                    password_hash=None,
+                    aktif=True,
+                    dibuat_pada="2026-01-01",
+                    must_change_password=False,
+                    deleted=False,
+                )
+            )
+            db.commit()
         self.token, _ = issue_staff_token(STAFF, SESSION_SECRET)
         self.headers = {"X-Staff-Token": self.token}
 
@@ -76,7 +95,7 @@ class BackendAiRouteTests(unittest.TestCase):
         self.app.state.database_engine.dispose()
 
     def test_requires_staff_session_and_denies_viewer_writes(self) -> None:
-        viewer: StaffIdentity = {**STAFF, "roleId": "viewer"}
+        viewer: StaffIdentity = {**STAFF, "roleId": "viewer", "provider": "firebase"}
         viewer_token, _ = issue_staff_token(viewer, SESSION_SECRET)
         with TestClient(self.app) as client:
             missing = client.post("/api/ai/health-updates-sync")
@@ -89,7 +108,7 @@ class BackendAiRouteTests(unittest.TestCase):
         self.assertEqual(denied.status_code, 403)
 
     def test_bpjs_and_radiology_routes_enforce_module_permissions(self) -> None:
-        doctor: StaffIdentity = {**STAFF, "roleId": "dokter"}
+        doctor: StaffIdentity = {**STAFF, "roleId": "dokter", "provider": "firebase"}
         doctor_token, _ = issue_staff_token(doctor, SESSION_SECRET)
         with TestClient(self.app) as client:
             bpjs = client.post(
@@ -110,8 +129,8 @@ class BackendAiRouteTests(unittest.TestCase):
             "RADIOLOGY_IMAGE_REQUIRED",
         )
 
-    def test_reads_dynamic_role_override_from_shared_app_state(self) -> None:
-        doctor: StaffIdentity = {**STAFF, "roleId": "dokter"}
+    def test_reads_relational_role_permission_overrides(self) -> None:
+        doctor: StaffIdentity = {**STAFF, "roleId": "dokter", "provider": "firebase"}
         doctor_token, _ = issue_staff_token(doctor, SESSION_SECRET)
         with TestClient(self.app) as client:
             denied = client.post(
@@ -121,25 +140,15 @@ class BackendAiRouteTests(unittest.TestCase):
             )
         self.assertEqual(denied.status_code, 403)
 
-        with self.app.state.database_engine.begin() as connection:
-            connection.execute(
-                text(
-                    "CREATE TABLE app_state (name TEXT PRIMARY KEY, "
-                    "data TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, "
-                    "updated_at TEXT NOT NULL)"
+        with Session(self.app.state.database_engine) as db:
+            db.add(
+                RolePermission(
+                    role_id="dokter",
+                    modules_json=json.dumps(["bpjs-klaim"]),
+                    updated_at="2026-01-01T00:00:00Z",
                 )
             )
-            connection.execute(
-                text(
-                    "INSERT INTO app_state (name, data, updated_at) "
-                    "VALUES (:name, :data, :updated_at)"
-                ),
-                {
-                    "name": "inti.rolePermissions",
-                    "data": json.dumps([["dokter", ["bpjs-klaim"]]]),
-                    "updated_at": "2026-01-01T00:00:00Z",
-                },
-            )
+            db.commit()
 
         with TestClient(self.app) as client:
             allowed = client.post(
@@ -149,14 +158,9 @@ class BackendAiRouteTests(unittest.TestCase):
             )
         self.assertEqual(allowed.status_code, 200)
 
-        with self.app.state.database_engine.begin() as connection:
-            connection.execute(
-                text(
-                    "UPDATE app_state SET data = :data "
-                    "WHERE name = :name"
-                ),
-                {"name": "inti.rolePermissions", "data": "invalid-json"},
-            )
+        with Session(self.app.state.database_engine) as db:
+            db.get(RolePermission, "dokter").modules_json = "invalid-json"
+            db.commit()
         with TestClient(self.app) as client:
             unavailable = client.post(
                 "/api/ai/bpjs-audit",
@@ -165,7 +169,7 @@ class BackendAiRouteTests(unittest.TestCase):
             )
         self.assertEqual(unavailable.status_code, 503)
         self.assertEqual(
-            unavailable.json()["detail"]["code"],
+            unavailable.json()["code"],
             "RBAC_OVERRIDE_UNAVAILABLE",
         )
 

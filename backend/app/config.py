@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     registry_python_pilot: bool = False
     database_url: str | None = None
     staff_session_secret: str = ""
+    staff_state_import_required: bool = True
+    firebase_project_id: str = "collective-district-db34d"
+    firestore_database_id: str = "ai-studio-myitaru-13376d89-b09a-4198-9b0d-d306a2d512e0"
     cors_origins: list[str] = Field(default_factory=list)
     log_level: str = "INFO"
     gemini_api_key: str = ""

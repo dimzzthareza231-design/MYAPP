@@ -10,20 +10,9 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, HTTPException, Request
 from google.genai import types
 from pydantic import BaseModel, Field
-from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse
 
 from backend.app.ai_engine import GeminiExecutor, GeminiResult
-from backend.app.auth import (
-    check_api_permission,
-    is_viewer_write_denied,
-    rule_for_request,
-    verify_staff_token,
-)
-from backend.app.permission_store import (
-    PermissionStoreError,
-    load_role_permission_overrides,
-)
 
 logger = logging.getLogger(__name__)
 MAX_AUDIO_BYTES = 32 * 1024 * 1024
@@ -35,16 +24,6 @@ AI_SYSTEM_INSTRUCTION = (
     "sumber, hasil pemeriksaan, atau keputusan klinis; nyatakan ketidakpastian "
     "dan keterbatasan secara eksplisit. Hasil memerlukan verifikasi profesional."
 )
-
-AI_ROLE_MODULES = {
-    "viewer": ["radiologi", "orthanc", "bpjs-klaim", "kasir"],
-    "admin": ["orthanc", "bpjs-klaim"],
-    "direksi": ["bpjs-klaim"],
-    "dokter": ["radiologi", "orthanc"],
-    "kasir": ["bpjs-klaim", "kasir"],
-    "rekam_medis": ["radiologi", "orthanc", "bpjs-klaim"],
-    "radiografer": ["radiologi", "orthanc"],
-}
 
 ANALYZE_SCHEMA = {
     "type": "OBJECT",
@@ -383,22 +362,7 @@ class RadiologyAnalyzeRequest(BaseModel):
 
 
 async def require_ai_staff(request: Request) -> dict[str, Any]:
-    settings = request.app.state.settings
-    secret = settings.staff_session_secret
-    if len(secret) < 16:
-        raise HTTPException(
-            status_code=503,
-            detail={
-                "success": False,
-                "code": "STAFF_AUTH_NOT_CONFIGURED",
-                "message": "Sesi staf belum dikonfigurasi.",
-            },
-        )
-
-    raw_token = request.headers.get("x-staff-token") or request.query_params.get(
-        "staff_token", ""
-    )
-    identity = verify_staff_token(raw_token, secret)
+    identity = getattr(request.state, "staff", None)
     if identity is None:
         raise HTTPException(
             status_code=401,
@@ -408,52 +372,6 @@ async def require_ai_staff(request: Request) -> dict[str, Any]:
                 "message": "Sesi staf tidak valid. Silakan masuk ulang.",
             },
         )
-    if is_viewer_write_denied(identity["roleId"], request.method):
-        raise HTTPException(
-            status_code=403,
-            detail={
-                "success": False,
-                "message": "Akun viewer hanya bisa membaca data.",
-            },
-        )
-
-    if rule_for_request(request.method, request.url.path) is not None:
-        try:
-            overrides = await run_in_threadpool(
-                load_role_permission_overrides,
-                request.app.state.database_engine,
-            )
-        except PermissionStoreError as error:
-            logger.error("Unable to load role permission overrides (%s)", type(error).__name__)
-            raise HTTPException(
-                status_code=503,
-                detail={
-                    "success": False,
-                    "code": "RBAC_OVERRIDE_UNAVAILABLE",
-                    "message": "Izin modul belum dapat diverifikasi.",
-                },
-            ) from error
-        denied = check_api_permission(
-            identity["roleId"],
-            request.method,
-            request.url.path,
-            AI_ROLE_MODULES,
-            overrides,
-        )
-        if denied is not None:
-            raise HTTPException(
-                status_code=403,
-                detail={
-                    "success": False,
-                    "code": "MODULE_FORBIDDEN",
-                    "modules": list(denied.modules),
-                    "message": (
-                        "Role Anda tidak punya akses ke modul "
-                        + " / ".join(denied.modules)
-                        + "."
-                    ),
-                },
-            )
     return identity
 
 
