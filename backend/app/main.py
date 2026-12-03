@@ -1,4 +1,5 @@
 import logging
+import os
 import time
 
 from fastapi import FastAPI, Request
@@ -11,6 +12,7 @@ from backend.app.database import create_database_engine, create_session_factory
 from backend.app.ai_engine import GeminiExecutor
 from backend.app.routers.ai import create_ai_router
 from backend.app.routers.operations import create_operations_router
+from backend.app.routers.registry import create_registry_router
 from backend.app.routers.staff_auth import create_staff_auth_router
 
 logger = logging.getLogger(__name__)
@@ -35,6 +37,11 @@ def create_app(
         overrides["staff_session_secret"] = staff_session_secret
     if overrides:
         app_settings = app_settings.model_copy(update=overrides)
+    if app_settings.registry_python_pilot and (
+        app_settings.app_env == "production"
+        or os.getenv("NODE_ENV", "").lower() == "production"
+    ):
+        raise ValueError("Patient registry pilot is unavailable in production.")
 
     logging.basicConfig(
         level=logging.WARNING,
@@ -123,6 +130,8 @@ def create_app(
         create_staff_auth_router(app_settings.staff_session_secret)
     )
     service.include_router(create_ai_router())
+    if app_settings.registry_python_pilot:
+        service.include_router(create_registry_router())
     return service
 
 

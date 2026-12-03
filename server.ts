@@ -27,6 +27,7 @@ import { registerEmployeePortalGateway } from './src/server/employeePortalGatewa
 import { verifyTurnstile, clientIp } from './src/server/turnstile';
 import { registerStaffAuth } from './src/server/staffAuth';
 import { registerAiPythonProxy } from './src/server/aiPythonProxy';
+import { registerRegistryPythonProxy } from './src/server/registryPythonProxy';
 import { registerClinicalAgentRoutes } from './src/server/clinicalAgentRoutes';
 import { registerWhatsAppGatewayRoutes } from './src/server/whatsAppGatewayRoutes';
 import { registerSatuSehatRoutes } from './src/server/satuSehat';
@@ -368,6 +369,11 @@ async function startServer() {
   registerAiPythonProxy(app, {
     enabled: process.env.AI_PYTHON_PROXY === 'true',
     baseUrl: process.env.AI_PYTHON_BASE_URL || 'http://127.0.0.1:8000',
+    isProduction: process.env.NODE_ENV === 'production'
+  });
+  registerRegistryPythonProxy(app, {
+    enabled: process.env.REGISTRY_PYTHON_PROXY === 'true',
+    baseUrl: process.env.REGISTRY_PYTHON_BASE_URL || 'http://127.0.0.1:8000',
     isProduction: process.env.NODE_ENV === 'production'
   });
 

@@ -85,12 +85,16 @@ class BackendDatabaseTests(unittest.TestCase):
                 }
                 self.assertIn("idx_pasien_hp", indexes)
                 self.assertIn("idx_janji_temu_rm", indexes)
+                self.assertIn("uq_pasien_id", indexes)
+                self.assertIn("uq_pasien_nik", indexes)
+                self.assertIn("uq_janji_temu_queue", indexes)
 
                 columns = {
                     row[1]
                     for row in connection.execute("PRAGMA table_info(pasien)")
                 }
                 self.assertIn("no_rm", columns)
+                self.assertIn("id", columns)
                 self.assertIn("row_hash", columns)
             finally:
                 connection.close()
