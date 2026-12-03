@@ -262,26 +262,17 @@ tetap data simulasi dan mengembalikan `syncedViaAI: false`.
 50 MiB di Express). UI hanya mengirim data URL citra jika ada pada
 `sample_image_url`. Data PACS demo saat ini tidak memuat citra, sehingga backend
 menolak analisis tanpa citra dan UI menampilkan error, bukan temuan palsu. Semua
-route Python tetap berdampingan dengan Express dan tidak mengubah routing tanpa
-flag proxy dev eksplisit.
+route Python tetap berdampingan dengan Express. Cloudflare Worker meneruskan
+`/api/ai/*` dan `/api/staff/*` hanya jika `PYTHON_API_ORIGIN` menunjuk ke origin
+HTTPS FastAPI; tanpa konfigurasi itu Express/D1 tetap menjadi fallback.
+Panggilan API lama yang masih dilayani Express menggunakan keputusan auth/RBAC
+FastAPI ketika routing Python diaktifkan. Detail ETL dan langkah aktivasi aman
+ada di [`docs/backend-auth-phase-1.md`](docs/backend-auth-phase-1.md).
 
-Untuk uji UI lokal saja, jalankan FastAPI pada `127.0.0.1:8000`, lalu set flag
-proxy pada terminal Express:
-
-```powershell
-# Terminal 1
-python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --no-access-log
-
-# Terminal 2
-$env:AI_PYTHON_PROXY = "true"
-$env:AI_PYTHON_BASE_URL = "http://127.0.0.1:8000"
-npm run dev
-```
-
-Proxy hanya meneruskan `POST /api/ai/*`, setelah middleware sesi/RBAC Express,
-ke loopback lokal; proxy menolak target non-lokal dan tidak dapat diaktifkan di
-mode production. Hapus `AI_PYTHON_PROXY` atau set selain `true` untuk kembali
-ke Express.
+Untuk pengujian lokal, jalankan FastAPI langsung pada `127.0.0.1:8000` dan
+gunakan suite backend Python; Express tidak lagi menyertakan proxy AI loopback.
+`PYTHON_API_ORIGIN` tidak menerima origin HTTP lokal dan sebaiknya hanya diatur
+setelah database akun/RBAC diimpor serta diverifikasi.
 
 ### Patient registry Python (pilot terisolasi)
 

@@ -1,7 +1,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
-import { generateKeyPairSync, createSign } from 'node:crypto';
+import { createHmac, generateKeyPairSync, createSign } from 'node:crypto';
 import express from 'express';
 import {
   registerStaffAuth,
@@ -46,6 +46,7 @@ async function startApp() {
   app.get('/api/v1/health', (_req, res) => res.json({ ok: true }));
   app.get('/api/v1/patients', (req, res) => res.json({ success: true, by: req.staff?.username }));
   app.post('/api/v1/patients', (_req, res) => res.status(201).json({ success: true }));
+  app.post('/api/v1/billing', (_req, res) => res.status(201).json({ success: true }));
   const server = app.listen(0);
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   const call = async (method: string, path: string, body?: unknown, token?: string) => {
@@ -56,7 +57,7 @@ async function startApp() {
     });
     return { status: res.status, data: (await res.json()) as any };
   };
-  return { call, audit, close: () => server.close() };
+  return { call, audit, base, close: () => server.close() };
 }
 
 test('API inti wajib login staf; viewer hanya baca; permintaan ubah data diaudit', async () => {
@@ -85,6 +86,66 @@ test('API inti wajib login staf; viewer hanya baca; permintaan ubah data diaudit
     const viewer = issueStaffToken({ id: 'g1', username: 'tamu', nama: 'Tamu', roleId: 'viewer', email: 't@x.id', provider: 'firebase' }).token;
     assert.equal((await t.call('GET', '/api/v1/patients', undefined, viewer)).status, 200);
     assert.equal((await t.call('POST', '/api/v1/patients', {}, viewer)).status, 403);
+  } finally {
+    t.close();
+  }
+});
+
+test('API staf membatasi 180 permintaan per menit per IP', async () => {
+  const t = await startApp();
+  const token = issueStaffToken({
+    id: 'rate-limit-user',
+    username: 'rmik',
+    nama: 'RMIK',
+    roleId: 'rekam_medis',
+    email: 'rmik@myitaru.id',
+    provider: 'firebase',
+  }).token;
+  try {
+    for (let i = 0; i < 180; i++) {
+      assert.equal((await t.call('GET', '/api/v1/patients', undefined, token)).status, 200);
+    }
+    const limited = await t.call('GET', '/api/v1/patients', undefined, token);
+    assert.equal(limited.status, 429);
+    assert.equal(limited.data.code, 'STAFF_RATE_LIMITED');
+  } finally {
+    t.close();
+  }
+});
+
+test('assertion gateway Python terikat pada method dan path serta menggantikan pemeriksaan RBAC D1', async () => {
+  const t = await startApp();
+  try {
+    const user = {
+      id: 'firebase-doctor',
+      username: 'doctor',
+      nama: 'Doctor',
+      roleId: 'dokter',
+      email: 'doctor@example.test',
+      provider: 'firebase' as const,
+    };
+    const body = Buffer.from(JSON.stringify({
+      user,
+      method: 'POST',
+      path: '/api/v1/billing',
+      exp: Math.floor(Date.now() / 1000) + 30,
+    })).toString('base64url');
+    const signature = createHmac('sha256', process.env.STAFF_SESSION_SECRET!)
+      .update(body)
+      .digest('base64url');
+    const assertion = `gwy.${body}.${signature}`;
+    const authorized = await fetch(`${t.base}/api/v1/billing`, {
+      method: 'POST',
+      headers: { 'X-Python-Staff-Assertion': assertion },
+      body: '{}',
+    });
+    const wrongPath = await fetch(`${t.base}/api/v1/patients`, {
+      method: 'POST',
+      headers: { 'X-Python-Staff-Assertion': assertion },
+      body: '{}',
+    });
+    assert.equal(authorized.status, 201);
+    assert.equal(wrongPath.status, 401);
   } finally {
     t.close();
   }

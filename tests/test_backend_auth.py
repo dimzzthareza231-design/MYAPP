@@ -4,9 +4,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
 from backend.app.auth import StaffIdentity, issue_staff_token
+from backend.app.config import Settings
 from backend.app.main import create_app
+from backend.app.models import Base, StaffAccount
 
 
 SESSION_SECRET = "test-staff-session-secret"
@@ -20,13 +23,40 @@ STAFF: StaffIdentity = {
 }
 
 
+def prepare_database(app) -> None:
+    Base.metadata.create_all(app.state.database_engine)
+    with Session(app.state.database_engine) as db:
+        db.add(
+            StaffAccount(
+                id=STAFF["id"],
+                username=STAFF["username"],
+                nama=STAFF["nama"],
+                role_id=STAFF["roleId"],
+                email=STAFF["email"],
+                password_hash=None,
+                aktif=True,
+                dibuat_pada="2026-01-01",
+                must_change_password=False,
+                deleted=False,
+            )
+        )
+        db.commit()
+
+
 class StaffSessionEndpointTests(unittest.TestCase):
     def test_returns_identity_for_a_valid_express_compatible_token(self) -> None:
         token, _ = issue_staff_token(STAFF, SESSION_SECRET)
         with tempfile.TemporaryDirectory() as directory:
             database_path = Path(directory) / "clinic.sqlite3"
             with patch.dict("os.environ", {"STAFF_SESSION_SECRET": SESSION_SECRET}):
-                app = create_app(f"sqlite:///{database_path.as_posix()}")
+                app = create_app(
+                    f"sqlite:///{database_path.as_posix()}",
+                    settings=Settings(
+                        staff_session_secret=SESSION_SECRET,
+                        staff_state_import_required=False,
+                    ),
+                )
+            prepare_database(app)
             try:
                 with TestClient(app) as client:
                     response = client.get(
@@ -41,7 +71,12 @@ class StaffSessionEndpointTests(unittest.TestCase):
 
     def test_accepts_legacy_query_token_fallback(self) -> None:
         token, _ = issue_staff_token(STAFF, SESSION_SECRET)
-        app = create_app(staff_session_secret=SESSION_SECRET)
+        app = create_app(
+            "sqlite:///:memory:",
+            staff_session_secret=SESSION_SECRET,
+            settings=Settings(staff_state_import_required=False),
+        )
+        prepare_database(app)
         try:
             with TestClient(app) as client:
                 response = client.get("/api/staff/session", params={"staff_token": token})
@@ -57,7 +92,12 @@ class StaffSessionEndpointTests(unittest.TestCase):
             SESSION_SECRET,
             now_ms=1_600_000_000_000,
         )
-        app = create_app(staff_session_secret=SESSION_SECRET)
+        app = create_app(
+            "sqlite:///:memory:",
+            staff_session_secret=SESSION_SECRET,
+            settings=Settings(staff_state_import_required=False),
+        )
+        prepare_database(app)
         try:
             with TestClient(app) as client:
                 missing = client.get("/api/staff/session")

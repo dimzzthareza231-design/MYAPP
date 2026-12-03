@@ -6,6 +6,11 @@ import { isAllowed, siteOf } from './access';
 import { configurePersistence, syncFromDb, flushToDb, persistenceEnabled } from '../../src/server/persistence';
 import { configurePatientRegistry, flushPatientRegistry } from '../../src/server/patientRegistry';
 import { runDueReminders } from '../../src/server/recoveryRoutes';
+import {
+  authorizeLegacyApi,
+  proxyPythonApi,
+  resolvePythonApiOrigin,
+} from './pythonApiRouting';
 
 const api = httpServerHandler({ port: 3000 });
 
@@ -62,6 +67,19 @@ interface Env {
   DB_PUBLIK?: D1Database;
   DB_KARYAWAN?: D1Database;
   DB_PASIEN?: D1Database;
+  PYTHON_API_ORIGIN?: string;
+}
+
+function usesPythonApi(pathname: string): boolean {
+  return ['/api/ai', '/api/staff'].some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
+const PYTHON_AUTH_PATHS = ['/api/v1/', '/api/satusehat/', '/api/vclaim/', '/api/cloudflare/'];
+
+function isProtectedLegacyApi(pathname: string): boolean {
+  return pathname !== '/api/v1/health' && PYTHON_AUTH_PATHS.some((prefix) => pathname.startsWith(prefix));
 }
 
 // Jalankan API dengan data tersinkron dari D1, lalu simpan perubahan setelah respons.
@@ -110,7 +128,22 @@ export default {
     if (home && url.pathname === '/') return Response.redirect(new URL(home, url).toString(), 302);
     // Pisahkan web publik, aplikasi inti, dan aplikasi karyawan per domain
     if (!isAllowed(siteOf(url.hostname), url.pathname)) return notFound(url.pathname);
-    if (url.pathname.startsWith('/api/')) return handleApi(req, env, ctx);
+    if (url.pathname.startsWith('/api/')) {
+      const origin = resolvePythonApiOrigin(env.PYTHON_API_ORIGIN);
+      if (usesPythonApi(url.pathname)) {
+        if (origin instanceof Response) return origin;
+        if (origin) return proxyPythonApi(req, origin);
+      }
+      if (isProtectedLegacyApi(url.pathname)) {
+        if (origin instanceof Response) return origin;
+        if (origin) {
+          const authorization = await authorizeLegacyApi(req, origin);
+          if (authorization.response) return authorization.response;
+          if (authorization.request) req = authorization.request;
+        }
+      }
+      return handleApi(req, env, ctx);
+    }
     const res = await serveAsset(url, env.ASSETS_KV);
     // Domain internal tidak boleh diindeks mesin pencari
     if (siteOf(url.hostname) !== 'publik') res.headers.set('x-robots-tag', 'noindex, nofollow');

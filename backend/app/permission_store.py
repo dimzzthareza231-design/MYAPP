@@ -44,13 +44,31 @@ def _decode_overrides(raw: Any) -> dict[str, list[str]]:
 
 def load_role_permission_overrides(engine: Engine) -> dict[str, list[str]]:
     try:
-        if not inspect(engine).has_table("app_state"):
-            return {}
+        inspector = inspect(engine)
         with engine.connect() as connection:
+            if inspector.has_table("role_permissions"):
+                rows = connection.execute(
+                    text("SELECT role_id, modules_json FROM role_permissions")
+                ).all()
+                overrides: dict[str, list[str]] = {}
+                for role_id, modules_json in rows:
+                    modules = json.loads(modules_json)
+                    if not isinstance(role_id, str) or not isinstance(modules, list) or any(
+                        not isinstance(module, str) for module in modules
+                    ):
+                        raise PermissionStoreError("Invalid relational role permission")
+                    overrides[role_id] = list(dict.fromkeys(modules))
+                return overrides
+            if not inspector.has_table("app_state"):
+                return {}
             raw = connection.execute(
                 text("SELECT data FROM app_state WHERE name = :name"),
                 {"name": "inti.rolePermissions"},
             ).scalar_one_or_none()
+    except PermissionStoreError:
+        raise
+    except json.JSONDecodeError as error:
+        raise PermissionStoreError("Invalid role permission JSON") from error
     except SQLAlchemyError as error:
         raise PermissionStoreError("Unable to read role permissions") from error
 

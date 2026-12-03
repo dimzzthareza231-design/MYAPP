@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from typing import Literal, TypedDict
 
 SESSION_TTL_SECONDS = 12 * 60 * 60
+GATEWAY_ASSERTION_TTL_SECONDS = 30
 MAX_PBKDF2_ITERATIONS = 1_000_000
 STAFF_API_PREFIXES = (
     "/api/v1/",
@@ -193,6 +194,82 @@ def verify_staff_token(
             "roleId": payload["roleId"],
             "email": payload["email"],
             "provider": payload["provider"],
+        }
+    except (UnicodeDecodeError, UnicodeEncodeError, ValueError, TypeError, json.JSONDecodeError):
+        return None
+
+
+def issue_gateway_assertion(
+    identity: StaffIdentity,
+    method: str,
+    path: str,
+    session_secret: str,
+    now_seconds: int | None = None,
+) -> str:
+    secret = _secret_bytes(session_secret)
+    if not method or not path.startswith("/"):
+        raise ValueError("A gateway assertion requires an HTTP method and absolute path")
+    current_seconds = int(datetime.now(timezone.utc).timestamp()) if now_seconds is None else now_seconds
+    payload = {
+        "user": {key: identity[key] for key in ("id", "username", "nama", "roleId", "email", "provider")},
+        "method": method.upper(),
+        "path": path,
+        "exp": current_seconds + GATEWAY_ASSERTION_TTL_SECONDS,
+    }
+    encoded_payload = base64.urlsafe_b64encode(
+        json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    ).rstrip(b"=").decode("ascii")
+    signature = hmac.new(secret, encoded_payload.encode("ascii"), hashlib.sha256).digest()
+    encoded_signature = base64.urlsafe_b64encode(signature).rstrip(b"=").decode("ascii")
+    return f"gwy.{encoded_payload}.{encoded_signature}"
+
+
+def verify_gateway_assertion(
+    raw: object,
+    method: str,
+    path: str,
+    session_secret: str,
+    now_seconds: int | None = None,
+) -> StaffIdentity | None:
+    try:
+        secret = _secret_bytes(session_secret)
+        if not isinstance(raw, str) or len(raw) > 16_384:
+            return None
+        prefix, encoded_payload, encoded_signature = raw.split(".")
+        if prefix != "gwy":
+            return None
+        supplied = _decode_base64url(encoded_signature)
+        expected = hmac.new(secret, encoded_payload.encode("ascii"), hashlib.sha256).digest()
+        if not hmac.compare_digest(expected, supplied):
+            return None
+        payload = json.loads(_decode_base64url(encoded_payload))
+        if (
+            not isinstance(payload, dict)
+            or payload.get("method") != method.upper()
+            or payload.get("path") != path
+        ):
+            return None
+        expiry = payload.get("exp")
+        current_seconds = int(datetime.now(timezone.utc).timestamp()) if now_seconds is None else now_seconds
+        if isinstance(expiry, bool) or not isinstance(expiry, int) or expiry < current_seconds:
+            return None
+        if expiry > current_seconds + GATEWAY_ASSERTION_TTL_SECONDS:
+            return None
+        identity = payload.get("user")
+        if not isinstance(identity, dict):
+            return None
+        keys = ("id", "username", "nama", "roleId", "email")
+        if any(not isinstance(identity.get(key), str) for key in keys):
+            return None
+        if identity.get("provider") not in ("password", "firebase"):
+            return None
+        return {
+            "id": identity["id"],
+            "username": identity["username"],
+            "nama": identity["nama"],
+            "roleId": identity["roleId"],
+            "email": identity["email"],
+            "provider": identity["provider"],
         }
     except (UnicodeDecodeError, UnicodeEncodeError, ValueError, TypeError, json.JSONDecodeError):
         return None

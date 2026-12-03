@@ -6,10 +6,12 @@ from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from backend.app.auth import StaffIdentity, issue_staff_token
 from backend.app.config import Settings
 from backend.app.main import create_app
+from backend.app.models import StaffAccount
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,21 +39,64 @@ class PatientRegistryRouteTests(unittest.TestCase):
             staff_session_secret=SESSION_SECRET,
             settings=Settings(
                 staff_session_secret=SESSION_SECRET,
+                staff_state_import_required=False,
                 app_env="test",
                 registry_python_pilot=True,
             ),
         )
         self.token, _ = issue_staff_token(STAFF, SESSION_SECRET)
         self.headers = {"X-Staff-Token": self.token}
+        with Session(self.app.state.database_engine) as db:
+            db.add_all(
+                [
+                    StaffAccount(
+                        id="staff-test",
+                        username="registry-test",
+                        nama="Synthetic Staff",
+                        role_id="pendaftaran",
+                        email="registry-test@example.invalid",
+                        password_hash=None,
+                        aktif=True,
+                        dibuat_pada="2026-01-01",
+                        must_change_password=False,
+                        deleted=False,
+                    ),
+                    StaffAccount(
+                        id="staff-doctor",
+                        username="registry-doctor",
+                        nama="Synthetic Doctor",
+                        role_id="dokter",
+                        email="registry-doctor@example.invalid",
+                        password_hash=None,
+                        aktif=True,
+                        dibuat_pada="2026-01-01",
+                        must_change_password=False,
+                        deleted=False,
+                    ),
+                    StaffAccount(
+                        id="staff-viewer",
+                        username="registry-viewer",
+                        nama="Synthetic Viewer",
+                        role_id="viewer",
+                        email="registry-viewer@example.invalid",
+                        password_hash=None,
+                        aktif=True,
+                        dibuat_pada="2026-01-01",
+                        must_change_password=False,
+                        deleted=False,
+                    ),
+                ]
+            )
+            db.commit()
 
     def tearDown(self) -> None:
         self.app.state.database_engine.dispose()
         self.directory.cleanup()
 
     def test_requires_staff_session_and_registration_permission_for_writes(self) -> None:
-        doctor: StaffIdentity = {**STAFF, "roleId": "dokter"}
+        doctor: StaffIdentity = {**STAFF, "id": "staff-doctor", "roleId": "dokter"}
         doctor_token, _ = issue_staff_token(doctor, SESSION_SECRET)
-        viewer: StaffIdentity = {**STAFF, "roleId": "viewer"}
+        viewer: StaffIdentity = {**STAFF, "id": "staff-viewer", "roleId": "viewer"}
         viewer_token, _ = issue_staff_token(viewer, SESSION_SECRET)
         with TestClient(self.app) as client:
             missing = client.get("/api/python/registry/patients")
@@ -162,16 +207,9 @@ class PatientRegistryRouteTests(unittest.TestCase):
         with self.app.state.database_engine.begin() as connection:
             connection.execute(
                 text(
-                    "CREATE TABLE app_state "
-                    "(name TEXT PRIMARY KEY, data TEXT NOT NULL)"
+                    "INSERT INTO role_permissions(role_id, modules_json, updated_at) "
+                    "VALUES ('pendaftaran', '[]', '2026-01-01')"
                 )
-            )
-            connection.execute(
-                text(
-                    "INSERT INTO app_state(name, data) VALUES "
-                    "('inti.rolePermissions', :data)"
-                ),
-                {"data": '[["pendaftaran",[]]]'},
             )
 
         with TestClient(self.app) as client:
@@ -188,7 +226,7 @@ class PatientRegistryRouteTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 403)
         self.assertEqual(
-            response.json()["detail"]["code"],
+            response.json()["code"],
             "MODULE_FORBIDDEN",
         )
 
@@ -198,6 +236,7 @@ class PatientRegistryRouteTests(unittest.TestCase):
             staff_session_secret=SESSION_SECRET,
             settings=Settings(
                 staff_session_secret=SESSION_SECRET,
+                staff_state_import_required=False,
                 app_env="test",
                 registry_python_pilot=False,
             ),
