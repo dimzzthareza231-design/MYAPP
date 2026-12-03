@@ -9,6 +9,7 @@ if [ ! -x "$N24/bin/node" ] || ! "$N24/bin/node" -v | grep -q "^v24\."; then
   fi
 fi
 if [ ! -x "$HOME/.local/bin/rtk" ]; then ARCH=$(uname -m); [ "$ARCH" = "x86_64" ] && TARGET="x86_64-unknown-linux-musl" || TARGET="aarch64-unknown-linux-gnu"; curl -fsSL "https://github.com/rtk-ai/rtk/releases/download/v1.2.0/rtk-${TARGET}.tar.gz" | tar -xz -C "$HOME/.local/bin" || true; fi
+"$HOME/.local/bin/rtk" init -g --auto-patch >/dev/null 2>&1 || true
 [ -n "$CLAUDE_ENV_FILE" ] && echo "export PATH=\"$N24/bin:$HOME/.local/bin:\$PATH\"" >> "$CLAUDE_ENV_FILE"
 export PATH="$N24/bin:$HOME/.local/bin:$PATH"
 [ -f "$N24/lib/node_modules/context-mode/hook.mjs" ] || npm install -g context-mode@2.2.4 --silent >/dev/null 2>&1 || true
