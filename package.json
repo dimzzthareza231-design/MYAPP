@@ -46,15 +46,15 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "@google/genai": "^3.3.0",
+    "@google/genai": "^3.7.0",
     "dotenv": "^18.0.10",
     "express": "^4.22.3",
     "express-rate-limit": "^8.7.5",
     "firebase": "^13.4.0",
-    "html2canvas-pro": "^2.6.4",
+    "html2canvas-pro": "^2.6.6",
     "jspdf": "^4.2.1",
     "jsqr": "^1.4.0",
-    "lucide-react": "^1.78.0",
+    "lucide-react": "^1.87.0",
     "motion": "^14.14.0",
     "qrcode": "^1.5.4",
     "qrcode.react": "^4.2.0",
@@ -66,7 +66,7 @@
     "recharts": "^3.11.1"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261123.1",
+    "@cloudflare/workers-types": "^5.20261202.1",
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@tailwindcss/vite": "^4.3.5",
     "@types/express": "^4.17.21",
@@ -77,13 +77,13 @@
     "@vitejs/plugin-react": "^5.2.0",
     "esbuild": "^0.28.2",
     "eslint": "^10.15.0",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "tailwindcss": "^4.1.14",
     "tsx": "^4.23.15",
     "typescript": "~7.0.2",
     "vite": "^6.2.3",
     "vite-plugin-pwa": "^2.0.0",
-    "wrangler": "^4.167.0"
+    "wrangler": "^4.170.0"
   },
   "overrides": {
     "@grpc/grpc-js": "^1.14.7",
