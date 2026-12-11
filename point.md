@@ -90,6 +90,16 @@
 - Branch: claude/alur-request-3d-179701066919043
 
 
+# Catatan Diskusi — Fix /modul/operasi
+
+- Masalah: `/modul/operasi` (Modul RS, Dokter/DPJP) error "Maximum update depth exceeded".
+- Root cause: `KamarOperasi.tsx` panggil `localStorage.setItem` tanpa try/catch → `QuotaExceededError` (storage ~4.6M char: `db_pasien`/`hospital_pasien` ~1.5M, `db_resumes`/`hospital_resumes` ~0.7M).
+- `ErrorBoundary.getDerivedStateFromError` "auto-heal" quota error dengan `hasError:false` → render ulang → error lagi → loop tak hingga.
+- Fix: helper `persistToStorage` (try/catch) di KamarOperasi; ErrorBoundary tampilkan fallback, tidak render ulang.
+- Verifikasi: Playwright login → halaman Pasien Operasi tampil; `npm test` 91/91; tsc/lint/build lolos.
+- Commit `dd8e392` di branch `claude/nice-gates-6ta0y1`; draft PR: https://github.com/dimzzthareza231-design/MYITARU-APP/pull/97
+- Follow-up: data seed besar terduplikasi di localStorage (`db_*` vs `hospital_*`) — sumber tekanan quota, modul lain bisa kena juga.
+
 ## Point Diskusi — Fix /modul/operasi "Maximum update depth exceeded"
 
 - Root cause: `KamarOperasi.tsx` useEffect → `localStorage.setItem` lempar QuotaExceededError (storage penuh oleh seed data ~5MB).
@@ -100,4 +110,9 @@
 - lint ✅, test 91/91 ✅, typecheck ✅, build ✅.
 - Commit di-push ke branch `claude/pensive-mayer-8ppwv4`.
 - Tanpa PR (sesuai preferensi "Jangan buat PR"); cukup commit & push.
-- Catatan lanjut: blok `prunables.forEach` di ErrorBoundary kosong (tidak memangkas apa pun) — belum disentuh.
+
+## Lanjutan: PR #99 konflik + daftar pembersihan ErrorBoundary
+- Main sudah punya fix setara (#97, `persistToStorage`); merge origin/main → KamarOperasi pakai versi main.
+- ErrorBoundary: gDSFE selalu `hasError:true`; `componentDidCatch` pada error quota → `pruneStorage()` lalu render ulang SEKALI bila ada ruang dibebaskan; berulang → fallback.
+- `PRUNABLE_KEYS`: `hospital_resumes`, `db_resumes` (~0,7M char masing-masing, tidak dibaca kode), `hospital_wa_logs` (key lama).
+- Sengaja TIDAK dihapus: `hospital_pasien`/`db_pasien` (data pasien aktif), `audit_logs` (jejak audit, dibatasi 100 entri).

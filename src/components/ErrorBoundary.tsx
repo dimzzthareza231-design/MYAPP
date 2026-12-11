@@ -31,18 +31,39 @@ export class ErrorBoundary extends Component<Props, State> {
     );
   }
 
+  // Key localStorage yang aman dihapus saat storage penuh: cache turunan dan log
+  // sementara yang dibuat ulang/tidak dibaca kembali. Data klinis (hospital_pasien,
+  // db_pasien) dan audit_logs (jejak audit, dibatasi 100 entri) sengaja TIDAK dihapus.
+  static readonly PRUNABLE_KEYS = [
+    'hospital_resumes', // salinan resume_medis dari seed pasien (~0,7 MB), tidak dibaca kode
+    'db_resumes', // duplikat hospital_resumes
+    'hospital_wa_logs', // log WhatsApp lama, tidak lagi ditulis/dibaca kode
+  ];
+
+  /** Hapus key yang bisa dipangkas; kembalikan jumlah byte (perkiraan) yang dibebaskan. */
+  static pruneStorage(): number {
+    let freed = 0;
+    try {
+      if (typeof window === 'undefined' || !window.localStorage) return 0;
+      for (const key of ErrorBoundary.PRUNABLE_KEYS) {
+        const value = window.localStorage.getItem(key);
+        if (value === null) continue;
+        window.localStorage.removeItem(key);
+        freed += (key.length + value.length) * 2;
+      }
+      if (freed > 0) console.warn(`[ErrorBoundary] Memangkas localStorage, ~${Math.round(freed / 1024)} KB dibebaskan`);
+    } catch {
+      // Storage tidak bisa diakses: biarkan fallback tampil.
+    }
+    return freed;
+  }
+
   static getDerivedStateFromError(error: Error): State {
     if (ErrorBoundary.isQuotaError(error)) {
-      console.warn('[ErrorBoundary] Auto-healing from QuotaExceededError');
-      try {
-        if (typeof window !== 'undefined' && window.localStorage) {
-          const prunables = ['audit_logs', 'hospital_wa_logs', 'patient_notifications', 'hospital_pasien', 'db_pasien'];
-          prunables.forEach(k => {
-            
-          });
-        }
-      } catch (e) {}
-      // Auto-recover (sekali) dilakukan di componentDidCatch agar tidak loop.
+      // Jangan reset hasError di sini: render ulang anak yang sama akan melempar error
+      // quota yang sama dan React berhenti dengan "Maximum update depth exceeded".
+      // Pemangkasan storage + percobaan ulang (sekali) ada di componentDidCatch.
+      console.warn('[ErrorBoundary] QuotaExceededError caught');
     }
 
     return { hasError: true, error, errorInfo: null };
@@ -53,8 +74,8 @@ export class ErrorBoundary extends Component<Props, State> {
     if (ErrorBoundary.isQuotaError(error)) {
       // Auto-heal hanya sekali; jika error quota terulang, tampilkan fallback alih-alih loop.
       this.quotaHeals += 1;
-      if (this.quotaHeals <= 1) {
-        // Auto-recover so the screen doesn't crash on mobile devices
+      if (this.quotaHeals <= 1 && ErrorBoundary.pruneStorage() > 0) {
+        // Ruang sudah dibebaskan: coba render ulang sekali agar layar tidak crash di mobile.
         this.setState({ hasError: false, error: null, errorInfo: null });
         return;
       }
