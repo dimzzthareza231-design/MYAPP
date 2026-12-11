@@ -50,3 +50,7 @@
 ## CHANGELOG
 - Unreleased disusun ulang per kategori Keep a Changelog (Ditambahkan/Diubah/Diperbaiki/Dihapus/Keamanan), mencakup PR #49-#82 + kerja sesi ini; item yatim (test/CI) dipindah ke Ditambahkan.
 - Belum ada git tag; saran: tag v1.0.0 & rilis v1.1.0 nanti.
+
+## Tag v1.0.0
+- Dibuat lokal di commit f71e7e7 (#32), tapi push tag ditolak proxy sesi (403, hanya branch claude/* diizinkan).
+- User buat sendiri via GitHub Releases: tag v1.0.0, target commit f71e7e7.
