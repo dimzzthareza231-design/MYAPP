@@ -72,3 +72,7 @@
 - Merge origin/main ke branch, point.md versi branch dipakai (superset).
 - Semua URL repo diganti ke dimzzthareza231-design/MYITARU-APP (README, CONTRIBUTING, SECURITY, CoC, package.json, issue config).
 - GIF 3D baru tampil di README main setelah PR #88 di-merge.
+
+## CI gagal di PR #88 (diperbaiki)
+- Penyebab: bug zona waktu di src/server/branchRoutes.ts — pasien_baru_hari_ini membandingkan created_at (UTC) dengan tanggal WIB; gagal tiap 00.00-07.00 WIB (test branches.test.ts).
+- Fix: konversi created_at ke tanggal WIB (todayJakarta). Lokal: tsc OK, test 91/91, pytest 42, alembic OK, build OK.
