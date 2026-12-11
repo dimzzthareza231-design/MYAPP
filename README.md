@@ -139,6 +139,24 @@ flowchart LR
 
 ### Alur Request
 
+<p align="center">
+  <a href="docs/konsep-3d/alur-request-hd.jpg">
+    <img src="docs/konsep-3d/alur-request.webp" alt="Animasi 3D alur request: paket request melewati lima gerbang pemeriksaan di Worker" width="100%" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://raw.githack.com/dimzzthareza231-design/MYITARU-APP/main/docs/konsep-3d/alur-request.html"><b>Buka versi interaktif</b></a>
+  · <a href="docs/konsep-3d/alur-request-hd.jpg">Gambar HD (2400×1350)</a>
+  · <a href="docs/konsep-3d/alur-request.html">Kode sumber</a>
+</p>
+
+Animasi di atas memutar lima contoh request. Setiap request melewati gerbang bernomor dari
+kiri ke kanan dan berhenti di gerbang pertama yang menjawabnya: `www.` dibalas **301**, `/` di
+domain inti dibalas **302** ke halaman login, API inti yang dibuka dari web publik dibalas
+**404**, API yang sah membaca dan menulis D1 lalu dijawab **200 JSON**, dan halaman SPA diambil
+dari Workers KV lalu dijawab **200 HTML**.
+
 Setiap request ke Worker diproses berurutan sebagai berikut:
 
 1. **Normalisasi domain:** `www.` dialihkan permanen (301) ke domain utama.
@@ -150,6 +168,9 @@ Setiap request ke Worker diproses berurutan sebagai berikut:
    perubahan disimpan kembali di latar belakang (`ctx.waitUntil`) tanpa menahan respons.
 5. **Aset & halaman:** file statis diambil dari Workers KV. Rute SPA dijawab dengan
    `index.html`, dan aset ber-hash di-cache `immutable` selama satu tahun.
+
+<details>
+<summary>Diagram urutan (Mermaid)</summary>
 
 ```mermaid
 sequenceDiagram
@@ -170,6 +191,8 @@ sequenceDiagram
     W->>K: Ambil index.html
     W-->>C: 200 HTML (no-cache)
 ```
+
+</details>
 
 ### Komponen Utama
 
