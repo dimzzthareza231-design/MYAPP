@@ -17,16 +17,22 @@ export class ErrorBoundary extends Component<Props, State> {
     this.state = { hasError: false, error: null, errorInfo: null };
   }
 
-  static getDerivedStateFromError(error: Error): State {
+  // Berapa kali auto-heal quota sudah dicoba; mencegah loop remount -> error -> remount.
+  private quotaHeals = 0;
+
+  static isQuotaError(error: Error): boolean {
     const msg = String(error?.message || error || '');
-    const isQuotaError =
+    return (
       error?.name === 'QuotaExceededError' ||
       error?.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
       msg.includes('quota') ||
       msg.includes('Quota') ||
-      msg.includes('exceeded the quota');
+      msg.includes('exceeded the quota')
+    );
+  }
 
-    if (isQuotaError) {
+  static getDerivedStateFromError(error: Error): State {
+    if (ErrorBoundary.isQuotaError(error)) {
       console.warn('[ErrorBoundary] Auto-healing from QuotaExceededError');
       try {
         if (typeof window !== 'undefined' && window.localStorage) {
@@ -36,8 +42,7 @@ export class ErrorBoundary extends Component<Props, State> {
           });
         }
       } catch (e) {}
-      // Auto-recover so the screen doesn't crash on mobile devices
-      return { hasError: false, error: null, errorInfo: null };
+      // Auto-recover (sekali) dilakukan di componentDidCatch agar tidak loop.
     }
 
     return { hasError: true, error, errorInfo: null };
@@ -45,6 +50,15 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error('ErrorBoundary caught an error:', error, errorInfo);
+    if (ErrorBoundary.isQuotaError(error)) {
+      // Auto-heal hanya sekali; jika error quota terulang, tampilkan fallback alih-alih loop.
+      this.quotaHeals += 1;
+      if (this.quotaHeals <= 1) {
+        // Auto-recover so the screen doesn't crash on mobile devices
+        this.setState({ hasError: false, error: null, errorInfo: null });
+        return;
+      }
+    }
     this.setState({
       error,
       errorInfo,
@@ -52,6 +66,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   handleReset = () => {
+    this.quotaHeals = 0;
     this.setState({ hasError: false, error: null, errorInfo: null });
   };
 

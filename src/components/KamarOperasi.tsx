@@ -14,6 +14,16 @@ import { PaketOperasiTab } from './KamarOperasi/PaketOperasiTab';
 import { ObatOperasiTab } from './KamarOperasi/ObatOperasiTab';
 import { LaporanOperasiTab } from './KamarOperasi/LaporanOperasiTab';
 
+// Simpan ke localStorage tanpa melempar error (mis. QuotaExceededError saat storage penuh).
+// Error yang lolos dari useEffect akan ditangkap ErrorBoundary dan memicu remount berulang.
+function persistOK(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (e) {
+    console.warn(`Gagal menyimpan ${key} ke localStorage`, e);
+  }
+}
+
 export function KamarOperasi() {
   const outlet = useOutletContext<{ activeTab?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -36,7 +46,7 @@ export function KamarOperasi() {
   });
 
   useEffect(() => {
-    localStorage.setItem('hospital_ok_pasien_v2', JSON.stringify(pasienList));
+    persistOK('hospital_ok_pasien_v2', pasienList);
   }, [pasienList]);
 
   // 2. Ruang OK State
@@ -54,7 +64,7 @@ export function KamarOperasi() {
   });
 
   useEffect(() => {
-    localStorage.setItem('hospital_ok_ruang_v2', JSON.stringify(ruangOKList));
+    persistOK('hospital_ok_ruang_v2', ruangOKList);
   }, [ruangOKList]);
 
   // 3. Paket Operasi State
@@ -72,7 +82,7 @@ export function KamarOperasi() {
   });
 
   useEffect(() => {
-    localStorage.setItem('hospital_ok_paket_v2', JSON.stringify(paketList));
+    persistOK('hospital_ok_paket_v2', paketList);
   }, [paketList]);
 
   // 4. Obat & BMHP State
@@ -90,7 +100,7 @@ export function KamarOperasi() {
   });
 
   useEffect(() => {
-    localStorage.setItem('hospital_ok_obat_v2', JSON.stringify(obatList));
+    persistOK('hospital_ok_obat_v2', obatList);
   }, [obatList]);
   // Handle Tab Switch via internal navigation
   const switchToTab = (tabName: string) => {
