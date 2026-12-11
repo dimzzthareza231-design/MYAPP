@@ -83,3 +83,8 @@
 - Render deterministik ?capture=1 -> animated WebP HD: arsitektur-3d.webp 1600x900 (7,1 MB), gambaran-sistem.webp 2400x1350 (2 MB); still HD jpg.
 - GIF lama & preview.jpg dihapus. README: Gambaran Sistem pakai gambar 3D + penjelasan bernomor, Mermaid di <details>.
 - Branch baru: claude/visual-3d-hd-17970103079680 (branch lama tidak bisa di-reset karena force-push ditolak).
+
+## Alur Request 3D
+- docs/konsep-3d/alur-request.html: paket request melewati 5 gerbang (normalisasi 301, halaman awal 302, access.ts 404, API D1->Express->D1 200 JSON, aset KV 200 HTML), 5 skenario bergilir, panel aturan menyala sesuai gerbang. Kode status dicek di worker.ts.
+- alur-request.webp 2400x1350 (0,9 MB) + alur-request-hd.jpg; README Alur Request: gambar + penjelasan, Mermaid di <details>.
+- Branch: claude/alur-request-3d-179701066919043
