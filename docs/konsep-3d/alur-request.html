@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MYITARU SIMK — Alur Request 3D</title>
+    <style>
+      :root {
+        --bg: #050b18;
+        --panel: rgba(9, 18, 38, 0.86);
+        --line: rgba(120, 170, 255, 0.28);
+        --text: #e9f0fd;
+        --muted: #93a8cc;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: radial-gradient(ellipse at 50% 35%, #0f2245 0%, var(--bg) 72%);
+        color: var(--text);
+        font-family:
+          'Inter',
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      #scene {
+        position: fixed;
+        inset: 0;
+      }
+      header {
+        position: fixed;
+        top: 22px;
+        left: 28px;
+        pointer-events: none;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 26px;
+      }
+      header p {
+        margin: 5px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      #now {
+        position: fixed;
+        top: 22px;
+        right: 28px;
+        width: 540px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px 18px;
+      }
+      #now .k {
+        font-size: 12px;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      #now .req {
+        margin: 6px 0 4px;
+        font:
+          600 15px/1.3 ui-monospace,
+          'SFMono-Regular',
+          Menlo,
+          monospace;
+      }
+      #now .res {
+        font-size: 14px;
+        color: var(--muted);
+      }
+      #now .res b {
+        color: var(--accent, #fff);
+      }
+      #dots {
+        display: flex;
+        gap: 6px;
+        margin-top: 10px;
+      }
+      #dots span {
+        flex: 1;
+        height: 4px;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.12);
+      }
+      #dots span.on {
+        background: var(--accent, #fff);
+      }
+      #rules {
+        position: fixed;
+        left: 28px;
+        bottom: 24px;
+        width: 470px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px 16px;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+      #rules h3 {
+        margin: 0 0 8px;
+        font-size: 12px;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .rule {
+        display: flex;
+        gap: 10px;
+        margin: 6px 0;
+        opacity: 0.55;
+      }
+      .rule.on {
+        opacity: 1;
+      }
+      .num {
+        flex: none;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #f97316;
+        color: #fff;
+        font-weight: 700;
+        font-size: 12px;
+        display: grid;
+        place-items: center;
+      }
+      .rule b {
+        color: #fff;
+      }
+      code {
+        color: #9fd0ff;
+        font-size: 12px;
+      }
+      .label {
+        padding: 5px 11px;
+        border-radius: 8px;
+        background: rgba(4, 10, 24, 0.86);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        font-size: 14px;
+        font-weight: 650;
+        white-space: nowrap;
+        text-align: center;
+      }
+      .label small {
+        display: block;
+        font-weight: 400;
+        font-size: 11.5px;
+        color: var(--muted);
+        margin-top: 1px;
+      }
+      .label .n {
+        display: inline-grid;
+        place-items: center;
+        width: 19px;
+        height: 19px;
+        margin-right: 6px;
+        border-radius: 50%;
+        background: #f97316;
+        color: #fff;
+        font-size: 11px;
+        vertical-align: 1px;
+      }
+      .badge {
+        font:
+          700 14px ui-monospace,
+          Menlo,
+          monospace;
+        padding: 4px 10px;
+        border-radius: 99px;
+        color: #fff;
+        white-space: nowrap;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="scene"></div>
+    <header>
+      <h1>MYITARU SIMK — Alur Request</h1>
+      <p>Lima pemeriksaan berurutan di Worker <code>myitaru-app</code> untuk setiap request</p>
+    </header>
+
+    <div id="now">
+      <div class="k" id="now-k">Contoh request</div>
+      <div class="req" id="now-req"></div>
+      <div class="res" id="now-res"></div>
+      <div id="dots"><span></span><span></span><span></span><span></span><span></span></div>
+    </div>
+
+    <div id="rules">
+      <h3>Urutan pemeriksaan di Worker</h3>
+      <div class="rule" data-g="1">
+        <span class="num">1</span
+        ><span><b>Normalisasi domain:</b> <code>www.</code> dialihkan permanen (301) ke domain utama.</span>
+      </div>
+      <div class="rule" data-g="2">
+        <span class="num">2</span
+        ><span
+          ><b>Halaman awal:</b> <code>/</code> di domain inti/karyawan dialihkan ke <code>/staff/login</code> atau
+          <code>/portal-karyawan</code>.</span
+        >
+      </div>
+      <div class="rule" data-g="3">
+        <span class="num">3</span
+        ><span><b>Kontrol akses:</b> path dicocokkan dengan <code>access.ts</code>; akses silang dijawab 404.</span>
+      </div>
+      <div class="rule" data-g="4">
+        <span class="num">4</span
+        ><span
+          ><b>API <code>/api/*</code>:</b> muat state dari D1, proses di Express, simpan kembali via
+          <code>waitUntil</code>.</span
+        >
+      </div>
+      <div class="rule" data-g="5">
+        <span class="num">5</span
+        ><span><b>Aset &amp; halaman:</b> file diambil dari Workers KV; rute SPA dijawab <code>index.html</code>.</span>
+      </div>
+    </div>
+
+    <script type="module">
+      import * as THREE from 'three';
+      import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+      import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+      const CAPTURE = new URLSearchParams(location.search).has('capture');
+      const ORANGE = 0xf97316;
+      const hex = (c) => '#' + c.toString(16).padStart(6, '0');
+
+      const host = document.getElementById('scene');
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: CAPTURE });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.setSize(innerWidth, innerHeight);
+      host.appendChild(renderer.domElement);
+      const css = new CSS2DRenderer();
+      css.setSize(innerWidth, innerHeight);
+      Object.assign(css.domElement.style, { position: 'fixed', inset: '0', pointerEvents: 'none' });
+      host.appendChild(css.domElement);
+
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.Fog(0x050b18, 60, 120);
+      const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 300);
+      const TARGET = new THREE.Vector3(1, 0, 4);
+      camera.position.set(4, 34, 40);
+      camera.lookAt(TARGET);
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.target.copy(TARGET);
+      controls.enableDamping = true;
+
+      scene.add(new THREE.AmbientLight(0x7090d0, 0.85));
+      const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+      sun.position.set(-8, 30, 20);
+      scene.add(sun);
+
+      const grid = new THREE.GridHelper(120, 60, 0x1c3263, 0x0e1c3a);
+      grid.position.y = -1.6;
+      scene.add(grid);
+
+      const std = (color, o = {}) =>
+        new THREE.MeshStandardMaterial({
+          color,
+          emissive: color,
+          emissiveIntensity: 0.32,
+          metalness: 0.25,
+          roughness: 0.4,
+          ...o,
+        });
+      function label(html, pos, cls = 'label', color) {
+        const el = document.createElement('div');
+        el.className = cls;
+        el.innerHTML = html;
+        if (color) el.style.borderColor = hex(color) + 'aa';
+        const o = new CSS2DObject(el);
+        o.position.copy(pos);
+        scene.add(o);
+        return o;
+      }
+
+      // ---------- Panggung ----------
+      // Platform Worker
+      const plat = new THREE.Mesh(
+        new THREE.BoxGeometry(30, 0.4, 24),
+        new THREE.MeshStandardMaterial({
+          color: ORANGE,
+          transparent: true,
+          opacity: 0.1,
+          emissive: ORANGE,
+          emissiveIntensity: 0.25,
+        }),
+      );
+      plat.position.set(1, -1.2, 2);
+      scene.add(plat);
+      const platEdge = new THREE.LineSegments(
+        new THREE.EdgesGeometry(plat.geometry),
+        new THREE.LineBasicMaterial({ color: ORANGE, transparent: true, opacity: 0.7 }),
+      );
+      platEdge.position.copy(plat.position);
+      scene.add(platEdge);
+      label('Cloudflare Worker · myitaru-app', new THREE.Vector3(1, -0.6, 15), 'label', ORANGE).element.style.cssText +=
+        ';background:none;border:none;color:#fb923c;letter-spacing:2.5px;text-transform:uppercase;font-size:13px';
+
+      // Browser
+      const P = {
+        browser: new THREE.Vector3(-21, 0.6, 2),
+        g1: new THREE.Vector3(-11, 0.6, 2),
+        g2: new THREE.Vector3(-5, 0.6, 2),
+        g3: new THREE.Vector3(1, 0.6, 2),
+        g4: new THREE.Vector3(8, 0.6, -4),
+        g5: new THREE.Vector3(8, 0.6, 9),
+        d1: new THREE.Vector3(22, 0.6, -6),
+        express: new THREE.Vector3(14, 0.6, -0.5),
+        kv: new THREE.Vector3(22, 0.6, 9),
+      };
+
+      const browser = new THREE.Group();
+      browser.position.copy(P.browser).setY(0);
+      const screen = new THREE.Mesh(new THREE.BoxGeometry(5, 3.4, 0.3), std(0x60a5fa, { emissiveIntensity: 0.25 }));
+      screen.position.y = 1.4;
+      const glass = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.4, 2.8),
+        new THREE.MeshBasicMaterial({ color: 0xbfdbfe, transparent: true, opacity: 0.35 }),
+      );
+      glass.position.set(0, 1.4, 0.16);
+      const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1.2, 12), std(0x60a5fa));
+      stand.position.y = -0.6;
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.3, 0.2, 32), std(0x60a5fa));
+      foot.position.y = -1.2;
+      browser.add(screen, glass, stand, foot);
+      browser.rotation.y = Math.PI / 2.6;
+      scene.add(browser);
+      label('Browser / PWA<small>pasien · staf · karyawan</small>', new THREE.Vector3(-21, 4.6, 2), 'label', 0x60a5fa);
+
+      // Gerbang 1-5
+      const gates = {};
+      const GATES = [
+        ['g1', 1, 'Normalisasi domain', 'www. → 301'],
+        ['g2', 2, 'Halaman awal', '/ → halaman login/portal'],
+        ['g3', 3, 'Kontrol akses', 'access.ts · 404'],
+        ['g4', 4, 'API /api/*', 'D1 → Express → D1'],
+        ['g5', 5, 'Aset &amp; halaman', 'Workers KV'],
+      ];
+      for (const [id, n, title, sub] of GATES) {
+        const g = new THREE.Group();
+        g.position.copy(P[id]).setY(0.6);
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(2.4, 0.3, 16, 64),
+          std(ORANGE, { emissiveIntensity: 0.25 }),
+        );
+        ring.rotation.y = id === 'g4' || id === 'g5' ? Math.PI / 2 + (id === 'g4' ? 0.6 : -0.6) : Math.PI / 2;
+        const film = new THREE.Mesh(
+          new THREE.CircleGeometry(2.1, 48),
+          new THREE.MeshBasicMaterial({ color: ORANGE, transparent: true, opacity: 0.12, side: THREE.DoubleSide }),
+        );
+        film.rotation.copy(ring.rotation);
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.3, 1.4), std(0x7c2d12));
+        base.position.y = -1.8;
+        g.add(ring, film, base);
+        scene.add(g);
+        gates[id] = { ring, film, n };
+        label(`<span class="n">${n}</span>${title}<small>${sub}</small>`, P[id].clone().setY(3.6), 'label', ORANGE);
+      }
+
+      // Tujuan: D1, Express, KV
+      function cyl(pos, color, title, sub) {
+        const g = new THREE.Group();
+        g.position.copy(pos).setY(0);
+        g.add(
+          new THREE.Mesh(
+            new THREE.CylinderGeometry(1.5, 1.5, 2.4, 40),
+            std(color, { transparent: true, opacity: 0.92 }),
+          ),
+        );
+        for (const y of [-0.55, 0.25, 1.05]) {
+          const r = new THREE.Mesh(
+            new THREE.TorusGeometry(1.51, 0.05, 8, 48),
+            new THREE.MeshBasicMaterial({ color: 0xefe6ff }),
+          );
+          r.rotation.x = Math.PI / 2;
+          r.position.y = y;
+          g.add(r);
+        }
+        scene.add(g);
+        label(`${title}<small>${sub}</small>`, pos.clone().setY(3.2), 'label', color);
+      }
+      cyl(P.d1, 0xa78bfa, 'Cloudflare D1', 'app_state per domain');
+      cyl(P.kv, 0xfdba74, 'Workers KV', 'index.html · /assets');
+      const ex = new THREE.Mesh(
+        new THREE.BoxGeometry(3.6, 2, 2.6),
+        std(0x38bdf8, { transparent: true, opacity: 0.92 }),
+      );
+      ex.position.copy(P.express).setY(0.1);
+      scene.add(ex);
+      label('Express<small>server.ts · src/server/</small>', P.express.clone().setY(2.9), 'label', 0x38bdf8);
+
+      // Jalur dasar (rel) yang dilalui request
+      function rail(points, color, opacity = 0.35) {
+        const c = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.1);
+        const m = new THREE.Mesh(
+          new THREE.TubeGeometry(c, 80, 0.09, 8),
+          new THREE.MeshBasicMaterial({ color, transparent: true, opacity }),
+        );
+        scene.add(m);
+        return c;
+      }
+      rail([P.browser, P.g1, P.g2, P.g3], 0x93c5fd);
+      rail([P.g3, P.g4, P.express, P.d1], 0x93c5fd);
+      rail([P.g3, P.g5, P.kv], 0x93c5fd);
+
+      // ---------- Skenario ----------
+      const C = { req: 0xe0f2fe, ok: 0x22c55e, redirect: 0xf59e0b, deny: 0xef4444, db: 0xa78bfa };
+      const up = (v, y = 1.6) => v.clone().setY(v.y + y);
+      const SCEN = [
+        {
+          req: 'GET https://www.myitaru.my.id/',
+          res: '<b>301</b> → dialihkan ke myitaru.my.id',
+          color: C.redirect,
+          badge: '301',
+          gates: [1],
+          legs: [
+            [[P.browser, P.g1], C.req],
+            [[P.g1, up(P.g1.clone().lerp(P.browser, 0.5), 3), P.browser], C.redirect],
+          ],
+        },
+        {
+          req: 'GET https://db-inti.myitaru.my.id/',
+          res: '<b>302</b> → /staff/login',
+          color: C.redirect,
+          badge: '302',
+          gates: [1, 2],
+          legs: [
+            [[P.browser, P.g1, P.g2], C.req],
+            [[P.g2, up(P.g2.clone().lerp(P.browser, 0.5), 3.5), P.browser], C.redirect],
+          ],
+        },
+        {
+          req: 'GET https://db-publik.myitaru.my.id/api/v1/patients',
+          res: '<b>404</b> · API inti tidak boleh dibuka dari web publik',
+          color: C.deny,
+          badge: '404',
+          gates: [1, 2, 3],
+          legs: [
+            [[P.browser, P.g1, P.g2, P.g3], C.req],
+            [[P.g3, up(P.g3.clone().lerp(P.browser, 0.5), 4.5), P.browser], C.deny],
+          ],
+        },
+        {
+          req: 'GET https://db-inti.myitaru.my.id/api/v1/patients',
+          res: '<b>200 JSON</b> · syncFromDb → Express → flushToDb (latar belakang)',
+          color: C.ok,
+          badge: '200',
+          gates: [1, 2, 3, 4],
+          legs: [
+            [[P.browser, P.g1, P.g2, P.g3, P.g4], C.req],
+            [[P.g4, up(P.g4.clone().lerp(P.d1, 0.5), 2.5), P.d1], C.db],
+            [[P.d1, P.express], C.db],
+            [[P.express, up(P.express.clone().lerp(P.browser, 0.5), 7), P.browser], C.ok],
+            [[P.express, up(P.express.clone().lerp(P.d1, 0.5), 2.2), P.d1], C.db, true],
+          ],
+        },
+        {
+          req: 'GET https://db-karyawan.myitaru.my.id/portal-karyawan',
+          res: '<b>200 HTML</b> · index.html dari Workers KV (no-cache)',
+          color: C.ok,
+          badge: '200',
+          gates: [1, 2, 3, 5],
+          legs: [
+            [[P.browser, P.g1, P.g2, P.g3, P.g5, P.kv], C.req],
+            [[P.kv, up(P.kv.clone().lerp(P.browser, 0.5), 7), P.browser], C.ok],
+          ],
+        },
+      ];
+      for (const s of SCEN)
+        s.legs = s.legs.map(([pts, color, dashed]) => ({
+          curve: new THREE.CatmullRomCurve3(
+            pts.map((v) => v.clone()),
+            false,
+            'catmullrom',
+            0.2,
+          ),
+          color,
+          dashed,
+        }));
+
+      // Paket + jejak
+      const packet = new THREE.Mesh(
+        new THREE.SphereGeometry(0.55, 24, 16),
+        new THREE.MeshBasicMaterial({ color: C.req }),
+      );
+      const halo = new THREE.Mesh(
+        new THREE.SphereGeometry(0.95, 24, 16),
+        new THREE.MeshBasicMaterial({ color: C.req, transparent: true, opacity: 0.25 }),
+      );
+      scene.add(packet, halo);
+      const TRAIL = 14;
+      const trail = [];
+      for (let i = 0; i < TRAIL; i++) {
+        const m = new THREE.Mesh(
+          new THREE.SphereGeometry(0.4 * (1 - i / TRAIL), 12, 8),
+          new THREE.MeshBasicMaterial({ color: C.req, transparent: true, opacity: 0.5 * (1 - i / TRAIL) }),
+        );
+        scene.add(m);
+        trail.push(m);
+      }
+      // Paket async (flushToDb)
+      const async = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 12), new THREE.MeshBasicMaterial({ color: C.db }));
+      scene.add(async);
+      const badgeObj = label('', new THREE.Vector3(), 'badge');
+
+      const el = {
+        k: document.getElementById('now-k'),
+        req: document.getElementById('now-req'),
+        res: document.getElementById('now-res'),
+        dots: [...document.querySelectorAll('#dots span')],
+        rules: [...document.querySelectorAll('.rule')],
+        now: document.getElementById('now'),
+      };
+
+      function frame(p) {
+        const N = SCEN.length;
+        const si = Math.min(N - 1, Math.floor(p * N));
+        const s = SCEN[si];
+        const lp = p * N - si; // 0..1 dalam skenario
+        const main = s.legs.filter((l) => !l.dashed);
+        const run = Math.min(lp / 0.82, 1); // sisa waktu: jeda menampilkan hasil
+        const li = Math.min(main.length - 1, Math.floor(run * main.length));
+        const lt = run >= 1 ? 1 : run * main.length - li;
+        const leg = main[li];
+        const pos = leg.curve.getPoint(lt);
+        packet.position.copy(pos);
+        halo.position.copy(pos);
+        packet.material.color.setHex(leg.color);
+        halo.material.color.setHex(leg.color);
+        for (let i = 0; i < TRAIL; i++) {
+          const tt = Math.max(0, lt - (i + 1) * 0.018);
+          trail[i].position.copy(leg.curve.getPoint(tt));
+          trail[i].material.color.setHex(leg.color);
+          trail[i].visible = lt > 0.02;
+        }
+        // flushToDb paralel setelah respons dimulai
+        const asyncLeg = s.legs.find((l) => l.dashed);
+        async.visible = !!asyncLeg && li >= 3;
+        if (async.visible) async.position.copy(asyncLeg.curve.getPoint(li > 3 ? 1 : lt));
+
+        // gerbang yang sedang/sudah dilalui
+        const reached = new Set();
+        const gateOrder = s.gates;
+        const passedCount = Math.ceil(run * (gateOrder.length + 0.6));
+        gateOrder.slice(0, passedCount).forEach((g) => reached.add(g));
+        for (const [id, g] of Object.entries(gates)) {
+          const on = reached.has(g.n);
+          const last = on && g.n === gateOrder[gateOrder.length - 1];
+          const col = last ? s.color : ORANGE;
+          g.ring.material.color.setHex(col);
+          g.ring.material.emissive.setHex(col);
+          g.ring.material.emissiveIntensity = on ? 0.9 : 0.15;
+          g.film.material.color.setHex(col);
+          g.film.material.opacity = on ? 0.3 : 0.06;
+        }
+
+        // badge hasil
+        const done = run >= 1 || li === main.length - 1;
+        badgeObj.element.textContent = s.badge;
+        badgeObj.element.style.background = hex(s.color);
+        badgeObj.element.style.opacity = done ? 1 : 0;
+        badgeObj.position.copy(P.browser).setY(6.4);
+
+        // panel
+        el.k.textContent = `Contoh request ${si + 1} dari ${N}`;
+        el.req.textContent = s.req;
+        el.res.innerHTML = done ? s.res : 'diproses…';
+        el.now.style.setProperty('--accent', hex(s.color));
+        el.dots.forEach((d, i) => d.classList.toggle('on', i === si));
+        el.rules.forEach((r) => r.classList.toggle('on', reached.has(+r.dataset.g)));
+      }
+
+      function draw() {
+        renderer.render(scene, camera);
+        css.render(scene, camera);
+      }
+      addEventListener('resize', () => {
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+        css.setSize(innerWidth, innerHeight);
+      });
+
+      if (CAPTURE) {
+        window.__renderAt = (p) => {
+          frame(p);
+          draw();
+        };
+        window.__renderAt(0);
+      } else {
+        const clock = new THREE.Clock();
+        renderer.setAnimationLoop(() => {
+          frame((clock.getElapsedTime() / 20) % 1);
+          controls.update();
+          draw();
+        });
+      }
+    </script>
+  </body>
+</html>

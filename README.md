@@ -53,24 +53,50 @@ sehingga data publik, klinis, dan kepegawaian tidak tercampur.
 ### Konsep Arsitektur 3D
 
 <p align="center">
-  <a href="https://raw.githack.com/dimzzthareza231-design/MYITARU-APP/main/docs/konsep-3d/index.html">
-    <img src="docs/konsep-3d/konsep-3d.gif" alt="Animasi konsep arsitektur 3D MYITARU SIMK" width="760" />
+  <a href="docs/konsep-3d/arsitektur-3d-hd.jpg">
+    <img src="docs/konsep-3d/arsitektur-3d.webp" alt="Animasi konsep arsitektur 3D MYITARU SIMK" width="100%" />
   </a>
 </p>
 
 <p align="center">
   <a href="https://raw.githack.com/dimzzthareza231-design/MYITARU-APP/main/docs/konsep-3d/index.html"><b>Buka versi interaktif</b></a>
-  · <a href="docs/konsep-3d/preview.jpg">Gambar resolusi tinggi</a>
+  · <a href="docs/konsep-3d/arsitektur-3d-hd.jpg">Gambar HD (3200×1800)</a>
   · <a href="docs/konsep-3d/index.html">Kode sumber</a>
 </p>
 
 Lapisan atas berisi empat aplikasi PWA. Di tengah ada Worker Cloudflare dengan cincin
 isolasi domain, di bawahnya empat database D1, KV aset, dan backend Python. Bola merah
-muda di sisi kiri dan kanan adalah integrasi eksternal. Partikel yang bergerak
-menggambarkan alur request dan data. Pada versi interaktif, seret untuk memutar,
-gulir untuk zoom, dan klik objek untuk melihat detail.
+muda adalah integrasi eksternal, dan partikel yang bergerak menggambarkan alur data.
 
 ### Gambaran Sistem
+
+<p align="center">
+  <a href="docs/konsep-3d/gambaran-sistem-hd.jpg">
+    <img src="docs/konsep-3d/gambaran-sistem.webp" alt="Gambaran sistem 3D: alur request dari klien ke Worker Cloudflare, database D1, dan layanan eksternal" width="100%" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://raw.githack.com/dimzzthareza231-design/MYITARU-APP/main/docs/konsep-3d/gambaran-sistem.html"><b>Buka versi interaktif</b></a>
+  · <a href="docs/konsep-3d/gambaran-sistem-hd.jpg">Gambar HD (2400×1350)</a>
+  · <a href="docs/konsep-3d/gambaran-sistem.html">Kode sumber</a>
+</p>
+
+Cara membaca gambar, mengikuti nomor di dalamnya:
+
+1. **Klien** (kiri): pasien &amp; masyarakat, tenaga medis &amp; staf, dan karyawan masuk lewat
+   subdomain masing-masing (`db-publik`, `db-inti`, `db-karyawan`). Warna garis menandai domainnya.
+2. **Router domain &amp; kontrol akses**: Worker `myitaru-app` memeriksa domain dan path
+   (`access.ts`); akses silang ke aplikasi lain dijawab `404`.
+3. **API Express** (`/api/*`): memproses request dan, bila perlu, memanggil Gemini, BPJS,
+   atau SatuSehat (bola merah muda di belakang).
+4. **Lapisan persistensi**: memuat dan menyimpan data ke database D1 yang sesuai (kanan).
+5. **Penyaji aset SPA**: halaman dan file statis diambil dari Workers KV.
+
+Firebase Cloud Messaging mengirim push notifikasi langsung ke perangkat pengguna (garis putus-putus).
+
+<details>
+<summary>Diagram teks (Mermaid)</summary>
 
 ```mermaid
 flowchart LR
@@ -109,7 +135,27 @@ flowchart LR
     F -.->|push notifikasi| Klien
 ```
 
+</details>
+
 ### Alur Request
+
+<p align="center">
+  <a href="docs/konsep-3d/alur-request-hd.jpg">
+    <img src="docs/konsep-3d/alur-request.webp" alt="Animasi 3D alur request: paket request melewati lima gerbang pemeriksaan di Worker" width="100%" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://raw.githack.com/dimzzthareza231-design/MYITARU-APP/main/docs/konsep-3d/alur-request.html"><b>Buka versi interaktif</b></a>
+  · <a href="docs/konsep-3d/alur-request-hd.jpg">Gambar HD (2400×1350)</a>
+  · <a href="docs/konsep-3d/alur-request.html">Kode sumber</a>
+</p>
+
+Animasi di atas memutar lima contoh request. Setiap request melewati gerbang bernomor dari
+kiri ke kanan dan berhenti di gerbang pertama yang menjawabnya: `www.` dibalas **301**, `/` di
+domain inti dibalas **302** ke halaman login, API inti yang dibuka dari web publik dibalas
+**404**, API yang sah membaca dan menulis D1 lalu dijawab **200 JSON**, dan halaman SPA diambil
+dari Workers KV lalu dijawab **200 HTML**.
 
 Setiap request ke Worker diproses berurutan sebagai berikut:
 
@@ -122,6 +168,9 @@ Setiap request ke Worker diproses berurutan sebagai berikut:
    perubahan disimpan kembali di latar belakang (`ctx.waitUntil`) tanpa menahan respons.
 5. **Aset & halaman:** file statis diambil dari Workers KV. Rute SPA dijawab dengan
    `index.html`, dan aset ber-hash di-cache `immutable` selama satu tahun.
+
+<details>
+<summary>Diagram urutan (Mermaid)</summary>
 
 ```mermaid
 sequenceDiagram
@@ -142,6 +191,8 @@ sequenceDiagram
     W->>K: Ambil index.html
     W-->>C: 200 HTML (no-cache)
 ```
+
+</details>
 
 ### Komponen Utama
 

@@ -76,3 +76,26 @@
 ## CI gagal di PR #88 (diperbaiki)
 - Penyebab: bug zona waktu di src/server/branchRoutes.ts — pasien_baru_hari_ini membandingkan created_at (UTC) dengan tanggal WIB; gagal tiap 00.00-07.00 WIB (test branches.test.ts).
 - Fix: konversi created_at ke tanggal WIB (todayJakarta). Lokal: tsc OK, test 91/91, pytest 42, alembic OK, build OK.
+
+## Visual 3D HD (setelah merge PR #88)
+- Keluhan user: GIF buram & Gambaran Sistem belum ada gambar 3D.
+- Baru: docs/konsep-3d/gambaran-sistem.html (alur bernomor 1-5: Klien -> Router/access.ts -> API Express -> Persistensi -> D1; Aset SPA -> KV; eksternal Gemini/BPJS/SatuSehat/FCM).
+- Render deterministik ?capture=1 -> animated WebP HD: arsitektur-3d.webp 1600x900 (7,1 MB), gambaran-sistem.webp 2400x1350 (2 MB); still HD jpg.
+- GIF lama & preview.jpg dihapus. README: Gambaran Sistem pakai gambar 3D + penjelasan bernomor, Mermaid di <details>.
+- Branch baru: claude/visual-3d-hd-17970103079680 (branch lama tidak bisa di-reset karena force-push ditolak).
+
+## Alur Request 3D
+- docs/konsep-3d/alur-request.html: paket request melewati 5 gerbang (normalisasi 301, halaman awal 302, access.ts 404, API D1->Express->D1 200 JSON, aset KV 200 HTML), 5 skenario bergilir, panel aturan menyala sesuai gerbang. Kode status dicek di worker.ts.
+- alur-request.webp 2400x1350 (0,9 MB) + alur-request-hd.jpg; README Alur Request: gambar + penjelasan, Mermaid di <details>.
+- Branch: claude/alur-request-3d-179701066919043
+
+
+# Catatan Diskusi — Fix /modul/operasi
+
+- Masalah: `/modul/operasi` (Modul RS, Dokter/DPJP) error "Maximum update depth exceeded".
+- Root cause: `KamarOperasi.tsx` panggil `localStorage.setItem` tanpa try/catch → `QuotaExceededError` (storage ~4.6M char: `db_pasien`/`hospital_pasien` ~1.5M, `db_resumes`/`hospital_resumes` ~0.7M).
+- `ErrorBoundary.getDerivedStateFromError` "auto-heal" quota error dengan `hasError:false` → render ulang → error lagi → loop tak hingga.
+- Fix: helper `persistToStorage` (try/catch) di KamarOperasi; ErrorBoundary tampilkan fallback, tidak render ulang.
+- Verifikasi: Playwright login → halaman Pasien Operasi tampil; `npm test` 91/91; tsc/lint/build lolos.
+- Commit `dd8e392` di branch `claude/nice-gates-6ta0y1`; draft PR: https://github.com/dimzzthareza231-design/MYITARU-APP/pull/97
+- Follow-up: data seed besar terduplikasi di localStorage (`db_*` vs `hospital_*`) — sumber tekanan quota, modul lain bisa kena juga.
