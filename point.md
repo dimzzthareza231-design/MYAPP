@@ -16,3 +16,10 @@
 1. `npm audit fix` untuk protobufjs.
 2. Refactor Outpatient.tsx jadi modul kecil.
 3. Pasang serena di environment agar sesuai CLAUDE.md.
+
+## Pembersihan repo (sesi lanjut)
+- Dihapus: bun.lock (CI/Docker pakai npm), metadata.json & firebase-blueprint.json (sisa AI Studio, tidak direferensikan).
+- .prettierignore: baris bun.lock dihapus.
+- Dicek aman: semua file src terpakai, dependensi npm terpakai, database/ dipakai scripts/mysql_to_sqlite.py.
+- Belum dihapus (perlu konfirmasi): vercel.json (deploy Vercel masih dipakai?).
+- Catatan: prettier --check gagal di 367 file (sudah ada sebelumnya).
