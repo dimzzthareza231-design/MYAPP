@@ -99,3 +99,20 @@
 - Verifikasi: Playwright login → halaman Pasien Operasi tampil; `npm test` 91/91; tsc/lint/build lolos.
 - Commit `dd8e392` di branch `claude/nice-gates-6ta0y1`; draft PR: https://github.com/dimzzthareza231-design/MYITARU-APP/pull/97
 - Follow-up: data seed besar terduplikasi di localStorage (`db_*` vs `hospital_*`) — sumber tekanan quota, modul lain bisa kena juga.
+
+## Point Diskusi — Fix /modul/operasi "Maximum update depth exceeded"
+
+- Root cause: `KamarOperasi.tsx` useEffect → `localStorage.setItem` lempar QuotaExceededError (storage penuh oleh seed data ~5MB).
+- `ErrorBoundary.getDerivedStateFromError` auto-heal quota → `hasError:false` → remount → error lagi → `componentDidCatch` setState → loop.
+- Fix 1: `KamarOperasi.tsx` → helper `persistOK` (try/catch) untuk 4 useEffect persist.
+- Fix 2: `ErrorBoundary.tsx` → auto-heal quota hanya sekali di `componentDidCatch`; berulang → fallback.
+- Verifikasi: harness Vite+Playwright, sebelum 106 error + max depth, sesudah 0 error di 5 tab.
+- lint ✅, test 91/91 ✅, typecheck ✅, build ✅.
+- Commit di-push ke branch `claude/pensive-mayer-8ppwv4`.
+- Tanpa PR (sesuai preferensi "Jangan buat PR"); cukup commit & push.
+
+## Lanjutan: PR #99 konflik + daftar pembersihan ErrorBoundary
+- Main sudah punya fix setara (#97, `persistToStorage`); merge origin/main → KamarOperasi pakai versi main.
+- ErrorBoundary: gDSFE selalu `hasError:true`; `componentDidCatch` pada error quota → `pruneStorage()` lalu render ulang SEKALI bila ada ruang dibebaskan; berulang → fallback.
+- `PRUNABLE_KEYS`: `hospital_resumes`, `db_resumes` (~0,7M char masing-masing, tidak dibaca kode), `hospital_wa_logs` (key lama).
+- Sengaja TIDAK dihapus: `hospital_pasien`/`db_pasien` (data pasien aktif), `audit_logs` (jejak audit, dibatasi 100 entri).
