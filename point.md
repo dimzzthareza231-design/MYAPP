@@ -88,3 +88,10 @@
 - docs/konsep-3d/alur-request.html: paket request melewati 5 gerbang (normalisasi 301, halaman awal 302, access.ts 404, API D1->Express->D1 200 JSON, aset KV 200 HTML), 5 skenario bergilir, panel aturan menyala sesuai gerbang. Kode status dicek di worker.ts.
 - alur-request.webp 2400x1350 (0,9 MB) + alur-request-hd.jpg; README Alur Request: gambar + penjelasan, Mermaid di <details>.
 - Branch: claude/alur-request-3d-179701066919043
+
+## Makalah: sitasi kredibel (tidak disimpan di repo, atas permintaan user)
+- Makalah TIDAK dimasukkan ke repo/PR. Branch remote claude/makalah-17970114709469 (belum di-merge) masih ada; file lokal dihapus.
+- Ditambah 15 sumber jurnal/prosiding terverifikasi DOI via Crossref: Campanella 2016, Menachemi & Collum 2011, Bender & Sartipi 2013, Ayaz 2021, Mandel 2016, Biorn-Hansen 2017, Shi 2016, Ferraiolo 2001, Kawamoto 2005, Sutton 2020, Topol 2019, Singhal 2023, Thirunavukarasu 2023, Kruse 2017, Seh 2020.
+- Sitasi dalam teks di Bab I, II (2.1, 2.4, 2.6-2.8, baru 2.9 Keamanan Data & 2.10 Penelitian Terkait + tabel), III 3.6, V. Daftar pustaka 27 entri APA 7.
+- Hasil: 27 halaman, file dikirim langsung ke user (docx + pdf).
+- Ditambah 2 sumber Indonesia (Crossref, terverifikasi): Izza & Lailiyah 2024 (Media Gizi Kesmas, UNAIR; isi dari abstrak), Puspitaning Ati 2024 (JPKMI ULM). Total 17 jurnal, 29 pustaka, 28 halaman.
