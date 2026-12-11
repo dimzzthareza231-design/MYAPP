@@ -1,0 +1,18 @@
+# Point Diskusi — 2026-12-11
+
+## Audit repo menyeluruh (MYAPP / MYITARU)
+- Struktur: 504 file. Frontend React/Vite (src/components 268 file), server.ts Node, backend FastAPI Python, Cloudflare Worker, database sqlite/schemas.
+- tsc --noEmit: bersih.
+- ESLint: bersih.
+- npm test: 91/91 lulus.
+- pytest (setelah pip install backend/requirements-dev.txt): 42 lulus.
+- `npm run test:py` (unittest) gagal 9 jika dependensi Python belum terpasang (fastapi/alembic/sqlalchemy/httpx) — masalah environment, bukan kode.
+- npm audit prod: 2 celah (protobufjs <=7.6.5, 1 high 1 moderate) — fix: `npm audit fix`.
+- .env.cloudflare ter-commit tapi hanya nilai publik (VITE_AUTH_MODE, VITE_STORAGE_MODE) — aman.
+- 0 TODO/FIXME. File terbesar: src/components/Outpatient.tsx (2848 baris) — kandidat dipecah.
+- MCP serena & context-mode gagal konek di sesi ini (serena tidak ada di PATH).
+
+## Lanjutan yang disarankan
+1. `npm audit fix` untuk protobufjs.
+2. Refactor Outpatient.tsx jadi modul kecil.
+3. Pasang serena di environment agar sesuai CLAUDE.md.
