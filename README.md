@@ -50,6 +50,8 @@ aplikasi terpisah: Web Publik, App Inti, dan Portal Karyawan. Semuanya berjalan 
 statis, dan API. Data tiap aplikasi disimpan di **database Cloudflare D1 terpisah**,
 sehingga data publik, klinis, dan kepegawaian tidak tercampur.
 
+Visualisasi 3D interaktif arsitektur ini tersedia di [`docs/konsep-3d/index.html`](docs/konsep-3d/index.html): buka file tersebut di browser (butuh internet untuk memuat three.js).
+
 ### Gambaran Sistem
 
 ```mermaid

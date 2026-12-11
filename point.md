@@ -58,3 +58,7 @@
 ## Rencana siap produksi
 - Dokumen: docs/rencana-siap-produksi.md (7 fase, ~4-6 bulan sampai pilot).
 - Blocker kritis: data blob JSON app_state, 34 modul simulasi, nilai cadangan palsu (noRujukan/SEP/STR/no HP), SatuSehat sandbox hardcode, localStorage, AI tanpa de-identifikasi, tanpa monitoring/backup.
+
+## Konsep 3D
+- docs/konsep-3d/index.html: visualisasi three.js interaktif (4 aplikasi, Worker+access.ts, 4 D1 + KV, FastAPI, 8 integrasi), partikel alur data, klik untuk detail, label Indonesia. Link di README bagian Arsitektur.
+- Rencana siap produksi: ditunda user ("nanti saja").
