@@ -6,7 +6,7 @@
 
 **Sistem Informasi Manajemen Klinik & Rekam Medis Elektronik berbasis AI**
 
-[![CI](https://github.com/dimzzthareza231-design/MYAPP/actions/workflows/ci.yml/badge.svg)](https://github.com/dimzzthareza231-design/MYAPP/actions/workflows/ci.yml)
+[![CI](https://github.com/dimzzthareza231-design/MYITARU-APP/actions/workflows/ci.yml/badge.svg)](https://github.com/dimzzthareza231-design/MYITARU-APP/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
@@ -53,13 +53,13 @@ sehingga data publik, klinis, dan kepegawaian tidak tercampur.
 ### Konsep Arsitektur 3D
 
 <p align="center">
-  <a href="https://raw.githack.com/dimzzthareza231-design/MYAPP/main/docs/konsep-3d/index.html">
+  <a href="https://raw.githack.com/dimzzthareza231-design/MYITARU-APP/main/docs/konsep-3d/index.html">
     <img src="docs/konsep-3d/konsep-3d.gif" alt="Animasi konsep arsitektur 3D MYITARU SIMK" width="760" />
   </a>
 </p>
 
 <p align="center">
-  <a href="https://raw.githack.com/dimzzthareza231-design/MYAPP/main/docs/konsep-3d/index.html"><b>Buka versi interaktif</b></a>
+  <a href="https://raw.githack.com/dimzzthareza231-design/MYITARU-APP/main/docs/konsep-3d/index.html"><b>Buka versi interaktif</b></a>
   · <a href="docs/konsep-3d/preview.jpg">Gambar resolusi tinggi</a>
   · <a href="docs/konsep-3d/index.html">Kode sumber</a>
 </p>
@@ -223,8 +223,8 @@ Tiap aplikasi punya domain sendiri dan hanya bisa membuka halaman & API miliknya
 ### 1. Clone & instal dependensi
 
 ```bash
-git clone https://github.com/dimzzthareza231-design/MYAPP.git
-cd MYAPP
+git clone https://github.com/dimzzthareza231-design/MYITARU-APP.git
+cd MYITARU-APP
 npm ci
 ```
 

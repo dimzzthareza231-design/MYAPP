@@ -36,9 +36,9 @@ Prasyarat: Node.js ≥ 20, Python 3.12, dan Git. Langkah lengkap ada di bagian
 [Memulai pada README](README.md#memulai); ringkasnya:
 
 ```bash
-git clone https://github.com/<username-kamu>/MYAPP.git
-cd MYAPP
-git remote add upstream https://github.com/dimzzthareza231-design/MYAPP.git
+git clone https://github.com/<username-kamu>/MYITARU-APP.git
+cd MYITARU-APP
+git remote add upstream https://github.com/dimzzthareza231-design/MYITARU-APP.git
 npm ci                      # atau: npm install --legacy-peer-deps
 cp .env.example .env        # isi bila perlu; boleh kosong untuk pengembangan dasar
 python -m venv .venv && source .venv/bin/activate

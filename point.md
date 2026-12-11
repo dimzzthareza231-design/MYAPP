@@ -66,3 +66,9 @@
 ## 3D di README
 - README bagian Arsitektur: GIF animasi (docs/konsep-3d/konsep-3d.gif, 4,9 MB, 1 putaran 12 dtk), gambar resolusi tinggi (preview.jpg), link interaktif via raw.githack (aktif setelah merge ke main & repo publik).
 - index.html: parameter ?speed=N dan rotasi berbasis waktu.
+
+## PR #88 konflik (diperbaiki)
+- Repo diganti nama jadi MYITARU-APP; main sudah punya squash #86 (pembersihan awal) -> konflik point.md.
+- Merge origin/main ke branch, point.md versi branch dipakai (superset).
+- Semua URL repo diganti ke dimzzthareza231-design/MYITARU-APP (README, CONTRIBUTING, SECURITY, CoC, package.json, issue config).
+- GIF 3D baru tampil di README main setelah PR #88 di-merge.

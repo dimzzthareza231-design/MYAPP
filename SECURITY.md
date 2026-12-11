@@ -17,7 +17,7 @@ Perbaikan keamanan hanya diberikan untuk versi terbaru di branch `main`.
 **Jangan** membuka _issue_, _pull request_, atau diskusi publik untuk celah keamanan.
 
 Laporkan secara privat lewat
-[Private vulnerability reporting](https://github.com/dimzzthareza231-design/MYAPP/security/advisories/new)
+[Private vulnerability reporting](https://github.com/dimzzthareza231-design/MYITARU-APP/security/advisories/new)
 di GitHub. Sertakan:
 
 - Jenis celah (mis. XSS, SQL injection, bypass autentikasi/RBAC, kebocoran data).

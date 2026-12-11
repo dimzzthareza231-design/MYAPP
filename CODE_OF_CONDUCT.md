@@ -7,5 +7,5 @@ siapa pun. Bersikaplah sopan, menghargai perbedaan pendapat, dan fokus pada hal 
 terbaik bagi komunitas.
 
 Pelanggaran dapat dilaporkan kepada pengelola proyek melalui
-[GitHub Security Advisories](https://github.com/dimzzthareza231-design/MYAPP/security/advisories/new)
+[GitHub Security Advisories](https://github.com/dimzzthareza231-design/MYITARU-APP/security/advisories/new)
 atau kontak di profil GitHub pengelola. Setiap laporan akan ditinjau secara rahasia.
