@@ -430,7 +430,7 @@
       controls.target.set(0, 1, 0);
       controls.enableDamping = true;
       controls.autoRotate = true;
-      controls.autoRotateSpeed = 0.6;
+      controls.autoRotateSpeed = Number(new URLSearchParams(location.search).get('speed')) || 0.6;
       controls.minDistance = 12;
       controls.maxDistance = 70;
 
@@ -731,7 +731,7 @@
           f.line.material.opacity = on ? (selected ? 0.75 : 0.3) : 0.06;
         }
 
-        controls.update();
+        controls.update(dt);
         renderer.render(scene, camera);
         labels.render(scene, camera);
       });

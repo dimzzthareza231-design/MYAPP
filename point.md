@@ -62,3 +62,7 @@
 ## Konsep 3D
 - docs/konsep-3d/index.html: visualisasi three.js interaktif (4 aplikasi, Worker+access.ts, 4 D1 + KV, FastAPI, 8 integrasi), partikel alur data, klik untuk detail, label Indonesia. Link di README bagian Arsitektur.
 - Rencana siap produksi: ditunda user ("nanti saja").
+
+## 3D di README
+- README bagian Arsitektur: GIF animasi (docs/konsep-3d/konsep-3d.gif, 4,9 MB, 1 putaran 12 dtk), gambar resolusi tinggi (preview.jpg), link interaktif via raw.githack (aktif setelah merge ke main & repo publik).
+- index.html: parameter ?speed=N dan rotasi berbasis waktu.

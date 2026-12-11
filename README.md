@@ -50,7 +50,25 @@ aplikasi terpisah: Web Publik, App Inti, dan Portal Karyawan. Semuanya berjalan 
 statis, dan API. Data tiap aplikasi disimpan di **database Cloudflare D1 terpisah**,
 sehingga data publik, klinis, dan kepegawaian tidak tercampur.
 
-Visualisasi 3D interaktif arsitektur ini tersedia di [`docs/konsep-3d/index.html`](docs/konsep-3d/index.html): buka file tersebut di browser (butuh internet untuk memuat three.js).
+### Konsep Arsitektur 3D
+
+<p align="center">
+  <a href="https://raw.githack.com/dimzzthareza231-design/MYAPP/main/docs/konsep-3d/index.html">
+    <img src="docs/konsep-3d/konsep-3d.gif" alt="Animasi konsep arsitektur 3D MYITARU SIMK" width="760" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://raw.githack.com/dimzzthareza231-design/MYAPP/main/docs/konsep-3d/index.html"><b>Buka versi interaktif</b></a>
+  · <a href="docs/konsep-3d/preview.jpg">Gambar resolusi tinggi</a>
+  · <a href="docs/konsep-3d/index.html">Kode sumber</a>
+</p>
+
+Lapisan atas berisi empat aplikasi PWA. Di tengah ada Worker Cloudflare dengan cincin
+isolasi domain, di bawahnya empat database D1, KV aset, dan backend Python. Bola merah
+muda di sisi kiri dan kanan adalah integrasi eksternal. Partikel yang bergerak
+menggambarkan alur request dan data. Pada versi interaktif, seret untuk memutar,
+gulir untuk zoom, dan klik objek untuk melihat detail.
 
 ### Gambaran Sistem
 
