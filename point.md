@@ -28,3 +28,6 @@
 - Metadata GitHub, bukan file; tidak bisa dihapus via commit/Settings.
 - Dipilih: opsi 1 — minta GitHub Support detach template link (repo/riwayat utuh).
 - Status: user kirim tiket ke support.github.com (draft pesan ada di chat).
+
+## Preferensi
+- Jangan buat PR; cukup commit & push ke branch.
