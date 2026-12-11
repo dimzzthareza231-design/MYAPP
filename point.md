@@ -23,3 +23,8 @@
 - Dicek aman: semua file src terpakai, dependensi npm terpakai, database/ dipakai scripts/mysql_to_sqlite.py.
 - Dihapus (dikonfirmasi user): vercel.json + script vercel-build:core.
 - Catatan: prettier --check gagal di 367 file (sudah ada sebelumnya).
+
+## Label "Generated from google-gemini/aistudio-repository-template"
+- Metadata GitHub, bukan file; tidak bisa dihapus via commit/Settings.
+- Dipilih: opsi 1 — minta GitHub Support detach template link (repo/riwayat utuh).
+- Status: user kirim tiket ke support.github.com (draft pesan ada di chat).
