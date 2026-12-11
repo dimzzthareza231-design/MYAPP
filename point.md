@@ -23,3 +23,56 @@
 - Dicek aman: semua file src terpakai, dependensi npm terpakai, database/ dipakai scripts/mysql_to_sqlite.py.
 - Dihapus (dikonfirmasi user): vercel.json + script vercel-build:core.
 - Catatan: prettier --check gagal di 367 file (sudah ada sebelumnya).
+
+## Label "Generated from google-gemini/aistudio-repository-template"
+- Metadata GitHub, bukan file; tidak bisa dihapus via commit/Settings.
+- Dipilih: opsi 1 — minta GitHub Support detach template link (repo/riwayat utuh).
+- Status: user kirim tiket ke support.github.com (draft pesan ada di chat).
+
+## Preferensi
+- Jangan buat PR; cukup commit & push ke branch.
+
+## Perbaikan dokumentasi repo (agar bisa jadi referensi)
+- README: struktur direktori diperbaiki (hapus cloudflare/d1-api yg tidak ada; tambah backend/, tests/, docs/).
+- README: panduan instalasi 5 langkah (clone, env, dev, verifikasi, build/Docker), deploy Cloudflare 6 langkah (D1, KV, skema, secret, deploy), tabel pemecahan masalah.
+- .env.example: semua env var (Node, Gemini, Firebase, SatuSehat, Fonnte, Turnstile, Python, CLOUDFLARE_API_TOKEN) + keterangan.
+- upload_assets.py: kirim header Authorization dari CLOUDFLARE_API_TOKEN bila ada.
+- Verifikasi: npm run build sukses, prettier README bersih.
+
+## CONTRIBUTING.md dilengkapi
+- Daftar isi, setup (fork+upstream, venv), alur kerja = langkah CI, konvensi branch/commit, standar TS/Python, test, perubahan DB (db:convert, Alembic), dokumentasi, checklist PR, keamanan & data pasien, pelaporan bug.
+
+## Keamanan
+- SECURITY.md ditulis ulang: format laporan, SLA, safe harbor, cakupan, praktik keamanan (HMAC, PBKDF2, RBAC/MFA, isolasi domain, Turnstile, D1 terpisah), panduan rotasi secret, regulasi.
+- npm audit fix: protobufjs 7.6.5->7.6.6 dll; audit 0 celah; tsc/test 91/build OK.
+- Dependabot: tambah ekosistem pip (/backend).
+
+## CHANGELOG
+- Unreleased disusun ulang per kategori Keep a Changelog (Ditambahkan/Diubah/Diperbaiki/Dihapus/Keamanan), mencakup PR #49-#82 + kerja sesi ini; item yatim (test/CI) dipindah ke Ditambahkan.
+- Belum ada git tag; saran: tag v1.0.0 & rilis v1.1.0 nanti.
+
+## Tag v1.0.0
+- Dibuat lokal di commit f71e7e7 (#32), tapi push tag ditolak proxy sesi (403, hanya branch claude/* diizinkan).
+- Dibatalkan user: tag tidak dibuat (tag lokal dihapus).
+
+## Rencana siap produksi
+- Dokumen: docs/rencana-siap-produksi.md (7 fase, ~4-6 bulan sampai pilot).
+- Blocker kritis: data blob JSON app_state, 34 modul simulasi, nilai cadangan palsu (noRujukan/SEP/STR/no HP), SatuSehat sandbox hardcode, localStorage, AI tanpa de-identifikasi, tanpa monitoring/backup.
+
+## Konsep 3D
+- docs/konsep-3d/index.html: visualisasi three.js interaktif (4 aplikasi, Worker+access.ts, 4 D1 + KV, FastAPI, 8 integrasi), partikel alur data, klik untuk detail, label Indonesia. Link di README bagian Arsitektur.
+- Rencana siap produksi: ditunda user ("nanti saja").
+
+## 3D di README
+- README bagian Arsitektur: GIF animasi (docs/konsep-3d/konsep-3d.gif, 4,9 MB, 1 putaran 12 dtk), gambar resolusi tinggi (preview.jpg), link interaktif via raw.githack (aktif setelah merge ke main & repo publik).
+- index.html: parameter ?speed=N dan rotasi berbasis waktu.
+
+## PR #88 konflik (diperbaiki)
+- Repo diganti nama jadi MYITARU-APP; main sudah punya squash #86 (pembersihan awal) -> konflik point.md.
+- Merge origin/main ke branch, point.md versi branch dipakai (superset).
+- Semua URL repo diganti ke dimzzthareza231-design/MYITARU-APP (README, CONTRIBUTING, SECURITY, CoC, package.json, issue config).
+- GIF 3D baru tampil di README main setelah PR #88 di-merge.
+
+## CI gagal di PR #88 (diperbaiki)
+- Penyebab: bug zona waktu di src/server/branchRoutes.ts — pasien_baru_hari_ini membandingkan created_at (UTC) dengan tanggal WIB; gagal tiap 00.00-07.00 WIB (test branches.test.ts).
+- Fix: konversi created_at ke tanggal WIB (todayJakarta). Lokal: tsc OK, test 91/91, pytest 42, alembic OK, build OK.

@@ -187,7 +187,11 @@ export function registerBranchRoutes(app: express.Express, ctx: PatientAccountCo
       generated_at: new Date().toISOString(),
       ringkasan: {
         antrean: summarize(scopedApts),
-        pasien_baru_hari_ini: patientsStore.filter((p) => String(p.created_at || '').slice(0, 10) === today).length,
+        pasien_baru_hari_ini: patientsStore.filter((p) => {
+          // created_at disimpan UTC; bandingkan dalam tanggal WIB agar pasien yang daftar 00.00–07.00 WIB tetap terhitung
+          const ms = Date.parse(String(p.created_at || ''));
+          return Number.isFinite(ms) && todayJakarta(ms) === today;
+        }).length,
         checkpoint_terbuka: scopedCps.length,
         checkpoint_darurat: scopedCps.filter((c) => c.urgency === 'darurat').length,
         eskalasi_pemulihan: scopedCps.filter((c) => c.type === 'post_visit_report').length,

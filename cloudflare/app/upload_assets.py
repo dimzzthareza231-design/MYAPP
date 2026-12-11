@@ -1,6 +1,6 @@
 """Upload ../../dist to the KV namespace the app Worker serves static files from.
 Usage: python3 upload_assets.py  (run after `npx vite build`)."""
-import base64, json, pathlib, subprocess, tempfile
+import base64, json, os, pathlib, subprocess, tempfile
 
 ACCOUNT = "ecfc53168fec663349632a3fb8a9c1e8"
 NAMESPACE = "ea505730e9694ac7b85283919e07d285"
@@ -14,8 +14,11 @@ def flush():
     if not batch: return
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as t:
         json.dump(batch, t)
-    out = subprocess.run(["curl", "-s", "-X", "PUT", URL, "-H", "Content-Type: application/json",
-                          "--data-binary", "@" + t.name], capture_output=True, text=True).stdout
+    cmd = ["curl", "-s", "-X", "PUT", URL, "-H", "Content-Type: application/json"]
+    token = os.environ.get("CLOUDFLARE_API_TOKEN")
+    if token:
+        cmd += ["-H", "Authorization: Bearer " + token]
+    out = subprocess.run(cmd + ["--data-binary", "@" + t.name], capture_output=True, text=True).stdout
     pathlib.Path(t.name).unlink()
     print(len(batch), "files ->", json.loads(out).get("success"))
     batch, size = [], 0

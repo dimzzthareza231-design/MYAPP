@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MYITARU SIMK — Konsep Arsitektur 3D</title>
+    <style>
+      :root {
+        --bg: #050b18;
+        --panel: rgba(10, 20, 40, 0.82);
+        --line: rgba(120, 170, 255, 0.25);
+        --text: #e6eefc;
+        --muted: #8aa0c6;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: radial-gradient(ellipse at 50% 30%, #0d1d3a 0%, var(--bg) 70%);
+        color: var(--text);
+        font-family:
+          'Inter',
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      #scene {
+        position: fixed;
+        inset: 0;
+      }
+      header {
+        position: fixed;
+        top: 20px;
+        left: 24px;
+        pointer-events: none;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 22px;
+        letter-spacing: 0.5px;
+      }
+      header p {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .panel {
+        position: fixed;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        backdrop-filter: blur(8px);
+        padding: 14px 16px;
+        font-size: 13px;
+      }
+      #legend {
+        left: 24px;
+        bottom: 24px;
+        width: 250px;
+      }
+      #legend h3,
+      #info h3 {
+        margin: 0 0 8px;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--muted);
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 5px 0;
+      }
+      .dot {
+        width: 11px;
+        height: 11px;
+        border-radius: 3px;
+        flex: none;
+      }
+      #info {
+        right: 24px;
+        top: 20px;
+        width: 320px;
+        max-height: calc(100% - 120px);
+        overflow: auto;
+      }
+      #info h2 {
+        margin: 0 0 4px;
+        font-size: 17px;
+      }
+      #info .tag {
+        display: inline-block;
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 99px;
+        margin-bottom: 10px;
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--muted);
+      }
+      #info ul {
+        margin: 8px 0 0;
+        padding-left: 18px;
+        line-height: 1.6;
+      }
+      #info code {
+        font-size: 12px;
+        color: #9fd0ff;
+      }
+      #controls {
+        right: 24px;
+        bottom: 24px;
+        display: flex;
+        gap: 8px;
+        padding: 10px;
+      }
+      button {
+        background: rgba(80, 130, 255, 0.15);
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 7px 12px;
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      button:hover,
+      button.active {
+        background: rgba(80, 130, 255, 0.35);
+      }
+      .label {
+        padding: 3px 9px;
+        border-radius: 6px;
+        background: rgba(5, 12, 28, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+        user-select: none;
+      }
+      .label small {
+        display: block;
+        font-weight: 400;
+        font-size: 10px;
+        color: var(--muted);
+      }
+      .layer-label {
+        font-size: 11px;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        color: rgba(160, 190, 240, 0.55);
+        background: none;
+        border: none;
+        pointer-events: none;
+      }
+      #fallback {
+        position: fixed;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 24px;
+        color: var(--muted);
+      }
+      @media (max-width: 760px) {
+        #legend {
+          display: none;
+        }
+        #info {
+          left: 12px;
+          right: 12px;
+          width: auto;
+          top: auto;
+          bottom: 76px;
+          max-height: 40%;
+        }
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="scene"></div>
+
+    <header>
+      <h1>MYITARU SIMK — Konsep Arsitektur 3D</h1>
+      <p>Empat aplikasi, satu Worker di edge Cloudflare, database D1 terpisah per domain</p>
+    </header>
+
+    <div id="legend" class="panel">
+      <h3>Lapisan</h3>
+      <div class="row"><span class="dot" style="background: #22c55e"></span>Web Publik</div>
+      <div class="row"><span class="dot" style="background: #06b6d4"></span>Aplikasi Pasien</div>
+      <div class="row"><span class="dot" style="background: #3b82f6"></span>App Inti (SIMK/RME)</div>
+      <div class="row"><span class="dot" style="background: #f59e0b"></span>Portal Karyawan</div>
+      <div class="row"><span class="dot" style="background: #f97316"></span>Cloudflare Worker</div>
+      <div class="row"><span class="dot" style="background: #a78bfa"></span>Database D1 &amp; KV</div>
+      <div class="row"><span class="dot" style="background: #ec4899"></span>Integrasi eksternal</div>
+      <div class="row"><span class="dot" style="background: #facc15"></span>Backend Python (migrasi)</div>
+      <p style="color: var(--muted); margin: 10px 0 0; font-size: 12px">
+        Seret untuk memutar · gulir untuk zoom · klik objek untuk detail
+      </p>
+    </div>
+
+    <div id="info" class="panel"></div>
+
+    <div id="controls" class="panel">
+      <button id="btn-rotate" class="active">Putar otomatis</button>
+      <button id="btn-flow" class="active">Alur data</button>
+      <button id="btn-reset">Reset kamera</button>
+    </div>
+
+    <div id="fallback">Tampilan 3D membutuhkan browser dengan WebGL dan koneksi internet untuk memuat three.js.</div>
+
+    <script type="module">
+      import * as THREE from 'three';
+      import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+      import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+      // ---------- Data arsitektur (sumber: README, wrangler.toml, src/server) ----------
+      const C = {
+        publik: 0x22c55e,
+        pasien: 0x06b6d4,
+        inti: 0x3b82f6,
+        karyawan: 0xf59e0b,
+        worker: 0xf97316,
+        db: 0xa78bfa,
+        ext: 0xec4899,
+        py: 0xfacc15,
+      };
+
+      const NODES = {
+        publik: {
+          title: 'Web Publik',
+          sub: 'db-publik.myitaru.my.id',
+          tag: 'Aplikasi · Pasien & masyarakat',
+          color: C.publik,
+          pos: [-10.5, 7, 0],
+          shape: 'tower',
+          points: ['Pendaftaran online', 'Cek antrean', 'Jadwal dokter', 'Verifikasi QR dokumen (/verify/:code)'],
+        },
+        pasien: {
+          title: 'Aplikasi Pasien',
+          sub: 'db-publik.myitaru.my.id/mobile',
+          tag: 'Aplikasi · PWA pasien terdaftar',
+          color: C.pasien,
+          pos: [-3.5, 7, 0],
+          shape: 'tower',
+          points: [
+            'Akun & profil',
+            'Riwayat, batal & ubah janji temu',
+            'Tagihan & dokumen',
+            'Hasil lab & resume ke WhatsApp',
+          ],
+        },
+        inti: {
+          title: 'App Inti (SIMK/RME)',
+          sub: 'db-inti.myitaru.my.id',
+          tag: 'Aplikasi · Tenaga medis & staf',
+          color: C.inti,
+          pos: [3.5, 7, 0],
+          shape: 'tower',
+          points: [
+            'Pendaftaran, IGD, rawat jalan & inap',
+            'Kamar operasi, ICU, lab, radiologi, farmasi',
+            'Kasir, BPJS, SatuSehat',
+            'RBAC per modul & sesi staf HMAC',
+          ],
+        },
+        karyawan: {
+          title: 'Portal Karyawan',
+          sub: 'db-karyawan.myitaru.my.id',
+          tag: 'Aplikasi · Karyawan 34 divisi',
+          color: C.karyawan,
+          pos: [10.5, 7, 0],
+          shape: 'tower',
+          points: ['Absensi geofencing', 'Shift & cuti', 'Slip gaji', 'SBAR & helpdesk'],
+        },
+        worker: {
+          title: 'Cloudflare Worker',
+          sub: 'myitaru-app · cloudflare/app/worker.ts',
+          tag: 'Edge · Routing, aset statis & API',
+          color: C.worker,
+          pos: [0, 1.5, 0],
+          shape: 'core',
+          points: [
+            'Routing per domain & isolasi akses (access.ts)',
+            'API bersama dari src/server/ (juga dipakai Express)',
+            'Persistensi ke D1 (src/server/persistence.ts)',
+            'Cron tiap 10 menit: pengingat minum obat via WhatsApp',
+          ],
+        },
+        d1publik: {
+          title: 'D1 myitaru-web-publik',
+          sub: 'portal · telemedicine · CRM',
+          tag: 'Database · 27 tabel',
+          color: C.db,
+          pos: [-10.5, -4.5, 0],
+          shape: 'db',
+          points: ['Binding DB_PUBLIK', 'Data portal pasien (app_state)'],
+        },
+        d1pasien: {
+          title: 'D1 myitaru-app-pasien',
+          sub: 'pasien · janji temu · tagihan',
+          tag: 'Database · 3 tabel terstruktur',
+          color: C.db,
+          pos: [-3.5, -4.5, 0],
+          shape: 'db',
+          points: ['Binding DB_PASIEN', 'Akun pasien, riwayat janji temu, tagihan'],
+        },
+        d1inti: {
+          title: 'D1 myitaru-app-inti',
+          sub: 'auth · RME · ICU · OK · SatuSehat …',
+          tag: 'Database · 136 tabel, 15 modul',
+          color: C.db,
+          pos: [3.5, -4.5, 0],
+          shape: 'db',
+          points: ['Binding DB_INTI', 'Rekam medis, inventori, audit, store inti'],
+        },
+        d1karyawan: {
+          title: 'D1 myitaru-app-karyawan',
+          sub: 'SDM',
+          tag: 'Database · 12 tabel',
+          color: C.db,
+          pos: [10.5, -4.5, 0],
+          shape: 'db',
+          points: ['Binding DB_KARYAWAN', 'Data kepegawaian & sesi portal karyawan'],
+        },
+        kv: {
+          title: 'KV ASSETS_KV',
+          sub: 'aset statis hasil build Vite',
+          tag: 'Penyimpanan · Workers KV',
+          color: C.db,
+          pos: [0, -4.5, -7],
+          shape: 'db',
+          points: ['Diisi oleh cloudflare/app/upload_assets.py', 'HTML, JS, CSS, ikon PWA'],
+        },
+        python: {
+          title: 'Backend Python (FastAPI)',
+          sub: 'backend/app · migrasi bertahap',
+          tag: 'Backend · Belum cutover',
+          color: C.py,
+          pos: [0, -4.5, 7],
+          shape: 'py',
+          points: [
+            'Verifikasi sesi staf /api/staff/session',
+            '12 route AI Engine /api/ai/*',
+            'Pilot patient registry terisolasi',
+            'Alembic + SQLite/PostgreSQL',
+          ],
+        },
+      };
+
+      const EXTERNAL = [
+        ['gemini', 'Google Gemini', 'AI klinis, scribe, audit klaim'],
+        ['satusehat', 'SatuSehat', 'Kemenkes · FHIR'],
+        ['bpjs', 'BPJS', 'VClaim · Vedika · HFIS'],
+        ['fonnte', 'WhatsApp (Fonnte)', 'notifikasi & QR'],
+        ['turnstile', 'Turnstile', 'anti-bot form publik'],
+        ['firebase', 'Firebase / FCM', 'push notification'],
+        ['pacs', 'Orthanc PACS', 'citra radiologi'],
+        ['bsre', 'BSrE', 'tanda tangan elektronik'],
+      ];
+      EXTERNAL.forEach(([id, title, sub], i) => {
+        const a = ([140, 165, 195, 220, -40, -15, 15, 40][i] * Math.PI) / 180;
+        NODES[id] = {
+          title,
+          sub,
+          tag: 'Integrasi eksternal',
+          color: C.ext,
+          pos: [Math.cos(a) * 21, i % 2 ? 3 : 0.5, Math.sin(a) * 15],
+          shape: 'ext',
+          points: [sub, 'Dipanggil dari Worker / server melalui src/server/'],
+        };
+      });
+
+      const LINKS = [
+        ['publik', 'worker', C.publik],
+        ['pasien', 'worker', C.pasien],
+        ['inti', 'worker', C.inti],
+        ['karyawan', 'worker', C.karyawan],
+        ['worker', 'd1publik', C.db],
+        ['worker', 'd1pasien', C.db],
+        ['worker', 'd1inti', C.db],
+        ['worker', 'd1karyawan', C.db],
+        ['worker', 'kv', C.db],
+        ['worker', 'python', C.py],
+        ...EXTERNAL.map(([id]) => ['worker', id, C.ext]),
+      ];
+
+      // ---------- Renderer & scene ----------
+      const host = document.getElementById('scene');
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      } catch (e) {
+        document.getElementById('fallback').style.display = 'flex';
+        throw e;
+      }
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(innerWidth, innerHeight);
+      host.appendChild(renderer.domElement);
+
+      const labels = new CSS2DRenderer();
+      labels.setSize(innerWidth, innerHeight);
+      Object.assign(labels.domElement.style, { position: 'fixed', inset: '0', pointerEvents: 'none' });
+      host.appendChild(labels.domElement);
+
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.Fog(0x050b18, 40, 90);
+
+      const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 200);
+      const HOME = new THREE.Vector3(24, 18, 36);
+      camera.position.copy(HOME);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.target.set(0, 1, 0);
+      controls.enableDamping = true;
+      controls.autoRotate = true;
+      controls.autoRotateSpeed = Number(new URLSearchParams(location.search).get('speed')) || 0.6;
+      controls.minDistance = 12;
+      controls.maxDistance = 70;
+
+      scene.add(new THREE.AmbientLight(0x6080c0, 0.7));
+      const key = new THREE.DirectionalLight(0xffffff, 1.4);
+      key.position.set(10, 20, 12);
+      scene.add(key);
+      const coreLight = new THREE.PointLight(C.worker, 60, 30);
+      coreLight.position.set(0, 1.5, 0);
+      scene.add(coreLight);
+
+      // Lantai grid & bidang lapisan
+      const grid = new THREE.GridHelper(70, 70, 0x1d3360, 0x0f1d38);
+      grid.position.y = -7;
+      scene.add(grid);
+
+      function layerPlane(y, color, w, d, text) {
+        const m = new THREE.Mesh(
+          new THREE.BoxGeometry(w, 0.08, d),
+          new THREE.MeshStandardMaterial({
+            color,
+            transparent: true,
+            opacity: 0.08,
+            emissive: color,
+            emissiveIntensity: 0.15,
+          }),
+        );
+        m.position.y = y;
+        scene.add(m);
+        const edge = new THREE.LineSegments(
+          new THREE.EdgesGeometry(m.geometry),
+          new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.35 }),
+        );
+        edge.position.copy(m.position);
+        scene.add(edge);
+        const el = document.createElement('div');
+        el.className = 'label layer-label';
+        el.textContent = text;
+        const l = new CSS2DObject(el);
+        l.position.set(-w / 2 - 1.5, y + 0.3, d / 2 + 1);
+        scene.add(l);
+      }
+      layerPlane(5.4, 0x60a5fa, 28, 6, 'Lapisan aplikasi (PWA)');
+      layerPlane(-6, 0x8b5cf6, 28, 20, 'Lapisan data');
+
+      // ---------- Objek node ----------
+      const pickables = [];
+      const meshes = {};
+
+      function makeLabel(node, offsetY) {
+        const el = document.createElement('div');
+        el.className = 'label';
+        el.style.borderColor = '#' + node.color.toString(16).padStart(6, '0') + '88';
+        el.innerHTML = `${node.title}<small>${node.sub}</small>`;
+        el.style.pointerEvents = 'auto';
+        el.addEventListener('click', () => select(node.id));
+        const obj = new CSS2DObject(el);
+        obj.position.set(0, offsetY, 0);
+        return obj;
+      }
+
+      function mat(color, extra = {}) {
+        return new THREE.MeshStandardMaterial({
+          color,
+          emissive: color,
+          emissiveIntensity: 0.35,
+          metalness: 0.3,
+          roughness: 0.35,
+          ...extra,
+        });
+      }
+
+      for (const [id, node] of Object.entries(NODES)) {
+        node.id = id;
+        const g = new THREE.Group();
+        g.position.set(...node.pos);
+        let body;
+        let labelY = 2;
+
+        if (node.shape === 'tower') {
+          body = new THREE.Mesh(
+            new THREE.BoxGeometry(2.6, 3, 2.6),
+            mat(node.color, { transparent: true, opacity: 0.85 }),
+          );
+          g.add(body);
+          // "layar" aplikasi
+          for (let i = 0; i < 3; i++) {
+            const s = new THREE.Mesh(
+              new THREE.PlaneGeometry(2, 0.35),
+              new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 }),
+            );
+            s.position.set(0, 0.8 - i * 0.6, 1.31);
+            g.add(s);
+          }
+          labelY = 2.4;
+        } else if (node.shape === 'core') {
+          body = new THREE.Mesh(new THREE.IcosahedronGeometry(1.8, 1), mat(node.color, { flatShading: true }));
+          g.add(body);
+          const shield = new THREE.Mesh(
+            new THREE.TorusGeometry(3.2, 0.06, 12, 96),
+            new THREE.MeshBasicMaterial({ color: 0xffb070, transparent: true, opacity: 0.7 }),
+          );
+          shield.rotation.x = Math.PI / 2;
+          shield.userData.spin = 0.4;
+          g.add(shield);
+          const shield2 = shield.clone();
+          shield2.rotation.x = Math.PI / 3;
+          shield2.userData.spin = -0.3;
+          g.add(shield2);
+          node.rings = [shield, shield2];
+          labelY = 3.4;
+        } else if (node.shape === 'db') {
+          body = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.3, 1.3, 2.2, 40),
+            mat(node.color, { transparent: true, opacity: 0.9 }),
+          );
+          g.add(body);
+          for (const y of [-0.5, 0.2, 0.9]) {
+            const r = new THREE.Mesh(
+              new THREE.TorusGeometry(1.31, 0.04, 8, 48),
+              new THREE.MeshBasicMaterial({ color: 0xe9ddff }),
+            );
+            r.rotation.x = Math.PI / 2;
+            r.position.y = y;
+            g.add(r);
+          }
+          labelY = 2;
+        } else if (node.shape === 'py') {
+          body = new THREE.Mesh(
+            new THREE.OctahedronGeometry(1.5),
+            mat(node.color, { transparent: true, opacity: 0.85 }),
+          );
+          g.add(body);
+          labelY = 2.3;
+        } else {
+          body = new THREE.Mesh(new THREE.SphereGeometry(0.85, 32, 16), mat(node.color));
+          g.add(body);
+          labelY = 1.6;
+        }
+
+        body.userData.id = id;
+        pickables.push(body);
+        g.add(makeLabel(node, labelY));
+        scene.add(g);
+        meshes[id] = { group: g, body };
+      }
+
+      // ---------- Koneksi & partikel alur data ----------
+      const flows = [];
+      const flowGroup = new THREE.Group();
+      scene.add(flowGroup);
+
+      for (const [a, b, color] of LINKS) {
+        const pa = new THREE.Vector3(...NODES[a].pos);
+        const pb = new THREE.Vector3(...NODES[b].pos);
+        const mid = pa.clone().lerp(pb, 0.5);
+        mid.y += pa.y === pb.y ? 2.5 : 0;
+        const curve = new THREE.QuadraticBezierCurve3(pa, mid, pb);
+        const line = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(curve.getPoints(48)),
+          new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.3 }),
+        );
+        line.userData.ends = [a, b];
+        scene.add(line);
+
+        const count = NODES[b].shape === 'ext' ? 2 : 4;
+        for (let i = 0; i < count; i++) {
+          const p = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), new THREE.MeshBasicMaterial({ color }));
+          flowGroup.add(p);
+          flows.push({ p, curve, t: i / count, speed: 0.12 + Math.random() * 0.08, dir: i % 2 ? -1 : 1, line });
+        }
+      }
+
+      // Bintang latar
+      const starGeo = new THREE.BufferGeometry();
+      const starPos = new Float32Array(1500 * 3);
+      for (let i = 0; i < starPos.length; i++) starPos[i] = (Math.random() - 0.5) * 160;
+      starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+      scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0x6f8fd0, size: 0.15 })));
+
+      // ---------- Panel info & seleksi ----------
+      const info = document.getElementById('info');
+      let selected = null;
+
+      function showOverview() {
+        info.innerHTML = `
+          <h3>Gambaran</h3>
+          <h2>MYITARU SIMK</h2>
+          <span class="tag">PWA · React 19 · Cloudflare Workers + D1</span>
+          <p style="margin:0;color:var(--muted);line-height:1.6">
+            Satu aplikasi web progresif melayani empat aplikasi. Semua request masuk ke satu
+            Worker di edge Cloudflare, yang mengarahkan ke API dan database D1 sesuai domain,
+            sehingga data publik, klinis, dan kepegawaian tidak tercampur.
+          </p>
+          <ul>
+            <li>Klik objek atau label untuk detail</li>
+            <li>Partikel = alur request &amp; data</li>
+            <li>Cincin oranye = isolasi domain (<code>access.ts</code>)</li>
+          </ul>`;
+      }
+
+      function select(id) {
+        selected = id;
+        const n = NODES[id];
+        const hex = '#' + n.color.toString(16).padStart(6, '0');
+        info.innerHTML = `
+          <h3>Detail</h3>
+          <h2 style="color:${hex}">${n.title}</h2>
+          <span class="tag">${n.tag}</span>
+          <div><code>${n.sub}</code></div>
+          <ul>${n.points.map((p) => `<li>${p}</li>`).join('')}</ul>
+          <p style="margin-top:12px"><button id="btn-back">← Gambaran umum</button></p>`;
+        document.getElementById('btn-back').onclick = () => {
+          selected = null;
+          showOverview();
+        };
+        controls.autoRotate = false;
+        document.getElementById('btn-rotate').classList.remove('active');
+      }
+      showOverview();
+
+      const ray = new THREE.Raycaster();
+      const mouse = new THREE.Vector2();
+      let downAt = null;
+      renderer.domElement.addEventListener('pointerdown', (e) => (downAt = [e.clientX, e.clientY]));
+      renderer.domElement.addEventListener('pointerup', (e) => {
+        if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
+        mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+        ray.setFromCamera(mouse, camera);
+        const hit = ray.intersectObjects(pickables)[0];
+        if (hit) select(hit.object.userData.id);
+      });
+      renderer.domElement.addEventListener('pointermove', (e) => {
+        mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+        ray.setFromCamera(mouse, camera);
+        renderer.domElement.style.cursor = ray.intersectObjects(pickables).length ? 'pointer' : 'grab';
+      });
+
+      // ---------- Tombol ----------
+      const btnRotate = document.getElementById('btn-rotate');
+      btnRotate.onclick = () => {
+        controls.autoRotate = !controls.autoRotate;
+        btnRotate.classList.toggle('active', controls.autoRotate);
+      };
+      const btnFlow = document.getElementById('btn-flow');
+      btnFlow.onclick = () => {
+        flowGroup.visible = !flowGroup.visible;
+        btnFlow.classList.toggle('active', flowGroup.visible);
+      };
+      document.getElementById('btn-reset').onclick = () => {
+        camera.position.copy(HOME);
+        controls.target.set(0, 1, 0);
+        selected = null;
+        showOverview();
+      };
+
+      addEventListener('resize', () => {
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+        labels.setSize(innerWidth, innerHeight);
+      });
+
+      // ---------- Animasi ----------
+      const clock = new THREE.Clock();
+      renderer.setAnimationLoop(() => {
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const t = clock.elapsedTime;
+
+        const core = meshes.worker;
+        core.body.rotation.y += dt * 0.5;
+        core.body.rotation.x += dt * 0.2;
+        NODES.worker.rings.forEach((r) => (r.rotation.z += dt * r.userData.spin));
+        coreLight.intensity = 50 + Math.sin(t * 2) * 15;
+
+        meshes.python.body.rotation.y += dt * 0.8;
+
+        for (const [id, m] of Object.entries(meshes)) {
+          const base = NODES[id].pos[1];
+          if (NODES[id].shape === 'ext') m.group.position.y = base + Math.sin(t * 1.2 + base + id.length) * 0.35;
+          const active =
+            selected &&
+            (selected === id || LINKS.some(([a, b]) => (a === selected && b === id) || (b === selected && a === id)));
+          const target = !selected || active ? 1 : 0.35;
+          m.body.material.emissiveIntensity +=
+            ((active && selected === id ? 0.9 : 0.35) - m.body.material.emissiveIntensity) * 0.1;
+          m.group.scale.setScalar(m.group.scale.x + ((selected === id ? 1.15 : 1) - m.group.scale.x) * 0.1);
+          m.body.material.opacity = m.body.material.transparent ? 0.3 + 0.6 * target : 1;
+          m.body.material.transparent = true;
+        }
+
+        for (const f of flows) {
+          f.t = (f.t + dt * f.speed * f.dir + 1) % 1;
+          f.p.position.copy(f.curve.getPoint(f.t));
+          const [a, b] = f.line.userData.ends;
+          const on = !selected || a === selected || b === selected;
+          f.p.visible = on;
+          f.line.material.opacity = on ? (selected ? 0.75 : 0.3) : 0.06;
+        }
+
+        controls.update(dt);
+        renderer.render(scene, camera);
+        labels.render(scene, camera);
+      });
+    </script>
+  </body>
+</html>

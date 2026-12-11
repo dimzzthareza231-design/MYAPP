@@ -6,7 +6,7 @@
 
 **Sistem Informasi Manajemen Klinik & Rekam Medis Elektronik berbasis AI**
 
-[![CI](https://github.com/dimzzthareza231-design/MYAPP/actions/workflows/ci.yml/badge.svg)](https://github.com/dimzzthareza231-design/MYAPP/actions/workflows/ci.yml)
+[![CI](https://github.com/dimzzthareza231-design/MYITARU-APP/actions/workflows/ci.yml/badge.svg)](https://github.com/dimzzthareza231-design/MYITARU-APP/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
@@ -49,6 +49,26 @@ aplikasi terpisah: Web Publik, App Inti, dan Portal Karyawan. Semuanya berjalan 
 **edge Cloudflare**. Satu Worker (`myitaru-app`) menangani routing per domain, aset
 statis, dan API. Data tiap aplikasi disimpan di **database Cloudflare D1 terpisah**,
 sehingga data publik, klinis, dan kepegawaian tidak tercampur.
+
+### Konsep Arsitektur 3D
+
+<p align="center">
+  <a href="https://raw.githack.com/dimzzthareza231-design/MYITARU-APP/main/docs/konsep-3d/index.html">
+    <img src="docs/konsep-3d/konsep-3d.gif" alt="Animasi konsep arsitektur 3D MYITARU SIMK" width="760" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://raw.githack.com/dimzzthareza231-design/MYITARU-APP/main/docs/konsep-3d/index.html"><b>Buka versi interaktif</b></a>
+  · <a href="docs/konsep-3d/preview.jpg">Gambar resolusi tinggi</a>
+  · <a href="docs/konsep-3d/index.html">Kode sumber</a>
+</p>
+
+Lapisan atas berisi empat aplikasi PWA. Di tengah ada Worker Cloudflare dengan cincin
+isolasi domain, di bawahnya empat database D1, KV aset, dan backend Python. Bola merah
+muda di sisi kiri dan kanan adalah integrasi eksternal. Partikel yang bergerak
+menggambarkan alur request dan data. Pada versi interaktif, seret untuk memutar,
+gulir untuk zoom, dan klik objek untuk melihat detail.
 
 ### Gambaran Sistem
 
@@ -130,7 +150,7 @@ sequenceDiagram
 | Worker Edge     | [`cloudflare/app/worker.ts`](cloudflare/app/worker.ts)       | Routing domain, redirect, penyajian aset KV, header keamanan & SEO        |
 | Kontrol Akses   | [`cloudflare/app/access.ts`](cloudflare/app/access.ts)       | Daftar halaman & API yang diizinkan per domain                            |
 | API Server      | [`server.ts`](server.ts)                                     | Endpoint REST pasien, antrean, bed, inventori, BPJS, SatuSehat, AI, audit |
-| Python API      | [`backend/app/main.py`](backend/app/main.py)                 | Health checks + validasi sesi staf; login dan API klinis tetap di Express  |
+| Python API      | [`backend/app/main.py`](backend/app/main.py)                 | Health checks + validasi sesi staf; login dan API klinis tetap di Express |
 | Persistensi     | [`src/server/persistence.ts`](src/server/persistence.ts)     | Sinkronisasi state API ke tabel `app_state` di tiga database D1           |
 | Frontend SPA    | [`src/App.tsx`](src/App.tsx)                                 | Rute publik dan pengalihan per subdomain                                  |
 | Rute Privat     | [`src/PrivateRoutes.tsx`](src/PrivateRoutes.tsx)             | Chunk terpisah untuk App Inti & Portal Karyawan (dimuat sesuai kebutuhan) |
@@ -138,16 +158,16 @@ sequenceDiagram
 
 ### Teknologi
 
-| Lapisan     | Teknologi                                                                   |
-| ----------- | --------------------------------------------------------------------------- |
-| Frontend    | React 19, React Router, Tailwind CSS 4, Vite 6, PWA (Workbox)               |
+| Lapisan     | Teknologi                                                                         |
+| ----------- | --------------------------------------------------------------------------------- |
+| Frontend    | React 19, React Router, Tailwind CSS 4, Vite 6, PWA (Workbox)                     |
 | Backend     | Express 4 (runtime saat ini); FastAPI + SQLAlchemy/Alembic untuk migrasi bertahap |
-| Database    | Cloudflare D1 (SQLite), 3 database terpisah per aplikasi                    |
-| Penyimpanan | Workers KV untuk hasil build frontend                                       |
-| AI          | Google Gemini (`@google/genai`) dengan rantai fallback model & timeout      |
-| Integrasi   | BPJS VClaim, Kemenkes SatuSehat (FHIR), Orthanc/PACS                        |
-| Notifikasi  | Firebase Cloud Messaging                                                    |
-| Kualitas    | TypeScript, `node:test`, GitHub Actions CI (typecheck, test, build)         |
+| Database    | Cloudflare D1 (SQLite), 3 database terpisah per aplikasi                          |
+| Penyimpanan | Workers KV untuk hasil build frontend                                             |
+| AI          | Google Gemini (`@google/genai`) dengan rantai fallback model & timeout            |
+| Integrasi   | BPJS VClaim, Kemenkes SatuSehat (FHIR), Orthanc/PACS                              |
+| Notifikasi  | Firebase Cloud Messaging                                                          |
+| Kualitas    | TypeScript, `node:test`, GitHub Actions CI (typecheck, test, build)               |
 
 ### Isolasi Domain & Akses
 
@@ -175,15 +195,16 @@ Tiap aplikasi punya domain sendiri dan hanya bisa membuka halaman & API miliknya
 ```
 .
 ├── src/                    # Frontend React (komponen, context, hooks, layout)
-│   └── server/             # Layanan backend (portal pasien, gateway karyawan, AI)
-├── server.ts               # Entry Express API
-├── cloudflare/
-│   ├── app/                # Worker aplikasi utama (SPA + API) & wrangler.toml
-│   └── d1-api/             # Worker health-check database D1
+│   └── server/             # Layanan API bersama Express & Worker (portal, staf, AI, WhatsApp)
+├── server.ts               # Entry server Node (Express + Vite dev middleware)
+├── backend/                # Backend Python FastAPI (migrasi bertahap) + Alembic
+├── cloudflare/app/         # Worker Cloudflare (SPA + API), wrangler.toml, upload aset KV
 ├── database/
 │   ├── schemas/            # Skema asli (MySQL)
 │   └── sqlite/             # Skema hasil konversi untuk D1 (SQLite)
-├── scripts/                # Utilitas build, konversi skema, hooks
+├── scripts/                # Cek deploy, konversi skema, impor data staf
+├── tests/                  # Test TypeScript (*.test.ts) & Python (test_*.py)
+├── docs/                   # Catatan teknis & perkembangan proyek
 └── public/                 # Aset statis & ikon PWA
 ```
 
@@ -191,18 +212,78 @@ Tiap aplikasi punya domain sendiri dan hanya bisa membuka halaman & API miliknya
 
 ### Prasyarat
 
-- Node.js **≥ 20** dan npm
-- Python 3 (untuk skrip konversi skema & upload aset)
-- Akun Cloudflare (untuk deploy)
+| Kebutuhan              | Versi             | Dipakai untuk                                 |
+| ---------------------- | ----------------- | --------------------------------------------- |
+| Node.js + npm          | ≥ 20              | Frontend, server Express, test TypeScript     |
+| Python                 | 3.12 (disarankan) | Backend FastAPI, skrip konversi & upload aset |
+| Git                    | apa saja          | Clone repositori                              |
+| Docker (opsional)      | ≥ 24              | Menjalankan versi produksi dalam container    |
+| Akun Cloudflare (ops.) | –                 | Deploy Worker, D1, dan KV                     |
 
-### Instalasi & Menjalankan Lokal
+### 1. Clone & instal dependensi
 
 ```bash
-git clone https://github.com/dimzzthareza231-design/MYAPP.git
-cd MYAPP
-npm install --legacy-peer-deps
-cp .env.example .env    # isi GEMINI_API_KEY dsb.
-npm run dev             # http://localhost:3000
+git clone https://github.com/dimzzthareza231-design/MYITARU-APP.git
+cd MYITARU-APP
+npm ci
+```
+
+Bila `npm ci` gagal karena konflik _peer dependency_, gunakan `npm install --legacy-peer-deps`.
+
+### 2. Konfigurasi environment
+
+```bash
+cp .env.example .env
+```
+
+Semua variabel di [`.env.example`](.env.example) sudah dikelompokkan dan diberi keterangan.
+Aplikasi tetap bisa berjalan lokal dengan `.env` kosong; fitur yang butuh kunci (AI Gemini,
+WhatsApp, SatuSehat, Turnstile, push notification) hanya nonaktif. Minimal yang disarankan:
+
+| Variabel               | Fungsi                                          |
+| ---------------------- | ----------------------------------------------- |
+| `STAFF_SESSION_SECRET` | Rahasia sesi login staf (≥ 16 karakter)         |
+| `CHECKIN_QR_SECRET`    | Rahasia token QR check-in pasien                |
+| `GEMINI_API_KEY`       | Mengaktifkan fitur AI klinis (Google AI Studio) |
+
+Buat rahasia acak dengan `openssl rand -hex 32`.
+
+### 3. Jalankan mode pengembangan
+
+```bash
+npm run dev
+```
+
+Buka http://localhost:3000. Server Express melayani API sekaligus frontend Vite dengan
+_hot reload_. Tanpa D1, data API disimpan di memori dan hilang saat server dihentikan.
+
+### 4. Verifikasi instalasi
+
+```bash
+npm run typecheck
+npm test
+```
+
+Untuk test Python, pasang dependensinya terlebih dahulu (disarankan di virtualenv):
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+python -m pip install -r backend/requirements-dev.txt
+python -m pytest -q tests
+```
+
+### 5. Build & jalankan versi produksi
+
+```bash
+npm run build
+npm start
+```
+
+Atau dengan Docker:
+
+```bash
+docker build -t myitaru .
+docker run --env-file .env -p 3000:3000 myitaru
 ```
 
 ### Backend Python (fondasi migrasi)
@@ -357,13 +438,59 @@ terkait sudah diuji.
 
 ## Deploy ke Cloudflare
 
-```bash
-npm run cf:app:deploy
-```
+Konfigurasi Worker ada di [`cloudflare/app/wrangler.toml`](cloudflare/app/wrangler.toml).
+Untuk men-deploy ke akun Cloudflare sendiri (mis. saat memakai repo ini sebagai referensi):
+
+1. **Login Wrangler**
+
+   ```bash
+   npx wrangler login
+   ```
+
+2. **Buat database D1 & namespace KV**, lalu salin ID yang dicetak ke `wrangler.toml`
+   (`database_id` tiap `[[d1_databases]]` dan `id` di `[[kv_namespaces]]`):
+
+   ```bash
+   npx wrangler d1 create myitaru-app-inti
+   npx wrangler d1 create myitaru-web-publik
+   npx wrangler d1 create myitaru-app-karyawan
+   npx wrangler d1 create myitaru-app-pasien
+   npx wrangler kv namespace create ASSETS_KV
+   ```
+
+3. **Sesuaikan akun & domain**: ganti `account_id` dan daftar `routes` di `wrangler.toml`
+   dengan domain milikmu, serta `ACCOUNT` dan `NAMESPACE` di
+   [`cloudflare/app/upload_assets.py`](cloudflare/app/upload_assets.py).
+
+4. **Terapkan skema** dari `database/sqlite/` ke database yang sesuai (pemetaan modul di
+   [`scripts/d1_groups.py`](scripts/d1_groups.py)), contoh:
+
+   ```bash
+   npx wrangler d1 execute myitaru-app-inti --remote --file database/sqlite/database_rme.sql
+   ```
+
+5. **Pasang secret** (ulangi untuk setiap variabel rahasia di `.env.example`):
+
+   ```bash
+   cd cloudflare/app
+   npx wrangler secret put GEMINI_API_KEY
+   npx wrangler secret put STAFF_SESSION_SECRET
+   npx wrangler secret put CHECKIN_QR_SECRET
+   cd ../..
+   ```
+
+6. **Deploy** (butuh `CLOUDFLARE_API_TOKEN` dengan izin _Workers KV Storage: Edit_ untuk
+   upload aset):
+
+   ```bash
+   export CLOUDFLARE_API_TOKEN=...
+   npm run cf:app:deploy
+   ```
 
 Worker `myitaru-app` melayani `db-publik`, `db-inti`, dan `db-karyawan.myitaru.my.id`
-(serta domain lama `myitaru.my.id`, `app.`, dan `karyawan.`). Secret server (mis. `GEMINI_API_KEY`) dipasang dengan
-`wrangler secret put` — jangan pernah disimpan di repositori.
+(serta domain lama `myitaru.my.id`, `app.`, dan `karyawan.`), dan menjalankan cron
+pengingat minum obat via WhatsApp tiap 10 menit. Secret server tidak pernah disimpan di
+repositori.
 
 ### Database
 
@@ -381,6 +508,18 @@ sebelum tiap request API dan menyimpan perubahan setelahnya, sehingga data tidak
 Worker restart. Saat `npm run dev` lokal (tanpa D1) data tetap di memori.
 
 Pemetaan modul ke database diatur di [`scripts/d1_groups.py`](scripts/d1_groups.py).
+
+## Pemecahan Masalah
+
+| Gejala                                       | Solusi                                                                               |
+| -------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `npm ci` gagal _ERESOLVE_                    | Jalankan `npm install --legacy-peer-deps`                                            |
+| Port 3000 sudah dipakai                      | Set `PORT=3001` di `.env`                                                            |
+| Fitur AI mengembalikan error/nonaktif        | Isi `GEMINI_API_KEY`; cek kuota di Google AI Studio                                  |
+| Login staf selalu ditolak                    | Pastikan `STAFF_SESSION_SECRET` terisi (≥ 16 karakter) dan sama di Express & FastAPI |
+| Test Python `ModuleNotFoundError: fastapi`   | `python -m pip install -r backend/requirements-dev.txt`                              |
+| Data hilang setelah `npm run dev` di-restart | Normal: mode lokal memakai memori; persistensi D1 hanya aktif di Worker Cloudflare   |
+| `upload_assets.py` gagal (`success: false`)  | Set `CLOUDFLARE_API_TOKEN` dan sesuaikan `ACCOUNT`/`NAMESPACE` di skrip              |
 
 ## Kontribusi
 
