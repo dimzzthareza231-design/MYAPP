@@ -41,3 +41,8 @@
 
 ## CONTRIBUTING.md dilengkapi
 - Daftar isi, setup (fork+upstream, venv), alur kerja = langkah CI, konvensi branch/commit, standar TS/Python, test, perubahan DB (db:convert, Alembic), dokumentasi, checklist PR, keamanan & data pasien, pelaporan bug.
+
+## Keamanan
+- SECURITY.md ditulis ulang: format laporan, SLA, safe harbor, cakupan, praktik keamanan (HMAC, PBKDF2, RBAC/MFA, isolasi domain, Turnstile, D1 terpisah), panduan rotasi secret, regulasi.
+- npm audit fix: protobufjs 7.6.5->7.6.6 dll; audit 0 celah; tsc/test 91/build OK.
+- Dependabot: tambah ekosistem pip (/backend).
