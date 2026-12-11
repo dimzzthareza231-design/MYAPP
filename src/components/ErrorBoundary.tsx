@@ -27,17 +27,9 @@ export class ErrorBoundary extends Component<Props, State> {
       msg.includes('exceeded the quota');
 
     if (isQuotaError) {
-      console.warn('[ErrorBoundary] Auto-healing from QuotaExceededError');
-      try {
-        if (typeof window !== 'undefined' && window.localStorage) {
-          const prunables = ['audit_logs', 'hospital_wa_logs', 'patient_notifications', 'hospital_pasien', 'db_pasien'];
-          prunables.forEach(k => {
-            
-          });
-        }
-      } catch (e) {}
-      // Auto-recover so the screen doesn't crash on mobile devices
-      return { hasError: false, error: null, errorInfo: null };
+      // Do NOT reset hasError here: re-rendering the same children re-throws the
+      // same quota error and React aborts with "Maximum update depth exceeded".
+      console.warn('[ErrorBoundary] QuotaExceededError caught; showing fallback instead of re-rendering');
     }
 
     return { hasError: true, error, errorInfo: null };
