@@ -38,3 +38,6 @@
 - .env.example: semua env var (Node, Gemini, Firebase, SatuSehat, Fonnte, Turnstile, Python, CLOUDFLARE_API_TOKEN) + keterangan.
 - upload_assets.py: kirim header Authorization dari CLOUDFLARE_API_TOKEN bila ada.
 - Verifikasi: npm run build sukses, prettier README bersih.
+
+## CONTRIBUTING.md dilengkapi
+- Daftar isi, setup (fork+upstream, venv), alur kerja = langkah CI, konvensi branch/commit, standar TS/Python, test, perubahan DB (db:convert, Alembic), dokumentasi, checklist PR, keamanan & data pasien, pelaporan bug.
