@@ -88,3 +88,11 @@
 - docs/konsep-3d/alur-request.html: paket request melewati 5 gerbang (normalisasi 301, halaman awal 302, access.ts 404, API D1->Express->D1 200 JSON, aset KV 200 HTML), 5 skenario bergilir, panel aturan menyala sesuai gerbang. Kode status dicek di worker.ts.
 - alur-request.webp 2400x1350 (0,9 MB) + alur-request-hd.jpg; README Alur Request: gambar + penjelasan, Mermaid di <details>.
 - Branch: claude/alur-request-3d-179701066919043
+
+## Proposal makalah (docs/makalah/)
+- makalah-myitaru.md (sumber) + .docx + .pdf (52 hlm, A4, TNR 12, margin 4-3-3-3).
+- Struktur: Judul, Abstrak, BAB I-V, Daftar Pustaka APA 7 (29 sumber: Permenkes 24/2022, 18/2022, 82/2013, KMK 1423/2022, UU PDP, UU 17/2023, Perpres 82/2018, WHO, HL7 FHIR, DeLone&McLean, Hevner DSR, Sandhu RBAC, NIST 800-63B, OWASP, Sutton CDSS, Topol, dll).
+- 56 screenshot (img/): p=Web Publik (live), m=App Pasien, i=App Inti (login superadmin lokal, Mode RS), k=Portal Karyawan; data contoh.
+- Placeholder diisi user: NIM, prodi, perguruan tinggi.
+- Bug ditemukan: modul Kamar Operasi /modul/operasi error "Maximum update depth exceeded" -> tidak dimasukkan.
+- Build ulang: pandoc md -> html (makalah.css) -> PDF via Playwright; pandoc md -> docx --toc.
