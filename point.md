@@ -76,3 +76,10 @@
 ## CI gagal di PR #88 (diperbaiki)
 - Penyebab: bug zona waktu di src/server/branchRoutes.ts — pasien_baru_hari_ini membandingkan created_at (UTC) dengan tanggal WIB; gagal tiap 00.00-07.00 WIB (test branches.test.ts).
 - Fix: konversi created_at ke tanggal WIB (todayJakarta). Lokal: tsc OK, test 91/91, pytest 42, alembic OK, build OK.
+
+## Visual 3D HD (setelah merge PR #88)
+- Keluhan user: GIF buram & Gambaran Sistem belum ada gambar 3D.
+- Baru: docs/konsep-3d/gambaran-sistem.html (alur bernomor 1-5: Klien -> Router/access.ts -> API Express -> Persistensi -> D1; Aset SPA -> KV; eksternal Gemini/BPJS/SatuSehat/FCM).
+- Render deterministik ?capture=1 -> animated WebP HD: arsitektur-3d.webp 1600x900 (7,1 MB), gambaran-sistem.webp 2400x1350 (2 MB); still HD jpg.
+- GIF lama & preview.jpg dihapus. README: Gambaran Sistem pakai gambar 3D + penjelasan bernomor, Mermaid di <details>.
+- Branch baru: claude/visual-3d-hd-17970103079680 (branch lama tidak bisa di-reset karena force-push ditolak).
