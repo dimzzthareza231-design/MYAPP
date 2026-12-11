@@ -33,7 +33,6 @@
     "start": "NODE_ENV=production node dist/server.cjs",
     "preview": "vite preview",
     "build:core": "vite build",
-    "vercel-build:core": "vite build",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",

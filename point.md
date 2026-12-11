@@ -21,5 +21,5 @@
 - Dihapus: bun.lock (CI/Docker pakai npm), metadata.json & firebase-blueprint.json (sisa AI Studio, tidak direferensikan).
 - .prettierignore: baris bun.lock dihapus.
 - Dicek aman: semua file src terpakai, dependensi npm terpakai, database/ dipakai scripts/mysql_to_sqlite.py.
-- Belum dihapus (perlu konfirmasi): vercel.json (deploy Vercel masih dipakai?).
+- Dihapus (dikonfirmasi user): vercel.json + script vercel-build:core.
 - Catatan: prettier --check gagal di 367 file (sudah ada sebelumnya).
