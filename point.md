@@ -95,3 +95,9 @@
 - Sitasi dalam teks di Bab I, II (2.1, 2.4, 2.6-2.8, baru 2.9 Keamanan Data & 2.10 Penelitian Terkait + tabel), III 3.6, V. Daftar pustaka 27 entri APA 7.
 - Hasil: 27 halaman, file dikirim langsung ke user (docx + pdf).
 - Ditambah 2 sumber Indonesia (Crossref, terverifikasi): Izza & Lailiyah 2024 (Media Gizi Kesmas, UNAIR; isi dari abstrak), Puspitaning Ati 2024 (JPKMI ULM). Total 17 jurnal, 29 pustaka, 28 halaman.
+
+## Laporan screenshot aplikasi (11 Des 2026)
+- File: Laporan-Screenshot-MYITARU-SIMK.docx/.pdf (48 hlm, 39 gambar, 2 tabel); TIDAK masuk repo, dikirim ke user.
+- Isi: BAB I Pendahuluan, II Web Publik, III Aplikasi Pasien, IV Portal Karyawan, V Sistem Inti (7 subbab, 30+ modul), VI Temuan & Penutup.
+- Cara ambil: dev server lokal + Playwright, login via kartu RBAC, mode "Modul Rumah Sakit"; modul klinis pakai peran Dokter/Perawat/Lab/Farmasi (Admin dibatasi RBAC).
+- Temuan: /modul/operasi error "Maximum update depth exceeded" (perlu diperbaiki); /verify tanpa parameter redirect ke beranda; data masih demo/simulasi.
