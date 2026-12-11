@@ -53,4 +53,4 @@
 
 ## Tag v1.0.0
 - Dibuat lokal di commit f71e7e7 (#32), tapi push tag ditolak proxy sesi (403, hanya branch claude/* diizinkan).
-- User buat sendiri via GitHub Releases: tag v1.0.0, target commit f71e7e7.
+- Dibatalkan user: tag tidak dibuat (tag lokal dihapus).
