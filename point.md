@@ -88,3 +88,16 @@
 - docs/konsep-3d/alur-request.html: paket request melewati 5 gerbang (normalisasi 301, halaman awal 302, access.ts 404, API D1->Express->D1 200 JSON, aset KV 200 HTML), 5 skenario bergilir, panel aturan menyala sesuai gerbang. Kode status dicek di worker.ts.
 - alur-request.webp 2400x1350 (0,9 MB) + alur-request-hd.jpg; README Alur Request: gambar + penjelasan, Mermaid di <details>.
 - Branch: claude/alur-request-3d-179701066919043
+
+
+## Point Diskusi — Fix /modul/operasi "Maximum update depth exceeded"
+
+- Root cause: `KamarOperasi.tsx` useEffect → `localStorage.setItem` lempar QuotaExceededError (storage penuh oleh seed data ~5MB).
+- `ErrorBoundary.getDerivedStateFromError` auto-heal quota → `hasError:false` → remount → error lagi → `componentDidCatch` setState → loop.
+- Fix 1: `KamarOperasi.tsx` → helper `persistOK` (try/catch) untuk 4 useEffect persist.
+- Fix 2: `ErrorBoundary.tsx` → auto-heal quota hanya sekali di `componentDidCatch`; berulang → fallback.
+- Verifikasi: harness Vite+Playwright, sebelum 106 error + max depth, sesudah 0 error di 5 tab.
+- lint ✅, test 91/91 ✅, typecheck ✅, build ✅.
+- Commit di-push ke branch `claude/pensive-mayer-8ppwv4`.
+- Tanpa PR (sesuai preferensi "Jangan buat PR"); cukup commit & push.
+- Catatan lanjut: blok `prunables.forEach` di ErrorBoundary kosong (tidak memangkas apa pun) — belum disentuh.
