@@ -31,3 +31,10 @@
 
 ## Preferensi
 - Jangan buat PR; cukup commit & push ke branch.
+
+## Perbaikan dokumentasi repo (agar bisa jadi referensi)
+- README: struktur direktori diperbaiki (hapus cloudflare/d1-api yg tidak ada; tambah backend/, tests/, docs/).
+- README: panduan instalasi 5 langkah (clone, env, dev, verifikasi, build/Docker), deploy Cloudflare 6 langkah (D1, KV, skema, secret, deploy), tabel pemecahan masalah.
+- .env.example: semua env var (Node, Gemini, Firebase, SatuSehat, Fonnte, Turnstile, Python, CLOUDFLARE_API_TOKEN) + keterangan.
+- upload_assets.py: kirim header Authorization dari CLOUDFLARE_API_TOKEN bila ada.
+- Verifikasi: npm run build sukses, prettier README bersih.
