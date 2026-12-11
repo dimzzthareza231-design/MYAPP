@@ -88,3 +88,10 @@
 - docs/konsep-3d/alur-request.html: paket request melewati 5 gerbang (normalisasi 301, halaman awal 302, access.ts 404, API D1->Express->D1 200 JSON, aset KV 200 HTML), 5 skenario bergilir, panel aturan menyala sesuai gerbang. Kode status dicek di worker.ts.
 - alur-request.webp 2400x1350 (0,9 MB) + alur-request-hd.jpg; README Alur Request: gambar + penjelasan, Mermaid di <details>.
 - Branch: claude/alur-request-3d-179701066919043
+
+## Makalah / laporan proyek
+- Pilihan user: .docx, jenis proposal/laporan proyek, format standar (TNR 12, spasi 1,5, margin 4-3-3-3, APA 7).
+- Hasil: docs/makalah/Laporan-Proyek-MYITARU-SIMK.docx + .pdf (22 hlm, 6 bab, 3 gambar 3D, 8 tabel, daftar isi/gambar/tabel terisi, 12 pustaka nyata).
+- Generator: scripts/makalah/buat_makalah.py & perbarui_daftar_isi.py.
+- Perlu diisi user: NIM di halaman judul; cek ulang pustaka sesuai kebijakan dosen.
+- Branch: claude/makalah-17970114709469
