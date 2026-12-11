@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MYITARU SIMK — Gambaran Sistem 3D</title>
+    <style>
+      :root {
+        --bg: #050b18;
+        --panel: rgba(9, 18, 38, 0.86);
+        --line: rgba(120, 170, 255, 0.28);
+        --text: #e9f0fd;
+        --muted: #93a8cc;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: radial-gradient(ellipse at 50% 35%, #0f2245 0%, var(--bg) 72%);
+        color: var(--text);
+        font-family:
+          'Inter',
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      #scene {
+        position: fixed;
+        inset: 0;
+      }
+      header {
+        position: fixed;
+        top: 22px;
+        left: 28px;
+        pointer-events: none;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 26px;
+      }
+      header p {
+        margin: 5px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      #steps {
+        position: fixed;
+        left: 28px;
+        bottom: 24px;
+        width: 390px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px 16px;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+      #steps h3 {
+        margin: 0 0 8px;
+        font-size: 12px;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .step {
+        display: flex;
+        gap: 10px;
+        margin: 7px 0;
+      }
+      .num {
+        flex: none;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #f97316;
+        color: #fff;
+        font-weight: 700;
+        font-size: 12px;
+        display: grid;
+        place-items: center;
+      }
+      .step b {
+        color: #fff;
+      }
+      #key {
+        position: fixed;
+        right: 28px;
+        bottom: 24px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 12px 16px;
+        font-size: 12.5px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 4px 0;
+      }
+      .sw {
+        width: 26px;
+        height: 4px;
+        border-radius: 2px;
+        flex: none;
+      }
+      .label {
+        padding: 5px 11px;
+        border-radius: 8px;
+        background: rgba(4, 10, 24, 0.86);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        font-size: 14px;
+        font-weight: 650;
+        white-space: nowrap;
+        text-align: center;
+      }
+      .label small {
+        display: block;
+        font-weight: 400;
+        font-size: 11.5px;
+        color: var(--muted);
+        margin-top: 1px;
+      }
+      .label .n {
+        display: inline-grid;
+        place-items: center;
+        width: 19px;
+        height: 19px;
+        margin-right: 6px;
+        border-radius: 50%;
+        background: #f97316;
+        color: #fff;
+        font-size: 11px;
+        vertical-align: 1px;
+      }
+      .edge-label {
+        font-size: 11.5px;
+        font-weight: 600;
+        padding: 3px 8px;
+        border-radius: 99px;
+        background: rgba(4, 10, 24, 0.75);
+      }
+      .group-label {
+        font-size: 13px;
+        letter-spacing: 2.5px;
+        text-transform: uppercase;
+        font-weight: 700;
+        background: none;
+        border: none;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="scene"></div>
+    <header>
+      <h1>MYITARU SIMK — Gambaran Sistem</h1>
+      <p>Alur request dari pengguna, melalui Worker di edge Cloudflare, ke database dan layanan eksternal</p>
+    </header>
+
+    <div id="steps">
+      <h3>Alur request</h3>
+      <div class="step">
+        <span class="num">1</span>
+        <span><b>Masuk lewat domain.</b> Pasien, staf, dan karyawan membuka subdomain masing-masing.</span>
+      </div>
+      <div class="step">
+        <span class="num">2</span>
+        <span
+          ><b>Router &amp; kontrol akses.</b> Worker mencocokkan domain dan path (<code>access.ts</code>); akses silang
+          dijawab 404.</span
+        >
+      </div>
+      <div class="step">
+        <span class="num">3</span>
+        <span
+          ><b>API <code>/api/*</code>.</b> Diproses Express; bila perlu memanggil Gemini, BPJS, SatuSehat.</span
+        >
+      </div>
+      <div class="step">
+        <span class="num">4</span>
+        <span><b>Persistensi.</b> Data dimuat dari D1 sebelum request dan disimpan kembali sesudahnya.</span>
+      </div>
+      <div class="step">
+        <span class="num">5</span>
+        <span><b>Halaman &amp; aset.</b> File SPA diambil dari Workers KV dan di-cache di edge.</span>
+      </div>
+    </div>
+
+    <div id="key">
+      <div class="row"><span class="sw" style="background: #22c55e"></span>db-publik (pasien &amp; masyarakat)</div>
+      <div class="row"><span class="sw" style="background: #3b82f6"></span>db-inti (tenaga medis &amp; staf)</div>
+      <div class="row"><span class="sw" style="background: #f59e0b"></span>db-karyawan (karyawan)</div>
+      <div class="row"><span class="sw" style="background: #a78bfa"></span>Baca/tulis database</div>
+      <div class="row"><span class="sw" style="background: #ec4899"></span>Layanan eksternal</div>
+      <div class="row"><span class="sw" style="background: #fdba74"></span>Aset statis</div>
+    </div>
+
+    <script type="module">
+      import * as THREE from 'three';
+      import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+      import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+      const CAPTURE = new URLSearchParams(location.search).has('capture');
+      const COL = {
+        publik: 0x22c55e,
+        inti: 0x3b82f6,
+        karyawan: 0xf59e0b,
+        edge: 0xf97316,
+        db: 0xa78bfa,
+        ext: 0xec4899,
+        asset: 0xfdba74,
+      };
+      const hex = (c) => '#' + c.toString(16).padStart(6, '0');
+
+      // ---------- Renderer ----------
+      const host = document.getElementById('scene');
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: CAPTURE });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.setSize(innerWidth, innerHeight);
+      host.appendChild(renderer.domElement);
+      const css = new CSS2DRenderer();
+      css.setSize(innerWidth, innerHeight);
+      Object.assign(css.domElement.style, { position: 'fixed', inset: '0', pointerEvents: 'none' });
+      host.appendChild(css.domElement);
+
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.Fog(0x050b18, 60, 120);
+      const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 300);
+      const TARGET = new THREE.Vector3(-1, 0, 3.5);
+      const HOME = new THREE.Vector3(3, 40, 42);
+      camera.position.copy(HOME);
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.target.copy(TARGET);
+      controls.enableDamping = true;
+      controls.minDistance = 20;
+      controls.maxDistance = 90;
+
+      scene.add(new THREE.AmbientLight(0x7090d0, 0.8));
+      const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+      sun.position.set(-10, 30, 20);
+      scene.add(sun);
+      const glow = new THREE.PointLight(COL.edge, 80, 40);
+      glow.position.set(-4, 4, 0);
+      scene.add(glow);
+
+      const grid = new THREE.GridHelper(120, 60, 0x1c3263, 0x0e1c3a);
+      grid.position.y = -1.6;
+      scene.add(grid);
+
+      // ---------- Helper ----------
+      const std = (color, o = {}) =>
+        new THREE.MeshStandardMaterial({
+          color,
+          emissive: color,
+          emissiveIntensity: 0.32,
+          metalness: 0.25,
+          roughness: 0.4,
+          ...o,
+        });
+
+      function label(html, pos, cls = 'label', color) {
+        const el = document.createElement('div');
+        el.className = cls;
+        el.innerHTML = html;
+        if (color && cls === 'label') el.style.borderColor = hex(color) + 'aa';
+        if (color && cls !== 'label') el.style.color = hex(color);
+        if (color && cls === 'label edge-label') el.style.borderColor = hex(color) + '66';
+        const o = new CSS2DObject(el);
+        o.position.copy(pos);
+        scene.add(o);
+        return o;
+      }
+
+      function platform(x1, x2, z1, z2, color, title, back = false, y = -1.2) {
+        const w = x2 - x1,
+          d = z2 - z1;
+        const m = new THREE.Mesh(
+          new THREE.BoxGeometry(w, 0.4, d),
+          new THREE.MeshStandardMaterial({
+            color,
+            transparent: true,
+            opacity: 0.12,
+            emissive: color,
+            emissiveIntensity: 0.25,
+          }),
+        );
+        m.position.set((x1 + x2) / 2, y, (z1 + z2) / 2);
+        scene.add(m);
+        const e = new THREE.LineSegments(
+          new THREE.EdgesGeometry(m.geometry),
+          new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.75 }),
+        );
+        e.position.copy(m.position);
+        scene.add(e);
+        if (title)
+          label(title, new THREE.Vector3(x1 + w / 2, y + 0.4, back ? z1 - 1.1 : z2 + 1.1), 'label group-label', color);
+      }
+
+      const nodes = {};
+      const spinners = [];
+
+      function person(id, x, z, color, title, sub) {
+        const g = new THREE.Group();
+        g.position.set(x, 0, z);
+        const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.75, 1.1, 8, 20), std(color));
+        body.position.y = 0.5;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.6, 24, 16), std(color));
+        head.position.y = 2.2;
+        const base = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.5, 1.6, 0.25, 40),
+          std(color, { transparent: true, opacity: 0.5 }),
+        );
+        base.position.y = -0.6;
+        g.add(body, head, base);
+        scene.add(g);
+        nodes[id] = new THREE.Vector3(x, 0.8, z);
+        label(`${title}<small>${sub}</small>`, new THREE.Vector3(x - 0.2, 3.9, z), 'label', color);
+      }
+
+      function box(id, x, z, color, html, w = 4.2, h = 1.8, d = 2.6) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), std(color, { transparent: true, opacity: 0.9 }));
+        m.position.set(x, h / 2 - 0.9, z);
+        scene.add(m);
+        const e = new THREE.LineSegments(
+          new THREE.EdgesGeometry(m.geometry),
+          new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 }),
+        );
+        e.position.copy(m.position);
+        scene.add(e);
+        nodes[id] = new THREE.Vector3(x, 0.2, z);
+        label(html, new THREE.Vector3(x, h + 0.6, z), 'label', color);
+        return m;
+      }
+
+      function router(id, x, z, html) {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 1.6, 6), std(COL.edge, { flatShading: true }));
+        m.position.set(x, 0, z);
+        scene.add(m);
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(3.1, 0.07, 10, 90),
+          new THREE.MeshBasicMaterial({ color: 0xffc58f }),
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(x, 0.2, z);
+        scene.add(ring);
+        spinners.push({ obj: m, axis: 'y', k: 1 });
+        nodes[id] = new THREE.Vector3(x, 0.3, z);
+        label(html, new THREE.Vector3(x, 2.6, z), 'label', COL.edge);
+      }
+
+      function db(id, x, z, color, title, sub) {
+        const g = new THREE.Group();
+        g.position.set(x, 0, z);
+        const c = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.2, 1.2, 2, 40),
+          std(color, { transparent: true, opacity: 0.92 }),
+        );
+        g.add(c);
+        for (const y of [-0.45, 0.2, 0.85]) {
+          const r = new THREE.Mesh(
+            new THREE.TorusGeometry(1.21, 0.045, 8, 48),
+            new THREE.MeshBasicMaterial({ color: 0xefe6ff }),
+          );
+          r.rotation.x = Math.PI / 2;
+          r.position.y = y;
+          g.add(r);
+        }
+        scene.add(g);
+        nodes[id] = new THREE.Vector3(x, 0.2, z);
+        label(`${title}<small>${sub}</small>`, new THREE.Vector3(x + 4.4, 0.4, z), 'label', color);
+      }
+
+      function ext(id, x, z, title, sub) {
+        const s = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 18), std(COL.ext));
+        s.position.set(x, 0.3, z);
+        scene.add(s);
+        spinners.push({ obj: s, bob: true, base: 0.3, phase: x * 0.7 });
+        nodes[id] = new THREE.Vector3(x, 0.3, z);
+        label(`${title}<small>${sub}</small>`, new THREE.Vector3(x, 2.4, z), 'label', COL.ext);
+      }
+
+      // ---------- Komponen ----------
+      platform(-26, -16, -10, 10, 0x60a5fa, '', true);
+      person('P', -21, -6, COL.publik, 'Pasien &amp; Masyarakat', 'Web Publik · Aplikasi Pasien');
+      person('S', -21, 0, COL.inti, 'Tenaga Medis &amp; Staf', 'App Inti SIMK/RME');
+      person('K', -21, 6, COL.karyawan, 'Karyawan', 'Portal Karyawan');
+
+      platform(-12, 9, -10, 10, COL.edge, 'Cloudflare Edge · Worker myitaru-app');
+      router('R', -7.5, 0, '<span class="n">2</span>Router Domain<small>&amp; Kontrol Akses · access.ts</small>');
+      box('A', 2, -5.5, COL.asset, '<span class="n">5</span>Penyaji Aset SPA<small>index.html · /assets</small>');
+      box('X', 0.5, 2.5, 0x38bdf8, '<span class="n">3</span>API Express<small>/api/* · nodejs_compat</small>');
+      box(
+        'PS',
+        5.5,
+        6.8,
+        COL.db,
+        '<span class="n">4</span>Lapisan Persistensi<small>persistence.ts</small>',
+        4.2,
+        1.6,
+        2.2,
+      );
+
+      platform(13, 25, -10, 13, COL.db, 'Data');
+      db('KV', 15, -7, COL.asset, 'Workers KV', 'aset build Vite');
+      db('D1P', 15, -1.5, COL.db, 'D1 myitaru-web-publik', 'portal · telemedicine · CRM');
+      db('D1S', 15, 2.6, COL.db, 'D1 myitaru-app-pasien', 'pasien · janji temu · tagihan');
+      db('D1I', 15, 6.7, COL.db, 'D1 myitaru-app-inti', 'RME · auth · SatuSehat · …');
+      db('D1K', 15, 10.8, COL.db, 'D1 myitaru-app-karyawan', 'SDM');
+
+      platform(-16, 13, -23, -14, COL.ext, 'Layanan Eksternal');
+      ext('G', -12, -18.5, 'Google Gemini', 'AI klinis');
+      ext('B', -4.5, -18.5, 'BPJS VClaim', 'klaim &amp; SEP');
+      ext('SS', 3, -18.5, 'Kemenkes SatuSehat', 'FHIR');
+      ext('F', 10, -18.5, 'Firebase FCM', 'push notifikasi');
+
+      // ---------- Alur ----------
+      const flows = [];
+      function link(a, b, color, opts = {}) {
+        const pa = nodes[a].clone(),
+          pb = nodes[b].clone();
+        const mid = pa.clone().lerp(pb, 0.5);
+        mid.y += opts.lift ?? 2.2;
+        const curve = new THREE.QuadraticBezierCurve3(pa, mid, pb);
+        const pts = curve.getPoints(60);
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        const lineMat = opts.dashed
+          ? new THREE.LineDashedMaterial({ color, dashSize: 0.6, gapSize: 0.45, transparent: true, opacity: 0.85 })
+          : new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.6 });
+        const line = new THREE.Line(geo, lineMat);
+        if (opts.dashed) line.computeLineDistances();
+        scene.add(line);
+        // tabung tipis agar garis terlihat tebal
+        const tube = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 60, 0.07, 6),
+          new THREE.MeshBasicMaterial({ color, transparent: true, opacity: opts.dashed ? 0 : 0.35 }),
+        );
+        scene.add(tube);
+        const n = opts.count ?? 3;
+        for (let i = 0; i < n; i++) {
+          const p = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), new THREE.MeshBasicMaterial({ color }));
+          scene.add(p);
+          flows.push({ p, curve, t0: i / n, dir: opts.reverse ? -1 : 1, both: opts.both && i % 2 === 1 });
+        }
+        if (opts.text)
+          label(opts.text, curve.getPoint(0.5).add(new THREE.Vector3(0, 0.5, 0)), 'label edge-label', color);
+      }
+
+      link('P', 'R', COL.publik, { text: '① db-publik.myitaru.my.id', lift: 1.5 });
+      link('S', 'R', COL.inti, { text: '① db-inti.myitaru.my.id', lift: 1.5 });
+      link('K', 'R', COL.karyawan, { text: '① db-karyawan.myitaru.my.id', lift: 1.5 });
+      link('R', 'A', COL.asset, { text: 'halaman &amp; /assets' });
+      link('A', 'KV', COL.asset, { lift: 1.2 });
+      link('R', 'X', 0x38bdf8, { text: '/api/*' });
+      link('X', 'PS', COL.db, { lift: 1.2 });
+      for (const d of ['D1P', 'D1S', 'D1I', 'D1K']) link('PS', d, COL.db, { count: 2, both: true, lift: 1.4 });
+      link('X', 'G', COL.ext, { count: 2, lift: 3 });
+      link('X', 'B', COL.ext, { count: 2, lift: 3 });
+      link('X', 'SS', COL.ext, { count: 2, lift: 3 });
+      link('F', 'P', COL.ext, { dashed: true, count: 2, lift: 6 });
+      link('F', 'K', COL.ext, { dashed: true, count: 2, lift: 6 });
+
+      // bintang
+      const sg = new THREE.BufferGeometry();
+      const sp = new Float32Array(1800 * 3);
+      for (let i = 0; i < sp.length; i++) sp[i] = (Math.random() - 0.5) * 220;
+      sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+      scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0x6f8fd0, size: 0.18 })));
+
+      // ---------- Animasi ----------
+      function frame(p) {
+        // p: fase 0..1, semua gerakan periodik agar video loop mulus
+        const w = p * Math.PI * 2;
+        for (const f of flows) {
+          let t = (((f.t0 + f.dir * p * 2) % 1) + 1) % 1;
+          if (f.both) t = 1 - t; // data juga mengalir balik (simpan ke D1)
+          f.p.position.copy(f.curve.getPoint(t));
+        }
+        for (const s of spinners) {
+          if (s.axis) s.obj.rotation.y = w * s.k;
+          if (s.bob) s.obj.position.y = s.base + Math.sin(w * 2 + s.phase) * 0.3;
+        }
+        glow.intensity = 70 + Math.sin(w * 4) * 20;
+      }
+
+      function draw() {
+        renderer.render(scene, camera);
+        css.render(scene, camera);
+      }
+
+      addEventListener('resize', () => {
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+        css.setSize(innerWidth, innerHeight);
+      });
+
+      if (CAPTURE) {
+        const r = Math.hypot(HOME.x - TARGET.x, HOME.z - TARGET.z);
+        const a0 = Math.atan2(HOME.z - TARGET.z, HOME.x - TARGET.x);
+        window.__renderAt = (p) => {
+          const a = a0; // kamera diam agar teks tetap tajam
+          camera.position.set(TARGET.x + Math.cos(a) * r, HOME.y, TARGET.z + Math.sin(a) * r);
+          camera.lookAt(TARGET);
+          frame(p);
+          draw();
+        };
+        window.__renderAt(0);
+      } else {
+        const clock = new THREE.Clock();
+        renderer.setAnimationLoop(() => {
+          frame((clock.getElapsedTime() / 10) % 1);
+          controls.update();
+          draw();
+        });
+      }
+    </script>
+  </body>
+</html>

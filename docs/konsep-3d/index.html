@@ -695,22 +695,14 @@
       });
 
       // ---------- Animasi ----------
-      const clock = new THREE.Clock();
-      renderer.setAnimationLoop(() => {
-        const dt = Math.min(clock.getDelta(), 0.05);
-        const t = clock.elapsedTime;
+      // ?capture=1 : mode render deterministik (untuk membuat video/gambar HD yang loop mulus)
+      const CAPTURE = new URLSearchParams(location.search).has('capture');
+      flows.forEach((f) => (f.t0 = f.t));
 
-        const core = meshes.worker;
-        core.body.rotation.y += dt * 0.5;
-        core.body.rotation.x += dt * 0.2;
-        NODES.worker.rings.forEach((r) => (r.rotation.z += dt * r.userData.spin));
-        coreLight.intensity = 50 + Math.sin(t * 2) * 15;
-
-        meshes.python.body.rotation.y += dt * 0.8;
-
+      function updateNodes(t) {
         for (const [id, m] of Object.entries(meshes)) {
           const base = NODES[id].pos[1];
-          if (NODES[id].shape === 'ext') m.group.position.y = base + Math.sin(t * 1.2 + base + id.length) * 0.35;
+          if (NODES[id].shape === 'ext') m.group.position.y = base + Math.sin(t + base + id.length) * 0.35;
           const active =
             selected &&
             (selected === id || LINKS.some(([a, b]) => (a === selected && b === id) || (b === selected && a === id)));
@@ -721,20 +713,56 @@
           m.body.material.opacity = m.body.material.transparent ? 0.3 + 0.6 * target : 1;
           m.body.material.transparent = true;
         }
-
         for (const f of flows) {
-          f.t = (f.t + dt * f.speed * f.dir + 1) % 1;
           f.p.position.copy(f.curve.getPoint(f.t));
           const [a, b] = f.line.userData.ends;
           const on = !selected || a === selected || b === selected;
           f.p.visible = on;
           f.line.material.opacity = on ? (selected ? 0.75 : 0.3) : 0.06;
         }
+      }
 
-        controls.update(dt);
+      function draw() {
         renderer.render(scene, camera);
         labels.render(scene, camera);
-      });
+      }
+
+      if (CAPTURE) {
+        for (const id of ['info', 'controls', 'legend']) document.getElementById(id).style.display = 'none';
+        controls.autoRotate = false;
+        const radius = Math.hypot(HOME.x, HOME.z) * 0.8;
+        const start = Math.atan2(HOME.z, HOME.x);
+        // p = fase 0..1 dalam satu putaran penuh; semua animasi periodik terhadap p agar loop mulus
+        window.__renderAt = (p) => {
+          const a = start + 0.25 - Math.sin(p * Math.PI * 2) * 0.6; // ayunan ±34° di sekitar tampak depan agar label tidak bertumpuk
+          camera.position.set(Math.cos(a) * radius, HOME.y * 0.85, Math.sin(a) * radius);
+          camera.lookAt(controls.target);
+          const w = p * Math.PI * 2;
+          meshes.worker.body.rotation.set(w, w * 2, 0);
+          NODES.worker.rings.forEach((r, i) => (r.rotation.z = (i ? -w : w) * 2));
+          meshes.python.body.rotation.y = w * 3;
+          coreLight.intensity = 50 + Math.sin(w * 4) * 15;
+          for (const f of flows) f.t = (((f.t0 + f.dir * p * 3) % 1) + 1) % 1;
+          updateNodes(w * 3);
+          draw();
+        };
+        window.__renderAt(0);
+      } else {
+        const clock = new THREE.Clock();
+        renderer.setAnimationLoop(() => {
+          const dt = Math.min(clock.getDelta(), 0.05);
+          const t = clock.elapsedTime;
+          meshes.worker.body.rotation.y += dt * 0.5;
+          meshes.worker.body.rotation.x += dt * 0.2;
+          NODES.worker.rings.forEach((r) => (r.rotation.z += dt * r.userData.spin));
+          coreLight.intensity = 50 + Math.sin(t * 2) * 15;
+          meshes.python.body.rotation.y += dt * 0.8;
+          for (const f of flows) f.t = (f.t + dt * f.speed * f.dir + 1) % 1;
+          updateNodes(t * 1.2);
+          controls.update(dt);
+          draw();
+        });
+      }
     </script>
   </body>
 </html>
