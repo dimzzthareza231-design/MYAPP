@@ -46,3 +46,7 @@
 - SECURITY.md ditulis ulang: format laporan, SLA, safe harbor, cakupan, praktik keamanan (HMAC, PBKDF2, RBAC/MFA, isolasi domain, Turnstile, D1 terpisah), panduan rotasi secret, regulasi.
 - npm audit fix: protobufjs 7.6.5->7.6.6 dll; audit 0 celah; tsc/test 91/build OK.
 - Dependabot: tambah ekosistem pip (/backend).
+
+## CHANGELOG
+- Unreleased disusun ulang per kategori Keep a Changelog (Ditambahkan/Diubah/Diperbaiki/Dihapus/Keamanan), mencakup PR #49-#82 + kerja sesi ini; item yatim (test/CI) dipindah ke Ditambahkan.
+- Belum ada git tag; saran: tag v1.0.0 & rilis v1.1.0 nanti.
